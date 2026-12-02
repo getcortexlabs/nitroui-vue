@@ -1,0 +1,12 @@
+{
+  "name": "nitroui-vue-workspace",
+  "private": true,
+  "workspaces": ["packages/*", "example"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test packages"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
