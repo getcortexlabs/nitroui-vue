@@ -1,0 +1,14 @@
+{
+  "name": "@rafaelaugusto/nitroui-vue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Experimental Vue 3 renderer for NitroUI.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "peerDependencies": {
+    "@vue/runtime-core": "^3.5.46",
+    "nitro-ui-layout": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-runtime": "0.3.0"
+  }
+}

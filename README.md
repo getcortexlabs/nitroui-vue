@@ -1,3 +1,69 @@
 # NitroUI Vue
 
-An experimental Vue 3 renderer for [NitroUI](https://nitro-ui.com/), the native iOS and Android framework from Margelo. This is an independent community project.
+A community Vue 3 renderer for [NitroUI](https://nitro-ui.com/). Write a screen in a Vue single-file component and mount it into a native iOS or Android window.
+
+The first three components are `View`, `Text` and `TextInput`. This example binds a native text field to a Vue ref. Typing a name updates the label above it.
+
+```vue
+<script setup lang="ts">
+import { ref } from '@vue/runtime-core'
+import { View, Text, TextInput } from '@rafaelaugusto/nitroui-vue'
+
+const name = ref('')
+</script>
+
+<template>
+  <View :layout="{ flexGrow: 1, justifyContent: 'center', padding: 28, gap: 16 }">
+    <Text :fontSize="30">{{ name ? `Hello, ${name}!` : 'Hello, Vue!' }}</Text>
+    <TextInput v-model="name" placeholder="Your name" :layout="{ height: 48 }" />
+  </View>
+</template>
+```
+
+## Run it
+
+Start from a clone of this repository. The example resolves `@rafaelaugusto/nitroui-vue` from the local workspace. You'll need Bun and the platform tools for NitroUI 0.3.0. On Android, set `ANDROID_HOME` to your SDK directory. [NitroUI installation guide](https://nitro-ui.com/docs/installation)
+
+```sh
+bun install
+cd example
+bun run setup
+bun run start
+```
+
+Press **i** for an iOS simulator or **a** for Android. The first native build compiles Hermes. Open a second terminal in `example/` and run `bun run watch` while editing [App.vue](example/src/App.vue).
+
+Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2, Release) and a Pixel 7 emulator (Android API 36, Debug).
+
+<img src="docs/public/example-ios.png" width="168" alt="iOS simulator with the updated greeting and keyboard" /> <img src="docs/public/example-android.png" width="164" alt="Android emulator with the same greeting and keyboard" />
+
+## What you can use
+
+| API | What it does |
+| --- | --- |
+| `View` | Groups native children. Its layout object supports width, height, padding, gap, flex growth and main-axis alignment. |
+| `Text` | Renders strings and Vue interpolations in a native label. Set `fontSize` in logical units. |
+| `TextInput` | A single-line input with a placeholder and two-way string binding via `v-model`. |
+| `registerApp(App)` | Creates a Vue app for each native window scene. |
+| `mount(App, controller)` | Mounts into an existing NitroUI controller and returns a Vue app you can unmount. |
+
+The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
+
+## Documentation
+
+Run `bun run docs:dev` from the repository root to open the VitePress site. It includes a browser binding playground, native captures and a guide from installation through the first screen.
+
+- [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
+- [Components](docs/reference/components.md) and [layout](docs/reference/layout.md) document the supported props.
+- [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
+- [How rendering works](docs/guide/renderer.md) follows a Vue update into the native tree.
+
+## Working on the renderer
+
+```sh
+bun run typecheck
+bun run test
+bun run docs:build
+```
+
+The host implementation is in [renderer.ts](packages/nitroui-vue/src/renderer.ts). The example compiler handles [App.vue](example/src/App.vue) with `<script setup>` and an inline template. Navigation, lists and CSS support are still open areas for the project.

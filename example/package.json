@@ -1,0 +1,25 @@
+{
+  "name": "nitroui-vue-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "bun compile.ts",
+    "watch": "bun --watch compile.ts",
+    "setup": "bun setup.ts && nitro-ui prepare",
+    "start": "bun run compile && nitro-ui start",
+    "ios": "bun run compile && nitro-ui ios",
+    "android": "bun run compile && nitro-ui android"
+  },
+  "dependencies": {
+    "@rafaelaugusto/nitroui-vue": "workspace:*",
+    "@vue/runtime-core": "3.5.46",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-layout": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-runtime": "0.3.0"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "3.5.46",
+    "nitro-ui-cli": "0.3.0"
+  }
+}

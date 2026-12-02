@@ -1,0 +1,17 @@
+import 'nitro-ui-runtime'
+import type { Component } from '@vue/runtime-core'
+import { Application, ViewController, Window } from 'nitro-ui-renderer/hybrids'
+import { mount } from './renderer'
+
+export { Text, TextInput, View } from './components'
+export type { Layout } from './layout'
+export { mount }
+
+export function registerApp(component: Component) {
+  Application.registerRoot(scene => {
+    const controller = new ViewController()
+    controller.view.setBackgroundColor(0xffffffff)
+    mount(component, controller)
+    return new Window(scene, controller)
+  })
+}

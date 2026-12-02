@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+example/.nitro/
+example/ios/
+example/android/
+example/src/App.generated.ts
+docs/.vitepress/cache/
+docs/.vitepress/dist/
