@@ -1,12 +1,23 @@
 {
   "name": "nitroui-vue-workspace",
   "private": true,
-  "workspaces": ["packages/*", "example"],
+  "workspaces": [
+    "packages/*",
+    "example"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test packages"
+    "test": "bun test packages",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "@fontsource-variable/dm-sans": "5.3.0",
+    "@fontsource/archivo-black": "5.3.0",
+    "@rafaelaugusto/jolt": "0.1.0-rc.18.4",
+    "typescript": "5.9.3",
+    "vitepress": "1.6.4",
+    "vue": "3.5.46"
   }
 }
