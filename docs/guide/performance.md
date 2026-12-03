@@ -14,6 +14,8 @@ Watch NitroUI Vue, NitroUI (React) and React Native open the same 2,000-chat inb
 
 After the launch replay, the three release builds scroll through the same 10,000-message conversation using the same sequence of swipes. [Open the MP4](https://pub-38b90a5d8ac141cc9de645d4e6391562.r2.dev/nitroui-vue/relay-android-comparison.mp4)
 
+A later Vue renderer update reused message components when native cells changed rows. On the same POCO, the median number of new bubble mounts per scroll dropped from 70 to 4. The updated median time to the first inbox row was 287 ms across 18 cold launches, compared with 289.5 ms for the previous Vue build and 218 ms for the original NitroUI React build. The video above shows the earlier renderer. [Paired measurements, APK hashes and reproduction](https://github.com/getcortexlabs/nitroui-vue/blob/main/benchmarks/relay/sdk-parity.md)
+
 ## List scrolling and edits on physical phones
 
 An iPhone 17 Pro (iOS 27.3) and a POCO M3 Pro 5G (Android 16, API 36) ran the same ARM64 Release workload with the published Vue renderer 0.2.1, Vue runtime 3.5.46 and NitroUI 0.3.0. The list had 1,000 keyed items, eight visible rows and two variants: text only, then text with a bundled thumbnail. The native probe confirmed eight loaded thumbnails in the image viewport on both phones.
