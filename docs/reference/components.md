@@ -1,6 +1,6 @@
 # Components
 
-Import the three components from `@getcortexlabs/nitroui-vue`. In the example this name resolves to the package in the workspace.
+Import these components from `@getcortexlabs/nitroui-vue`. In the example this name resolves to the package in the workspace.
 
 ## View
 

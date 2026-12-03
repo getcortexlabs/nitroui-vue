@@ -11,13 +11,16 @@ function measure() {
   if (sampling.value) return
   sampling.value = true
   const samples: number[] = []
+  let peak = live.value
   let last: number | undefined
   function sample(now: number) {
+    peak = Math.max(peak, live.value)
     if (last !== undefined) samples.push(now - last)
     last = now
     if (samples.length < 360) frame = requestAnimationFrame(sample)
     else {
       sampling.value = false
+      console.log('NITRO_LIST_LIVE ' + JSON.stringify({ peak, end: live.value }))
       for (let i = 0; i < samples.length; i += 15) console.log('NITRO_LIST_FRAME ' + JSON.stringify(samples.slice(i, i + 15)))
     }
   }

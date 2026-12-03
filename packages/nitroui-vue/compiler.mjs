@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { watch } from 'node:fs'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 
@@ -32,9 +32,13 @@ export async function compileVue(entry, output) {
   const result = await Bun.build({ entrypoints: [resolve(entry)], target: 'browser', format: 'esm', packages: 'external', plugins: [vue], throw: false })
   if (!result.success) throw new Error(result.logs.map(log => log.message).join('\n'))
   if (result.outputs.length !== 1) throw new Error('Expected a single compiled Vue module.')
-  const temporary = output + '.tmp'
-  await writeFile(temporary, await result.outputs[0].text())
-  await rename(temporary, output)
+  const temporary = output + '.' + randomUUID() + '.tmp'
+  try {
+    await writeFile(temporary, await result.outputs[0].text())
+    await rename(temporary, output)
+  } finally {
+    await rm(temporary, { force: true })
+  }
 }
 
 /** Watch local source files, preserving the last successful build on a compiler error. */

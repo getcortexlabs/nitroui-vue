@@ -5,7 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./compiler": "./compiler.mjs"
+    "./compiler": {
+      "types": "./compiler.d.mts",
+      "default": "./compiler.mjs"
+    }
   },
   "peerDependencies": {
     "@vue/runtime-core": "^3.5.46",
@@ -20,7 +23,8 @@
   },
   "files": [
     "src",
-    "compiler.mjs"
+    "compiler.mjs",
+    "compiler.d.mts"
   ],
   "publishConfig": {
     "access": "public"

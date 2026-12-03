@@ -15,7 +15,10 @@ const navigation = useNavigation()
   <ScrollView :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, gap: 16 }">
       <Greeting :name="name" @clear="name = ''" />
-      <TextInput v-model="name" placeholder="Your name" :layout="{ height: 48 }" />
+      <View :layout="{ flexDirection: 'row', alignItems: 'center', margin: 4, gap: 12 }">
+        <Text>Name</Text>
+        <TextInput v-model="name" placeholder="Your name" :layout="{ flexGrow: 1, height: 48 }" />
+      </View>
       <View :layout="{ flexDirection: 'row', alignItems: 'center', gap: 12, margin: 4 }">
         <Pressable @press="count++"><Text>Increment</Text></Pressable>
         <Text>Count {{ count }}</Text>

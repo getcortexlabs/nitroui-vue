@@ -66,6 +66,7 @@ Run `bun run docs:dev` from the repository root to open the VitePress site. It i
 - [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
 - [Components](docs/reference/components.md) and [layout](docs/reference/layout.md) document the supported props.
 - [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
+- [Performance](docs/guide/performance.md) compares the Vue and React renderers in native release builds.
 - [How rendering works](docs/guide/renderer.md) follows a Vue update into the native tree.
 
 ## Working on the renderer

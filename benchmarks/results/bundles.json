@@ -1,0 +1,82 @@
+[
+  {
+    "renderer": "vue",
+    "platform": "ios",
+    "standaloneHermesBytes": 261348,
+    "splitHermesBytes": 125512,
+    "reactModules": [],
+    "frameworkMarkers": [],
+    "appMarkers": [],
+    "packagedBytes": 19400336,
+    "actualMainHbcBytes": 125516,
+    "actualMainHbcSha256": "5a63b38958c53f94444f4721110a0ff6b834256bf772b8116d80b2346eb01e54"
+  },
+  {
+    "renderer": "vue",
+    "platform": "android",
+    "standaloneHermesBytes": 261348,
+    "splitHermesBytes": 125512,
+    "reactModules": [],
+    "frameworkMarkers": [],
+    "appMarkers": [],
+    "packagedBytes": 25825694,
+    "actualMainHbcBytes": 125516,
+    "actualMainHbcSha256": "37ea4d121d9b631e1a665745d83084e6fb931c7cc2798eb98e72a2e8748ddba4"
+  },
+  {
+    "renderer": "react",
+    "platform": "ios",
+    "standaloneHermesBytes": 379856,
+    "splitHermesBytes": 2908,
+    "reactModules": [
+      "react/cjs/react.production.js",
+      "react/index.js",
+      "react/cjs/react-compiler-runtime.production.js",
+      "react/compiler-runtime.js",
+      "react-reconciler/cjs/react-reconciler.production.js",
+      "react-reconciler/index.js",
+      "react-reconciler/cjs/react-reconciler-constants.production.js",
+      "react-reconciler/constants.js",
+      "react/cjs/react-jsx-runtime.production.js",
+      "react/jsx-runtime.js"
+    ],
+    "frameworkMarkers": [
+      "react.transitional.element",
+      "react.portal",
+      "react.production.js",
+      "react-reconciler.production.js"
+    ],
+    "appMarkers": [],
+    "packagedBytes": 20878640,
+    "actualMainHbcBytes": 2908,
+    "actualMainHbcSha256": "ff7444d94397054a5fdfed8f7b9f4db618cade3abc5e3c006232799d21f2d152"
+  },
+  {
+    "renderer": "react",
+    "platform": "android",
+    "standaloneHermesBytes": 379856,
+    "splitHermesBytes": 2908,
+    "reactModules": [
+      "react/cjs/react.production.js",
+      "react/index.js",
+      "react/cjs/react-compiler-runtime.production.js",
+      "react/compiler-runtime.js",
+      "react-reconciler/cjs/react-reconciler.production.js",
+      "react-reconciler/index.js",
+      "react-reconciler/cjs/react-reconciler-constants.production.js",
+      "react-reconciler/constants.js",
+      "react/cjs/react-jsx-runtime.production.js",
+      "react/jsx-runtime.js"
+    ],
+    "frameworkMarkers": [
+      "react.transitional.element",
+      "react.portal",
+      "react.production.js",
+      "react-reconciler.production.js"
+    ],
+    "appMarkers": [],
+    "packagedBytes": 27344574,
+    "actualMainHbcBytes": 2908,
+    "actualMainHbcSha256": "a950f55c7873ef5f8994c06c0a77c3542e393aa3cbd0807c00d5a4e81d91ae60"
+  }
+]
