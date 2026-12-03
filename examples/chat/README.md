@@ -4,6 +4,8 @@ Relay is a local messenger demo for NitroUI Vue. Its inbox contains 2,000 synthe
 
 ![Relay inbox and message history running in the iOS simulator](./preview.jpg)
 
+[Latest Vue upgrade measurements on the physical POCO](../../benchmarks/relay/sdk-parity.md)
+
 ## Run a release build
 
 Use Bun 1.4.5 and the repository’s [native toolchain setup](../../docs/guide/getting-started.md). From the repository root:

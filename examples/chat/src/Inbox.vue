@@ -16,14 +16,18 @@ const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 const archivedCount = computed(() => inbox.chats.filter(c => c.archived).length)
 const unreadCount = computed(() => inbox.chats.filter(c => !c.archived && c.unread).length)
 const list = computed(() => {
+  const rows = inbox.chats
   const term = fold(search.value.trim())
-  return inbox.chats.filter(c => {
-    if (picker) return !term || fold(c.name).includes(term)
-    if (!!c.archived !== archived.value) return false
-    if ((tab.value === 'Communities' || filter.value === 'Groups') && !c.group) return false
-    if (filter.value === 'Unread' && !c.unread || filter.value === 'Favorites' && !c.favorite) return false
-    return !term || fold(c.name).includes(term)
-  })
+  if (picker) return term ? rows.filter(chat => fold(chat.name).includes(term)) : rows
+  const showArchived = archived.value
+  const mode = filter.value
+  const groupsOnly = tab.value === 'Communities' || mode === 'Groups'
+  return rows.filter(chat =>
+    !!chat.archived === showArchived &&
+    (!groupsOnly || chat.group) &&
+    (mode !== 'Unread' || chat.unread > 0) &&
+    (mode !== 'Favorites' || chat.favorite) &&
+    (!term || fold(chat.name).includes(term)))
 })
 const showsList = computed(() => !media.value && (picker || tab.value === 'Chats' || tab.value === 'Communities'))
 const title = computed(() => picker ? 'New chat' : media.value ? 'Media' : archived.value ? 'Archived' : tab.value)

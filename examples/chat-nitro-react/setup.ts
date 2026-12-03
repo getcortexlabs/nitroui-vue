@@ -18,9 +18,14 @@ installRelaySplash(root)
 // Keep native controls and system bars legible against the dark chat UI.
 const plist = Bun.file(join(root, 'ios/NitroUI/Info.plist'))
 const info = await plist.text()
+let updated = info
 if (!info.includes('<key>UIUserInterfaceStyle</key>')) {
-  await Bun.write(plist, info.replace('</dict>\n</plist>', '<key>UIUserInterfaceStyle</key><string>Dark</string>\n</dict>\n</plist>'))
+  updated = updated.replace('</dict>\n</plist>', '<key>UIUserInterfaceStyle</key><string>Dark</string>\n</dict>\n</plist>')
 }
+if (!info.includes('<key>CADisableMinimumFrameDurationOnPhone</key>')) {
+  updated = updated.replace('<dict>', '<dict>\n\t<key>CADisableMinimumFrameDurationOnPhone</key>\n\t<true/>')
+}
+if (updated !== info) await Bun.write(plist, updated)
 for (const folder of ['values', 'values-night']) {
   const theme = Bun.file(join(root, 'android/app/src/main/res', folder, 'styles.xml'))
   const original = await theme.text()

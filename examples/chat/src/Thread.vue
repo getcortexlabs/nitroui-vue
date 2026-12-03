@@ -61,7 +61,7 @@ function measure() {
     intervals.sort((a, b) => a - b)
     const p95 = intervals[Math.ceil(intervals.length * .95) - 1]
     measuring.value = false
-    summary.value = bindings ? 'p95 ' + p95.toFixed(1) + ' ms · peak ' + peak + ' bubbles · ' + bindings + ' mounts' : 'No new bubbles appeared. Try again and scroll.'
+    summary.value = intervals.length ? 'p95 ' + p95.toFixed(1) + ' ms · peak ' + peak + ' bubbles · ' + bindings + ' mounts' : 'No frames sampled. Try again.'
   }
   frameToken = requestAnimationFrame(tick)
 }

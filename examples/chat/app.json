@@ -5,7 +5,7 @@
   "reactCompiler": false,
   "bundler": {
     "plugins": [
-      "@getcortexlabs/nitroui-vue/bundler"
+      ["@getcortexlabs/nitroui-vue/bundler", { "optionsApi": false }]
     ]
   }
 }
