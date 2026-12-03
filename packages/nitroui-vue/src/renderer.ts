@@ -7,6 +7,7 @@ import { sameLayout, updateLayout } from './layout'
 import { controllerKey } from './controller'
 
 type Element = {
+  gestures?: readonly import('./gestures').GestureRecognizer[]
   parent: Element | null
   children: HostNode[]
   paintContainer?: ReturnType<typeof Application.createView>
@@ -48,6 +49,7 @@ function detach(child: HostNode) {
 
 function dispose(node: HostNode) {
   if (!isElement(node)) return
+  if (node.gestures?.length) node.native.setGestureRecognizers([])
   if (node.kind === 'input') node.stopObserving()
   node.children.forEach(dispose)
 }
@@ -175,6 +177,19 @@ export function createHost(native: View, cell = false) {
       requestLayout()
     },
     patchProp(node, key, previous, next) {
+      if (key === 'gestureRecognizers') {
+        const gestures = next ?? []
+        const old = node.gestures ?? []
+        if (old.length !== gestures.length || old.some((gesture, i) => gesture !== gestures[i])) {
+          node.native.setGestureRecognizers(gestures)
+          node.gestures = gestures
+        }
+        return
+      }
+      if (key === 'isUserInteractionEnabled') {
+        if (next !== previous) node.native.isUserInteractionEnabled = next ?? true
+        return
+      }
       if (key === 'layout') {
         if (sameLayout(next ?? {}, previous ?? {})) return
         updateLayout(node.native, next ?? {}, previous ?? {})

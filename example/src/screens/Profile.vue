@@ -8,9 +8,11 @@ import Composer from './Composer.vue'
 import StyleLab from './StyleLab.vue'
 import Gallery from './Gallery.vue'
 import MixedList from './MixedList.vue'
+import ViewportLab from './ViewportLab.vue'
+import MotionLab from './MotionLab.vue'
 import TextLab from './TextLab.vue'
 
-const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed'>('profile')
+const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed' | 'viewport' | 'motion'>('profile')
 const name = ref('')
 const count = ref(0)
 const extra = ref(false)
@@ -22,6 +24,8 @@ const navigation = useNavigation()
   <TextLab v-else-if="activeDemo === 'text'" @close="activeDemo = 'profile'" />
   <Gallery v-else-if="activeDemo === 'gallery'" @close="activeDemo = 'profile'" @openSheet="navigation.present(Gallery, { sheet: true })" />
   <MixedList v-else-if="activeDemo === 'mixed'" @close="activeDemo = 'profile'" />
+  <ViewportLab v-else-if="activeDemo === 'viewport'" @close="activeDemo = 'profile'" />
+  <MotionLab v-else-if="activeDemo === 'motion'" @close="activeDemo = 'profile'" />
   <ScrollView v-else :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, gap: 16 }">
       <Greeting :name="name" @clear="name = ''" />
@@ -34,6 +38,8 @@ const navigation = useNavigation()
         <Text>Count {{ count }}</Text>
         <Pressable disabled @press="count++"><Text>Disabled</Text></Pressable>
       </View>
+      <Pressable @press="activeDemo = 'viewport'"><Text>List viewport</Text></Pressable>
+      <Pressable @press="activeDemo = 'motion'"><Text>Gestures and motion</Text></Pressable>
       <Pressable @press="navigation.present(Detail, { name })"><Text>Open details</Text></Pressable>
       <Pressable @press="activeDemo = 'composer'"><Text>Screen and keyboard</Text></Pressable>
       <Pressable @press="activeDemo = 'text'"><Text>Typography and editing</Text></Pressable>

@@ -4,6 +4,7 @@ import { NitroModules } from 'nitro-core'
 import { Application, type ImageLoader } from 'nitro-ui-renderer/hybrids'
 import { exposeNative, type NativeHandle } from './handles'
 import { color, samePaint, snapshotStyle, type SharedStyle } from './style'
+import { interaction, interactionProps } from './gestures'
 import type { Layout } from './layout'
 
 type NativeImageView = Parameters<ImageLoader['requestImage']>[0]
@@ -19,6 +20,7 @@ export type ImageHandle = NativeHandle<NativeImageView>
 export const Image = defineComponent({
   name: 'Image',
   props: {
+    ...interactionProps,
     image: Object as PropType<NonNullable<NativeImageView['image']>>, recyclingKey: String,
     resizeMode: String as PropType<ResizeMode>, decodeSize: String as PropType<ImageDecodeSize>,
     layout: Object as PropType<Layout>, style: Object as PropType<ImageStyle>,
@@ -48,6 +50,6 @@ export const Image = defineComponent({
       view.image = undefined
       view.afterUpdate()
     })
-    return () => h('nitro-native', { view, ref: hostRef, layout: { ...props.layout }, style: snapshotStyle(props.style) })
+    return () => h('nitro-native', { view, ref: hostRef, ...interaction(props), layout: { ...props.layout }, style: snapshotStyle(props.style) })
   },
 })
