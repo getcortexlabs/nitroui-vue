@@ -111,3 +111,59 @@ test('showDetail replaces the complete detail history atomically and respects re
   expect(nav.showDetail('Home')).toBe(false)
   expect(nav.state.routes).toHaveLength(1)
 })
+
+test('replace can change the root, survives restore and respects removal guards', () => {
+  const { nav, config, events, lock } = setup()
+  nav.attach()
+  const stack = nav.state.routes[0].state!
+  events.length = 0
+  expect(nav.replace('Note', { title: 'Welcome' }, stack.key)).toBe(true)
+  const snapshot = nav.getState()
+  const root = snapshot.routes[0].state!.routes[0]
+  expect(root.key).not.toBe(stack.routes[0].key)
+  expect(events.map(e => e.type)).toEqual(['blur', 'focus', 'state'])
+  expect(createRouteNavigation(config, { initialState: snapshot }).getState()).toEqual(snapshot)
+  lock(true)
+  events.length = 0
+  expect(nav.replace('Home')).toBe(false)
+  expect(nav.getState()).toEqual(snapshot)
+  expect(events).toEqual([])
+  expect(nav.popToTop(stack.key)).toBe(false)
+})
+
+test('popTo finds the latest matching route, merges only on request, or replaces the top', () => {
+  type Routes = { Start: undefined; Search: { term?: string; sort?: string } | undefined; End: undefined }
+  const nav = createRouteNavigation<Routes>({ type: 'stack', initialRoute: 'Start', screens: {
+    Start: { component: {} }, End: { component: {} }, Search: { component: {}, initialParams: { sort: 'name' } },
+  } })
+  nav.push('Search', { term: 'old' })
+  nav.push('Search', { term: 'keep' })
+  const latest = nav.state.routes[2].key
+  nav.push('End')
+  expect(nav.popTo('Search', { sort: 'date' }, { merge: true })).toBe(true)
+  expect(nav.state.routes[2]).toMatchObject({ key: latest, params: { term: 'keep', sort: 'date' } })
+  expect(nav.popTo('Search')).toBe(true)
+  expect(nav.state.routes[2].params).toEqual({ sort: 'name' })
+  expect(nav.popTo('End')).toBe(true)
+  expect(nav.state.routes.map(r => r.name)).toEqual(['Start', 'Search', 'End'])
+  expect(nav.popToTop()).toBe(true)
+  expect(nav.state.routes.map(r => r.name)).toEqual(['Start'])
+})
+
+test('targeted background stack actions preserve active tab and multi-pop is guarded atomically', () => {
+  const { nav, events, lock } = setup()
+  const stack = nav.state.routes[0].state!.key
+  nav.push('Note', { title: 'One' })
+  nav.push('Note', { title: 'Two' })
+  nav.navigate('Settings')
+  lock(true)
+  const saved = nav.getState()
+  expect(nav.popTo('Home', undefined, { target: stack })).toBe(false)
+  expect(nav.popToTop(stack)).toBe(false)
+  expect(nav.getState()).toEqual(saved)
+  lock(false)
+  expect(nav.popToTop(stack)).toBe(true)
+  expect(nav.state.index).toBe(1)
+  expect(nav.replace('Settings', undefined, nav.state.key)).toBe(false)
+  expect(events.at(-1)).toEqual({ type: 'unhandled', action: 'replace' })
+})

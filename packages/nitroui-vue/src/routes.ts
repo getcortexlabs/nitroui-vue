@@ -7,6 +7,9 @@ import type { SplitOptions } from './split-view'
 type Params = Record<string, unknown>
 type Names<P> = Extract<keyof P, string>
 type RouteArgs<P, K extends Names<P>> = undefined extends P[K] ? [params?: P[K], target?: string] : [params: P[K], target?: string]
+export interface PopToOptions { merge?: boolean; target?: string }
+type PopToArgs<P, K extends Names<P>> = undefined extends P[K]
+  ? [params?: P[K], options?: PopToOptions] : [params: P[K], options?: PopToOptions]
 export interface RouteState { key: string; name: string; params?: Params; state?: NavigationState }
 export interface NavigationState { key: string; index: number; routes: RouteState[] }
 export interface NavigationTheme { background: string; text: string; primary: string }
@@ -127,7 +130,7 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
       if (config.type === 'tabs') {
         const names = Object.keys(config.screens)
         if (names.length !== node.routes.length || names.some((n, i) => n !== node.routes[i].name)) throw new Error('Restored tabs must match the configured order.')
-      } else if (node.index !== node.routes.length - 1 || node.routes[0].name !== config.initialRoute) throw new Error('Invalid restored stack.')
+      } else if (node.index !== node.routes.length - 1 || (config.type === 'split' && node.routes[0].name !== config.initialRoute)) throw new Error('Invalid restored stack.')
       for (const route of node.routes) {
         take(route.key)
         const def = definition(config, route.name)
@@ -198,6 +201,13 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     const routes = b.node.routes.slice(0, Math.max(1, b.node.routes.length - count))
     return commit(replaceNode(state.value, b.node.key, { ...b.node, routes, index: routes.length - 1 }))
   }
+  function findStack(name: string, target?: string) {
+    return locate(target).find(b => b.tree.type === 'stack' && Object.hasOwn(b.tree.screens, name))
+  }
+  function replaceTop({ node, tree: config }: Branch, name: string, values?: Params) {
+    const routes = [...node.routes.slice(0, -1), makeRoute(config, name, values)]
+    return commit(replaceNode(state.value, node.key, { ...node, routes }))
+  }
   return markRaw({
     tree,
     get state() { return state.value as Readonly<NavigationState> },
@@ -212,6 +222,31 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     },
     push<K extends Names<P>>(name: K, ...args: RouteArgs<P, K>) {
       return openScreen('push', name, args[0] as Params | undefined, args[1])
+    },
+    replace<K extends Names<P>>(name: K, ...args: RouteArgs<P, K>) {
+      const branch = findStack(name, args[1])
+      if (!branch) return unhandled('replace')
+      return replaceTop(branch, name, args[0] as Params | undefined)
+    },
+    popTo<K extends Names<P>>(name: K, ...args: PopToArgs<P, K>) {
+      const [values, options] = args
+      const branch = findStack(name, options?.target)
+      if (!branch) return unhandled('popTo')
+      const { node, tree: config } = branch
+      const index = node.routes.map(route => route.name).lastIndexOf(name)
+      if (index < 0) return replaceTop(branch, name, values as Params | undefined)
+      const route = node.routes[index]
+      const defaults = definition(config, name).initialParams
+      const nextParams = options?.merge && !defaults && !values ? route.params
+        : params(defaults, options?.merge ? { ...route.params, ...values } : values as Params | undefined)
+      const routes = node.routes.slice(0, index + 1)
+      routes[index] = { ...route, params: nextParams }
+      return commit(replaceNode(state.value, node.key, { ...node, routes, index }))
+    },
+    popToTop(target?: string) {
+      const branch = locate(target).find(b => b.tree.type === 'stack' && b.node.index > 0)
+      if (!branch) return unhandled('popToTop')
+      return pop(branch.node.key, branch.node.index)
     },
     showDetail<K extends Names<P>>(name: K, ...args: RouteArgs<P, K>) {
       return openScreen('showDetail', name, args[0] as Params | undefined, args[1])

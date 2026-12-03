@@ -6,7 +6,7 @@ Call `registerApp` once from the application's JavaScript entry. Each native win
 
 ```ts
 import { registerApp } from '@getcortexlabs/nitroui-vue'
-import App from './App.generated'
+import App from './App.vue'
 
 registerApp(App)
 ```
@@ -18,7 +18,7 @@ Use `mount` when your host already owns the NitroUI controller. The function ret
 ```ts
 import { mount } from '@getcortexlabs/nitroui-vue'
 import type { ViewController } from 'nitro-ui-renderer/hybrids'
-import Profile from './App.generated'
+import Profile from './App.vue'
 
 export function attachProfile(controller: ViewController) {
   const app = mount(Profile, controller)
@@ -72,8 +72,8 @@ const keyboard = useKeyboardInset()
 
 `await dismissKeyboard()` requests dismissal from the SDK and resolves when its window finishes dismissing or already has a hidden keyboard. The default clears focus and animates. Pass `{ keepFocus: true }` to keep the input focused, or `{ animated: false }` to request immediate dismissal. Android 10 and earlier use the system animation.
 
-An Android navigation sheet has its own dialog window. Expand the sheet to reach the composer. Material resizes the screen above the keyboard, so its height can decrease while the additional keyboard inset stays at zero. The Vue renderer on `main` routes `dismissKeyboard({ keepFocus: true })` to the focused dialog and leaves the editor ready for input. Calling `dismissKeyboard()` releases focus, including when the keyboard is already hidden. The root activity and iOS use the SDK dismissal service.
+An Android navigation sheet has its own dialog window. Expand the sheet to reach the composer. Material resizes the screen above the keyboard, so its height can decrease while the additional keyboard inset stays at zero. Renderer 0.3.0 routes `dismissKeyboard({ keepFocus: true })` to the focused dialog and leaves the editor ready for input. Calling `dismissKeyboard()` releases focus, including when the keyboard is already hidden. The root activity and iOS use the SDK dismissal service.
 
-The published renderer 0.2.1 uses the SDK 0.3.0 activity window on Android. In a sheet on that version, use the input's native `blur()` to release focus or Android Back to keep it. When adopting the dialog fix, run `bunx nitro-ui prepare` and rebuild the Android app to register its native binding.
+Renderer 0.2.1 used the SDK 0.3.0 activity window on Android. In a sheet on that version, use the input's native `blur()` to release focus or Android Back to keep it. When adopting the dialog fix, run `bunx nitro-ui prepare` and rebuild the Android app to register its native binding.
 
 Open **Screen and keyboard** in the native example to compare the root and sheet, change appearance, focus the input and inspect the live insets. To explore the recorded measurements in a browser, select **Screen insets** in the [playground](/#playground).

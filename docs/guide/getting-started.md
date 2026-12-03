@@ -1,6 +1,8 @@
 # Getting started
 
-Create an independent app from the Vue starter. It uses community renderer 0.2.1, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0.
+Create an independent app from the Vue starter. It uses community renderer 0.3.0, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0.
+
+Use Bun 1.4.5 to install the SDK patches included with this starter.
 
 ## Before you start
 
@@ -16,7 +18,7 @@ The NitroUI installation guide covers platform setup. [Upstream installation gui
 From a directory where you keep projects, run:
 
 ```sh
-bunx degit@2.8.4 getcortexlabs/nitroui-vue/starter MyApp
+bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
 bun run setup
@@ -26,9 +28,7 @@ bun run start
 
 The starter ships its own lockfile. Its setup script calls the same iOS and Android project initializers as the official generator, then runs `nitro-ui prepare`. Choose your bundle identifier and Android application ID in `setup.ts` before first setup. Commit the generated native projects if you customize them.
 
-When upgrading an existing app from renderer 0.2.0, install 0.2.1, run `bunx nitro-ui prepare` from the app directory and rebuild each native target. This registers the native accessibility module used by labelled `Pressable` buttons.
-
-Select **i** or **a** in the dev server, or use the device commands below from `MyApp/`. In another terminal in the same directory, run `bun run watch`. Type a name in the native field. The parent receives the typed `rename` event from `src/NameField.vue` and updates the greeting. Edit the field’s placeholder in that SFC to see it reload. Reloading remounts the root and resets the draft.
+Select **i** or **a** in the dev server, or use the device commands below from `MyApp/`. Type a name in the native field. The parent receives the typed `rename` event from `src/NameField.vue` and updates the greeting. Edit the field’s placeholder in that SFC to see it reload. Reloading remounts the root and resets the draft.
 
 `bun run typecheck` uses `vue-tsc` on the authored SFCs, including their imported children's props and emits. For example, change `:name="name"` to `:name="42"` in `src/App.vue`, or call `$event.toFixed()` in the rename listener. Each reports an error on that template line. Restore the original binding after trying it.
 
@@ -40,14 +40,7 @@ To connect a real service, save a draft across launches or call your own native 
 
 ## Work on the example
 
-To work on the renderer itself, clone this repository and run `bun install` at its root. In `example/`, run `bun run setup` and `bun run start`. In another terminal from the repository root, run:
-
-```sh
-cd example
-bun run watch
-```
-
-Edit a component under `example/src/`, such as `screens/Greeting.vue`. The Bun compiler resolves relative imports, including nested Vue components and TypeScript, and writes `App.generated.ts` for the NitroUI bundler. Invalid templates report the source file and keep the last successful output. The next valid edit rebuilds it. The example accepts the generated module in its development entry and remounts the root component when it changes. Local state resets. For a single compilation, use `bun run compile`.
+To work on the renderer itself, clone this repository and run `bun install` at its root. In `example/`, run `bun run setup` and `bun run start`. Edit `src/screens/Greeting.vue` in the running example. NitroUI resolves child components, TypeScript and assets relative to their importing SFC. A template error reports its source location. Fixing it triggers another build in the same session.
 
 ## Choose a device
 
@@ -67,7 +60,7 @@ bun run android --device <adb-serial>
 
 :::
 
-If Gradle reports **SDK location not found**, set `ANDROID_HOME` in the terminal that starts the build. If the application reports a missing generated module, run `bun run compile` in the app directory.
+If Gradle reports **SDK location not found**, set `ANDROID_HOME` in the terminal that starts the build.
 
 ## Check a change
 
@@ -81,24 +74,9 @@ bun run docs:dev
 
 The renderer tests exercise text edits, listener cleanup, keyed reordering and reactive layout props. To check native behavior, run the screen on the target platform.
 
-### Use the compiler in your own app
-
-The compiler ships with `@getcortexlabs/nitroui-vue` starting in 0.2.0. Install the renderer and a matching Vue compiler in your NitroUI 0.3.0 app.
-
-```sh
-bun add @getcortexlabs/nitroui-vue@0.2.1 @vue/runtime-core@3.5.46
-bun add -d @vue/compiler-sfc@3.5.46
-```
-
-In a build script, call `compileVue(entry, output)` from `@getcortexlabs/nitroui-vue/compiler`, or call `watchVue(entry, output, sourceDirectory)` to watch the source directory recursively. The native entry imports the generated module. To reload on save, accept that module in the development entry as shown below. Native styling uses layout props.
-
-<<< ../../example/src/main.ts
-
 ## Import a .vue file directly
 
-Renderer 0.2.1 includes a Rolldown plugin. Use it with a NitroUI CLI, bundler and harness revision that includes [upstream plugin support](https://github.com/margelo/nitro-ui/pull/927). On NitroUI 0.3.0, use the compiler instructions above.
-
-Add the plugin to your existing `app.json`:
+The starter and workspace both configure the Vue Rolldown plugin in `app.json`. The native entry imports the root SFC and accepts the same module for hot updates.
 
 ```json
 {
@@ -108,23 +86,14 @@ Add the plugin to your existing `app.json`:
 }
 ```
 
-Import the component from your TypeScript entry:
+<<< ../../starter/src/main.ts
 
-```ts
-import { registerApp } from '@getcortexlabs/nitroui-vue'
-import App from './App.vue'
+### Migrate an app using generated modules
 
-registerApp(App)
-```
+1. Install renderer 0.3.0, Vue runtime and compiler 3.5.46. Copy the [starter’s SDK patches](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/starter/patches) and the matching `patchedDependencies` from its manifest. Install with Bun 1.4.5 and commit the updated lockfile.
+2. Add the plugin configuration above. Change both the entry import and its hot-accept dependency from `./App.generated` to `./App.vue`. Update native harness tests to import their SFCs directly.
+3. Remove the generated-file build and watch steps. Run `bunx nitro-ui prepare`, rebuild the hosts and start the dev server. Relative asset imports stay in the SFC that owns them. Use `vue-tsc --noEmit` to check component props and emits.
 
-If the app uses plain `tsc`, add an ambient module declaration in its source directory so TypeScript recognizes SFC imports. Vue-aware editor tooling can infer individual component props.
+When upgrading an Android app previously built against the unpatched runtime, move the generated `.nitro/android/cxx` and `.nitro/android/runtime-build` directories aside before the first rebuild. This forces the Gradle build to compile the new native bytecode loader alongside its Kotlin binding. A stale JNI library causes an `UnsatisfiedLinkError` for `evaluateAssetNative` at startup.
 
-```ts
-declare module '*.vue' {
-  import type { DefineComponent } from '@vue/runtime-core'
-  const component: DefineComponent
-  export default component
-}
-```
-
-The plugin compiles each SFC in place. Relative child components, TypeScript modules and bundled images or fonts resolve from the original file. NitroUI handles native resources during the platform build. Start the normal dev server and save a nested SFC to rebuild it. For an explicit hot-update boundary, use the registration pattern in the example’s `src/main.ts` and change **both** references to `./App.generated` to `./App.vue`. Editing a child template or script then remounts the root component and resets its local state. An invalid template reports the component and source location. Correct it and the screen updates in the same session. Native CSS is expressed with typed layout and style props.
+Apps staying on the unpatched SDK 0.3.0 can continue to use `compileVue` and `watchVue` from `@getcortexlabs/nitroui-vue/compiler` with their existing generated entry.

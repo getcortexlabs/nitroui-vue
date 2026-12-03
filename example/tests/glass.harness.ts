@@ -3,7 +3,7 @@ import { Platform } from 'nitro-ui-core'
 import type { NativeHandle, TextHandle } from '@getcortexlabs/nitroui-vue'
 import { isLiquidGlassSupported, type LiquidGlassNativeView, type LiquidGlassNativeContainer } from '@getcortexlabs/nitroui-vue/glass'
 import { renderVue } from '@getcortexlabs/nitroui-vue/testing'
-import Probe from './GlassProbe.generated'
+import Probe from './GlassProbe.vue'
 
 type Glass = NativeHandle<LiquidGlassNativeView>
 type Group = NativeHandle<LiquidGlassNativeContainer>

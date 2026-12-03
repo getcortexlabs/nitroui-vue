@@ -5,20 +5,20 @@ The standalone starter builds an iOS simulator app and an Android APK from the r
 ## Build from the published starter
 
 ```sh
-bunx degit@2.8.4 getcortexlabs/nitroui-vue/starter#v0.2.1 MyApp
+bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
 bun run setup
 bun run typecheck
 ```
 
-The starter pins renderer **0.2.1**, Vue runtime and SFC compiler **3.5.46**, and NitroUI CLI, core, renderer, layout and runtime **0.3.0**. The renderer peers on the SDK's exact `nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8`. Keep the native packages aligned when upgrading. For Android, the build below used JDK 21, Android SDK 36 and NDK 29.0.14206865. [Platform setup](./getting-started.md#before-you-start)
+The starter pins Bun **1.4.5**, renderer **0.3.0**, Vue runtime and SFC compiler **3.5.46**, and NitroUI CLI, core, renderer, layout and runtime **0.3.0**. The renderer peers on the SDK's exact `nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8`. Keep the native packages aligned when upgrading. For Android, the build below used JDK 21, Android SDK 36 and NDK 29.0.14206865. [Platform setup](./getting-started.md#before-you-start)
 
-Both configurations start at `src/main.ts`, the `entry` in `app.json`. The starter sets `reactCompiler` to `false`. Its `ios` and `android` scripts compile the Vue files into `src/App.generated.ts` before calling the native CLI. Run `bun run compile` yourself before building directly in Xcode or Gradle.
+Both configurations start at `src/main.ts`, the `entry` in `app.json`. The starter sets `reactCompiler` to `false`. The Vue Rolldown plugin compiles SFCs directly for the CLI, Xcode and Gradle. The starter includes the [upstream patches](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/starter/patches) needed by the pinned SDK.
 
 | Configuration | What the host loads |
 | --- | --- |
-| Debug | The entry enables hot updates under `__DEV__`. Run `bun run start` and, in another terminal, `bun run watch` while editing an SFC. |
+| Debug | The entry enables hot updates under `__DEV__`. Run `bun run start` while editing an SFC. |
 | Release | The entry registers the compiled Vue component. The iOS app embeds `main.hbc`. The Android APK embeds Hermes bytecode in `assets/main.js`. The SDK also compiles its static framework segment. Both apps launch without a dev server. |
 
 With an iOS simulator selected and an ARM64 Android target, build without launching:
@@ -43,6 +43,40 @@ These identifiers belong to the starter. Substitute the IDs from your native pro
 Import images and fonts as modules from Vue or TypeScript. The SFC compiler forwards those imports to the NitroUI bundler. The platform build generates the iOS image catalog and Android drawable resources and packages supported font assets. Keep each asset in the import graph and rebuild after changing it. [Image reference](../reference/image.md) · [Font reference](../reference/text.md) · [Reproducible bundle audit](https://github.com/getcortexlabs/nitroui-vue/tree/main/benchmarks)
 
 To check that the installed build contains your edit, change the empty greeting in `src/App.vue` from **Hello, Vue!** to **Hello from Release!**. Repeat the build, install and launch commands. On an iOS 26.2 simulator and Android API 36 emulator, both installed apps showed the new greeting and both packaged bytecode hashes changed.
+
+## Android cold starts
+
+The 0.3.0 starter stores `assets/main.js` uncompressed so the Android runtime can read Hermes bytecode directly from the APK. On a physical POCO M3 Pro 5G running Android 16, both Release APKs contained the same 161,948 bytes of bytecode (SHA-256 `f5055cc8110de95fae7b6b008467b45db759f1e8633cf1504cac88f0973be751`). Both builds used the SFC plugin. The optimized build also included the upstream bytecode and splash patches.
+
+| ARM64 build | APK compression | Six cold launches in ms | Median |
+| --- | --- | --- | --- |
+| Control | Deflate | 197, 205, 197, 197, 206, 187 | 197 ms |
+| Patched | Stored | 173, 197, 211, 200, 198, 195 | 197.5 ms |
+
+The comparison alternated installation order across six pairs, force-stopped the app before every launch and recorded Android's `am start -W` TotalTime. The first Vue greeting and text field appeared on every launch. The difference between medians was smaller than the variation between runs.
+
+## Keep the launch screen until Vue is ready
+
+The stock starter uses `registerApp(App)` and reveals its greeting automatically. If your first screen depends on local data, create the window yourself and release the splash when Vue has mounted the content you want to show. For example, a root component can emit `ready` from its mounted hook after rendering the first usable screen.
+
+```ts
+import { defineComponent, h } from '@vue/runtime-core'
+import { Application, ViewController, Window } from 'nitro-ui-renderer/hybrids'
+import { mount } from '@getcortexlabs/nitroui-vue'
+import App from './App.vue'
+
+Application.registerRoot(scene => {
+  const controller = new ViewController()
+  const window = new Window(scene, controller)
+  window.showSplashScreen('LaunchScreen')
+  const root = defineComponent(() => () =>
+    h(App, { onReady: () => window.hideSplashScreen() }))
+  mount(root, controller)
+  return window
+})
+```
+
+On iOS, bundle a `LaunchScreen.storyboard` with an initial view controller or pass the name of your own storyboard. Android uses the activity's launch theme and ignores the resource name. Call `showSplashScreen` before mounting. Give offline and error screens a path to emit `ready` as well.
 
 ## Upgrade the SDK
 

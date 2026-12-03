@@ -2,5 +2,10 @@
   "name": "MyNitroVueApp",
   "entry": "src/main.ts",
   "modules": [],
-  "reactCompiler": false
+  "reactCompiler": false,
+  "bundler": {
+    "plugins": [
+      "@getcortexlabs/nitroui-vue/bundler"
+    ]
+  }
 }

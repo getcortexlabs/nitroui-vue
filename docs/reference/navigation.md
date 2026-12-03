@@ -30,9 +30,14 @@ A screen receives route parameters as Vue props. Inside a screen, `useRouteNavig
 | Action | Behavior |
 | --- | --- |
 | `navigate(name, params?, navigatorKey?)` | Search the focused branch, starting at its deepest navigator. Supply a navigator key to target another branch. Tabs select an existing screen. Stacks and split views open a screen. |
+| `replace(name, params?, navigatorKey?)` | Replace the top route of a stack, even its root. The replacement gets a new route key and its screen defaults plus the supplied parameters. |
+| `popTo(name, params?, { merge?, target? }?)` | Return to the nearest matching route in the stack and keep its key. If the screen is configured but absent from history, replace the current route with it. |
+| `popToTop(navigatorKey?)` | Remove every route above the first in the selected stack. |
 | `setParams(name, values, routeKey?)` | Merge values into the active named route or a specific route instance. |
 | `back(navigatorKey?, count?)` | Remove screens from the selected stack or split view. |
 | `getState()` / `restore(state)` | Copy or restore the tree, including nested stacks, tab selection, route keys and parameters. |
+
+For `popTo`, supplied parameters replace the destination's existing parameters, with `initialParams` supplying defaults. Use `{ merge: true }` to keep existing fields and overwrite only the ones supplied. A navigator key targets a specific nested stack. An unknown screen or an inapplicable action returns `false` and emits `unhandled`. A removal guard can cancel the entire change before focus moves.
 
 Read the live tree through the immutable `nav.state`. Use `getState()` for an independent, editable snapshot. Keep parameters JSON-serializable. Pass a saved snapshot as `{ initialState }` to restore before mounting. Restoring checks route structure, keys and tab order against the current configuration. Update or discard persisted snapshots when renaming screens.
 

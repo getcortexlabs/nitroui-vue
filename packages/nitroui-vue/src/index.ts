@@ -8,7 +8,7 @@ export { createGesture, useGesture, GestureRecognizerState, type GestureRecogniz
 export { AnimationCurve, useViewAnimation, type Animator } from './animation'
 export { MaskedView, NativeMaskedView, type MaskedViewHandle } from './mask'
 export { Pressable } from './pressable'
-export { createRouteNavigation, type RouteTree, type RouteNavigation, type RouteState, type NavigationState, type NavigationEvent, type NavigationTheme, type RouteOptions } from './routes'
+export { createRouteNavigation, type RouteTree, type RouteNavigation, type RouteState, type NavigationState, type NavigationEvent, type NavigationTheme, type RouteOptions, type PopToOptions } from './routes'
 export { useSplitView, type SplitView, type SplitOptions, type SplitDisplayMode } from './split-view'
 export { NavigationContainer, useRouteNavigation, useCurrentRoute, type NavigationContainerHandle } from './route-container'
 export { defineNativeView } from './native-view'

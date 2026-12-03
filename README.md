@@ -33,7 +33,7 @@ bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
 For an independent app, copy the starter and run it with the published renderer:
 
 ```sh
-bunx degit@2.8.4 getcortexlabs/nitroui-vue/starter MyApp
+bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
 bun run setup
@@ -41,7 +41,7 @@ bun run typecheck
 bun run start
 ```
 
-In another terminal in `MyApp/`, run `bun run watch` to reload edits to nested Vue components. The [getting-started guide](docs/guide/getting-started.md) includes device selection and SFC type checking.
+Use Bun 1.4.5. The dev server compiles nested Vue components directly and reloads edits on save. The [getting-started guide](docs/guide/getting-started.md) includes device selection and SFC type checking.
 
 ## Run the workspace example
 
@@ -54,7 +54,7 @@ bun run setup
 bun run start
 ```
 
-Press **i** for an iOS simulator or **a** for Android. The first native build compiles Hermes. Open a second terminal in `example/` and run `bun run watch` while editing [App.vue](example/src/App.vue).
+Press **i** for an iOS simulator or **a** for Android. The first native build compiles Hermes. Edit a component under `example/src/` to reload it on the device.
 
 Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2, Release) and a Pixel 7 emulator (Android API 36, Debug).
 
@@ -62,7 +62,7 @@ Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2
 
 ## What you can use
 
-The standalone starter pins renderer 0.2.1 and includes the APIs below.
+The standalone starter pins renderer 0.3.0 and includes the APIs below.
 
 | API | What it does |
 | --- | --- |
@@ -74,11 +74,11 @@ The standalone starter pins renderer 0.2.1 and includes the APIs below.
 | `Pressable` | Use a native tap recognizer or supply an accessible button label for screen reader and keyboard activation. |
 | `ScrollView` | Scroll Vue children with independent content layout, indicators and platform inset controls. |
 | `MaskedView` | Reveal content through the alpha of a reactive mask slot. |
-| `NavigationContainer` | Push named cards and sheets, preserve a stack per tab and arrange a sidebar, detail and inspector. Save or restore the route tree. |
+| `NavigationContainer` | Push, replace or pop to named screens, preserve a stack per tab and arrange a sidebar, detail and inspector. Save or restore the route tree. |
 | `Image` | Draw native images and asynchronous loaders with resize modes, tint and ordered drop shadows. |
 | `ListView`, `NavigationStack` | Recycle typed rows from arrays or a caller-owned data source, and present Vue screens. |
 
-Open **List viewport** to center a gallery item or refresh a measured inbox. **Gestures and motion** demonstrates a horizontal drag, double tap and cancellable press animation. Open **Images and scroll** for the release gallery, or **Mixed list** to inspect row identities while editing and recycling thumbnails. Open **Typography and editing** to resize a bundled two-line title, edit a multiline draft or try a six-character code. Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports on plugin-capable NitroUI revisions and the compiler path for NitroUI 0.3.0.
+Open **List viewport** to center a gallery item or refresh a measured inbox. **Gestures and motion** demonstrates a horizontal drag, double tap and cancellable press animation. Open **Images and scroll** for the release gallery, or **Mixed list** to inspect row identities while editing and recycling thumbnails. Open **Typography and editing** to resize a bundled two-line title, edit a multiline draft or try a six-character code. Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports and migration from the generated entry.
 
 The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
 
@@ -94,7 +94,7 @@ Run `bun run docs:dev` from the repository root to open the VitePress site. Expl
 - [Field notes](examples/field-notes/README.md) runs a live HTTP and WebSocket feed, an MMKV draft and a Swift or Kotlin module in a standalone app with the published renderer.
 - [Component references](docs/reference/components.md), [masked views](docs/reference/masked-view.md) and [named navigation](docs/reference/navigation.md) describe the Vue APIs.
 - [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
-- The development branch includes [custom native views](docs/reference/native-view.md), [Liquid Glass](docs/reference/liquid-glass.md) and [native Vue component tests](docs/guide/native-tests.md).
+- The renderer includes [custom native views](docs/reference/native-view.md), [Liquid Glass](docs/reference/liquid-glass.md) and [native Vue component tests](docs/guide/native-tests.md).
 - [Builds and upgrades](docs/guide/builds-and-upgrades.md) covers offline release builds and native project migrations.
 - [Performance](docs/guide/performance.md) profiles 1,000-row lists on a physical iPhone and Android phone and includes the Vue/React simulator baseline.
 - [Layout engines](docs/guide/layout-engines.md) shows how to switch between Starlight and Yoga and compares their native frames on both phones.

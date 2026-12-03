@@ -31,6 +31,6 @@ const App = defineComponent(() => {
 registerApp(App)
 ```
 
-Create an independent app from the [Vue starter](https://github.com/getcortexlabs/nitroui-vue/tree/main/starter). The [getting-started guide](https://github.com/getcortexlabs/nitroui-vue/blob/main/docs/guide/getting-started.md) covers SFC type checking and device selection. For the latest native demos, see the [single-file component and compiler setup](https://github.com/getcortexlabs/nitroui-vue/tree/main/example). The package uses the public NitroUI native bindings and ships TypeScript for the NitroUI bundler.
+The [0.3.0 starter](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/starter) imports Vue single-file components directly in the dev server, release builds and native harness. Install with Bun 1.4.5 to apply the included SDK patches. For device selection and migration from a generated entry, see the [getting-started guide](https://github.com/getcortexlabs/nitroui-vue/blob/v0.3.0/docs/guide/getting-started.md).
 
-For direct SFC imports on NitroUI builds that include [bundler plugins](https://github.com/margelo/nitro-ui/pull/927), register `@getcortexlabs/nitroui-vue/bundler` in app.json. The NitroUI 0.3.0 release uses the `/compiler` entry.
+Named stacks support `replace`, `popTo` and `popToTop`. This release also includes shared elements, Android predictive Back transitions and dialog keyboard dismissal, custom native views, optional Liquid Glass components and native component tests. [API reference](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/docs/reference)

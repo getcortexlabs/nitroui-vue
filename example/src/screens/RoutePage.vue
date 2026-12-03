@@ -22,6 +22,10 @@ defineProps<{ title?: string }>()
       <Text>Draft: {{ draft }}</Text>
       <Pressable @press="input?.native?.blur()"><Text>Finish editing</Text></Pressable>
       <Pressable @press="router.setParams('Note', { title: 'Revised walk' })"><Text>Rename note</Text></Pressable>
+      <Pressable @press="router.push('Note', { title: 'Second note' })"><Text>Push another note</Text></Pressable>
+      <Pressable @press="router.replace('Note', { title: 'Replacement' })"><Text>Replace this note</Text></Pressable>
+      <Pressable @press="router.popTo('Inbox')"><Text>Return to inbox</Text></Pressable>
+      <Pressable @press="router.popToTop()"><Text>Return to stack root</Text></Pressable>
       <Pressable @press="router.push('EditSheet')"><Text>Open tools</Text></Pressable>
       <Text v-for="n in 28" :key="n">Field sample {{ n }}</Text>
     </View>

@@ -8,21 +8,14 @@ Install the harness as a development dependency in your app.
 bun add -d nitro-ui-harness@0.3.0
 ```
 
-On SDK 0.3.0, compile the SFC before starting the runner. For example, from a script next to `Greeting.vue`:
-
-```ts
-import { join } from 'node:path'
-import { compileVue } from '@getcortexlabs/nitroui-vue/compiler'
-
-await compileVue(join(import.meta.dir, 'Greeting.vue'), join(import.meta.dir, 'Greeting.generated.ts'))
-```
+The 0.3.0 starter registers the Vue plugin in `app.json`. The patched harness reads the same configuration as the dev server and release build. Import the authored component directly in the test. Apps using the unpatched CLI can keep their existing precompiled test entry until they migrate.
 
 A greeting can emit `mounted` from `onMounted` and `disposed` from `onUnmounted`. This test checks that a prop update preserves that instance.
 
 ```ts
 import { expect, it } from 'nitro-ui-harness'
 import { renderVue } from '@getcortexlabs/nitroui-vue/testing'
-import Greeting from './Greeting.generated'
+import Greeting from './Greeting.vue'
 
 it('keeps the greeting mounted while its name changes', async () => {
   let mounts = 0
