@@ -1,15 +1,43 @@
-<img src="docs/public/nitroui-vue.svg" width="72" height="72" alt="" />
+<p align="center">
+  <img src="docs/public/nitroui-vue.svg" width="72" height="72" alt="" />
+</p>
 
-# NitroUI Vue
+<h1 align="center">NitroUI Vue</h1>
 
-A community Vue 3 renderer for [NitroUI](https://nitro-ui.com/). Write a screen in a Vue single-file component and mount it into a native iOS or Android window.
+<p align="center"><strong>Build native iOS and Android apps with Vue 3.</strong></p>
 
-This example binds a native `TextInput` to a Vue ref. Typing a name updates the label above it.
+<p align="center">
+  <a href="#start-an-app">Quick start</a> ·
+  <a href="docs/reference/components.md">Component reference</a> ·
+  <a href="#explore-the-example-app">Example app</a> ·
+  <a href="https://www.npmjs.com/package/@getcortexlabs/nitroui-vue">npm</a>
+</p>
+
+NitroUI Vue is a community renderer for [NitroUI](https://nitro-ui.com/). Write screens as Vue single-file components with TypeScript, slots and reactive state. Vue handles component updates. NitroUI creates the native views, lays them out and presents them in an iOS or Android window.
+
+## Android performance comparison
+
+Watch the same Relay chat app launch and scroll through a 10,000-message conversation in **NitroUI Vue**, **NitroUI (React)** and **React Native**. All three recordings use release builds on the same POCO M3 Pro 5G running Android 16.
+
+The timer runs from process creation until the first “Saturday Hike” title appears in the inbox. The scrolling sequence then repeats the same swipes in each app.
+
+[![Relay running side by side in NitroUI Vue, NitroUI (React) and React Native on Android](benchmarks/relay/relay-comparison.jpg)](https://pub-38b90a5d8ac141cc9de645d4e6391562.r2.dev/nitroui-vue/relay-android-comparison.mp4)
+
+[Watch the side-by-side video (MP4)](https://pub-38b90a5d8ac141cc9de645d4e6391562.r2.dev/nitroui-vue/relay-android-comparison.mp4)
+
+## A native text field in Vue
+
+<p align="center">
+  <img src="docs/public/example-ios.png" width="184" alt="iOS Simulator showing Hello, Rafa! above the native keyboard" />
+  <img src="docs/public/example-android.png" width="180" alt="Android emulator showing the same greeting with its keyboard open" />
+</p>
+
+Type a name and the label updates on each keystroke. The field binds to a Vue ref through `v-model`. The `layout` prop controls how NitroUI arranges the two native views.
 
 ```vue
 <script setup lang="ts">
 import { ref } from '@vue/runtime-core'
-import { View, Text, TextInput } from '@getcortexlabs/nitroui-vue'
+import { Text, TextInput, View } from '@getcortexlabs/nitroui-vue'
 
 const name = ref('')
 </script>
@@ -22,30 +50,26 @@ const name = ref('')
 </template>
 ```
 
-## Install
+## Start an app
 
-In a NitroUI 0.3.0 app, add the renderer and Vue runtime:
-
-```sh
-bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
-```
-
-For an independent app, copy the starter and run it with the published renderer:
+The standalone starter pairs NitroUI Vue **0.3.0** with NitroUI **0.3.0** and Vue **3.5.46**. Use **Bun 1.4.5** to install its SDK patches. For iOS, set up Xcode and a simulator on an Apple Silicon Mac. For Android, install the JDK and Android SDK, set `ANDROID_HOME` and put `adb` on your path. [Platform requirements](docs/guide/getting-started.md#before-you-start)
 
 ```sh
 bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
+# To use your own app identifiers, edit setup.ts before the next step.
 bun run setup
-bun run typecheck
 bun run start
 ```
 
-Use Bun 1.4.5. The dev server compiles nested Vue components directly and reloads edits on save. The [getting-started guide](docs/guide/getting-started.md) includes device selection and SFC type checking.
+Press **i** for iOS or **a** for Android. Type a name in the starter, then edit the placeholder in `src/NameField.vue` and save. The dev server reloads the component and the greeting resets. Run `bun run typecheck` to check props and emitted events in your templates.
 
-## Run the workspace example
+Already have a NitroUI app? The bundler guide includes the dependencies, SDK patches and `app.json` configuration for importing `.vue` files directly. [Add Vue to an existing app](docs/guide/getting-started.md#import-a-vue-file-directly)
 
-Start from a clone of this repository. The example resolves `@getcortexlabs/nitroui-vue` from the local workspace. You'll need Bun and the platform tools for NitroUI 0.3.0. On Android, set `ANDROID_HOME` to your SDK directory. [NitroUI installation guide](https://nitro-ui.com/docs/installation)
+## Explore the example app
+
+The example runs against the renderer in this checkout. From the repository root, run the following commands, then press **i** or **a**.
 
 ```sh
 bun install
@@ -54,60 +78,28 @@ bun run setup
 bun run start
 ```
 
-Press **i** for an iOS simulator or **a** for Android. The first native build compiles Hermes. Edit a component under `example/src/` to reload it on the device.
-
-Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2, Release) and a Pixel 7 emulator (Android API 36, Debug).
-
-<img src="docs/public/example-ios.png" width="168" alt="iOS simulator with the updated greeting and keyboard" /> <img src="docs/public/example-android.png" width="164" alt="Android emulator with the same greeting and keyboard" />
-
-## What you can use
-
-The standalone starter pins renderer 0.3.0 and includes the APIs below.
-
-| API | What it does |
+| Open this screen | Try it on a device |
 | --- | --- |
-| `View` | Groups native children with flex layout, transforms, gradients and shadows. |
-| `Text` | Renders slot text or a text prop with native typography, truncation and imported TTF/OTF faces. |
-| `TextInput` | Single-line or multiline editing with `v-model`, initial text, selection notifications and synchronous edit decisions. |
-| `registerApp(App)` | Creates a Vue app for each native window scene. |
-| `mount(App, controller)` | Mounts into an existing NitroUI controller and returns a Vue app you can unmount. |
-| `Pressable` | Use a native tap recognizer or supply an accessible button label for screen reader and keyboard activation. |
-| `ScrollView` | Scroll Vue children with independent content layout, indicators and platform inset controls. |
-| `MaskedView` | Reveal content through the alpha of a reactive mask slot. |
-| `NavigationContainer` | Push, replace or pop to named screens, preserve a stack per tab and arrange a sidebar, detail and inspector. Save or restore the route tree. |
-| `Image` | Draw native images and asynchronous loaders with resize modes, tint and ordered drop shadows. |
-| `ListView`, `NavigationStack` | Recycle typed rows from arrays or a caller-owned data source, and present Vue screens. |
+| **Photo transitions** | Open a thumbnail, then go back to the gallery. Try finishing and cancelling a predictive Back gesture on a supported Android device. [Shared elements](docs/reference/shared-element.md) |
+| **Named routes** | Switch tabs and return to the screen you left open. Explore the sidebar, detail and inspector in the adaptive workspace. [Navigation](docs/reference/navigation.md) |
+| **Mixed list** | Edit a row and scroll through the thumbnails to see how native cells are reused for different items. [ListView](docs/reference/list-view.md) |
+| **Gestures and motion** | Move the drag card sideways, double-tap the counter or hold the preview to animate it. [Gestures and animation](docs/reference/motion.md) |
+| **Liquid Glass** | Compare the glass controls on iOS 26 or later with their fallback on Android and earlier iOS versions. [Liquid Glass](docs/reference/liquid-glass.md) |
 
-Open **List viewport** to center a gallery item or refresh a measured inbox. **Gestures and motion** demonstrates a horizontal drag, double tap and cancellable press animation. Open **Images and scroll** for the release gallery, or **Mixed list** to inspect row identities while editing and recycling thumbnails. Open **Typography and editing** to resize a bundled two-line title, edit a multiline draft or try a six-character code. Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports and migration from the generated entry.
+For an example that talks to a service, **Field notes** includes a live HTTP and WebSocket feed, a draft saved across launches with MMKV and a Vue screen that calls Swift or Kotlin. [Run Field notes](examples/field-notes/README.md)
 
-The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
+## How many rows stay mounted?
 
-Measure a control through a [native template ref](docs/reference/native-refs.md), or open **Screen and keyboard** to try controller size, safe area, appearance and keyboard overlap in the root and in a sheet. [Screen context](docs/reference/app.md#screen-context)
+In the **1,000-item** list benchmark, eight rows fit in the viewport. Peak mounted rows were **8 on iPhone 17 Pro** and **11 on POCO M3 Pro 5G**, for both text-only rows and rows with thumbnails. Editing one item rebound only that row on both phones.
 
-The workspace example also includes **Photo transitions**. Open a thumbnail to try a shared-element zoom, or choose an Android Back preset to compare finishing and cancelling a gesture. [Shared elements](docs/reference/shared-element.md) · [Android predictive Back](docs/reference/navigation-stack.md#android-predictive-back)
-
-## Documentation
-
-Run `bun run docs:dev` from the repository root to open the VitePress site. Explore the API index by topic, or try adaptive navigation, alpha masks, layout, text, images and motion in the playground.
-
-- [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
-- [Field notes](examples/field-notes/README.md) runs a live HTTP and WebSocket feed, an MMKV draft and a Swift or Kotlin module in a standalone app with the published renderer.
-- [Component references](docs/reference/components.md), [masked views](docs/reference/masked-view.md) and [named navigation](docs/reference/navigation.md) describe the Vue APIs.
-- [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
-- The renderer includes [custom native views](docs/reference/native-view.md), [Liquid Glass](docs/reference/liquid-glass.md) and [native Vue component tests](docs/guide/native-tests.md).
-- [Builds and upgrades](docs/guide/builds-and-upgrades.md) covers offline release builds and native project migrations.
-- [Performance](docs/guide/performance.md) profiles 1,000-row lists on a physical iPhone and Android phone and includes the Vue/React simulator baseline.
-- [Layout engines](docs/guide/layout-engines.md) shows how to switch between Starlight and Yoga and compares their native frames on both phones.
-- [How rendering works](docs/guide/renderer.md) follows a Vue update into the native tree.
+Those measurements used ARM64 Release builds of **NitroUI Vue 0.2.1** with NitroUI 0.3.0 and the Starlight layout engine. The report includes scroll callback intervals, memory measurements and the fixture for reproducing the run. [Performance report](docs/guide/performance.md) · [Physical-device fixture](benchmarks/handsets/README.md)
 
 ## Working on the renderer
 
-```sh
-bun run typecheck
-bun run test
-bun run docs:build
-```
+The host uses Vue’s `createRenderer` and NitroUI’s native bindings. When Vue moves a keyed child, the host updates both its native view order and its position in the layout tree. Use `registerApp(App)` to create an app per window scene, or `mount(App, controller)` to embed Vue in an existing controller. [Renderer internals](docs/guide/renderer.md) · [Windows and controllers](docs/reference/app.md)
 
-The host implementation is in [renderer.ts](packages/nitroui-vue/src/renderer.ts). The [example app](example/src/App.vue) uses the nested Vue files, native screen stack, scrollable forms, taps and recycled lists introduced in 0.2.0. See the [component reference](docs/reference/components.md) and [navigation API](docs/reference/app.md).
+- Wrap a custom native view for use in Vue templates. [Native view registration](docs/reference/native-view.md)
+- Mount a Vue component in the native harness and run it on iOS or Android. [Native component tests](docs/guide/native-tests.md)
+- Build an app with embedded bytecode or upgrade its generated native projects. [Builds and upgrades](docs/guide/builds-and-upgrades.md)
 
-To publish a version, update `packages/nitroui-vue/package.json` and publish a GitHub Release with the matching tag (for example, `v0.1.0`). GitHub Actions runs the typecheck and tests, then publishes the renderer to npm. Stable releases use `latest` and prereleases use `next`.
+From the repository root, run `bun run typecheck` and `bun run test` to check the renderer. Use `bun run docs:dev` to browse the documentation and playground locally, or `bun run docs:build` to build the site.
