@@ -8,6 +8,7 @@
         "@fontsource-variable/dm-sans": "5.3.0",
         "@fontsource/archivo-black": "5.3.0",
         "@rafaelaugusto/jolt": "0.1.0-rc.18.4",
+        "rolldown": "1.3.4",
         "typescript": "5.9.3",
         "vitepress": "1.6.4",
         "vue": "3.5.46",
@@ -31,6 +32,9 @@
     "packages/nitroui-vue": {
       "name": "@getcortexlabs/nitroui-vue",
       "version": "0.2.0",
+      "dependencies": {
+        "@react-native/normalize-colors": "0.88.1",
+      },
       "peerDependencies": {
         "@vue/compiler-sfc": "^3.5.46",
         "@vue/runtime-core": "^3.5.46",
@@ -196,6 +200,8 @@
     "@oxc-transform-react/binding-win32-x64-msvc": ["@oxc-transform-react/binding-win32-x64-msvc@0.156.0", "", { "os": "win32", "cpu": "x64" }, "sha512-q9prdGO0cgS+fFCsHmW6O8ckf6JS0u3D5DbFbg0Vxsft6cwi1aWI+bnFpi6MaiN3hn3zJF763K8DGl9qOQZ9TA=="],
 
     "@rafaelaugusto/jolt": ["@rafaelaugusto/jolt@0.1.0-rc.18.4", "", { "peerDependencies": { "@angular/core": "^22.2.4", "@nativescript/core": ">=8.9.0", "nativescript-vue": ">=3.0.0", "react": "^16.14.0 || ^18.2.0 || ^19.0.0", "solid-js": "^1.9.18 || ^2.0.0", "svelte": "^4.2.20 || ^5.0.0", "vue": "^3.5.0" }, "optionalPeers": ["@angular/core", "@nativescript/core", "nativescript-vue", "react", "solid-js", "svelte", "vue"] }, "sha512-yGXHGn+HZ/93QcQuGSx2WKno1N45Hi3pgB+Faw/Piv5cSaY+pwJxin52DzD9XYolJlCtZyXbItuoCkcG8/k5Ug=="],
+
+    "@react-native/normalize-colors": ["@react-native/normalize-colors@0.88.1", "", {}, "sha512-2SAKiLyZRf+peBLkhhJWGY5vC26w1Uj9QBgUZvjAnOxjgeEKUGBE5riPS0R7+YoqSrRL0w8ucwZB4M+vvy9HMg=="],
 
     "@react-navigation/core": ["@react-navigation/core@7.24.0", "", { "dependencies": { "@react-navigation/routers": "^7.6.5", "escape-string-regexp": "^4.0.0", "fast-deep-equal": "^3.1.3", "react-is": "^19.1.0", "use-latest-callback": "^0.2.4", "use-sync-external-store": "^1.5.0" }, "peerDependencies": { "react": ">= 18.2.0" } }, "sha512-PPMHGSgLB65eqWOBHeD/nGyzGJV3rcZ5sZbsCXlaC37HnLmwTEjB4CaOQn8CBVVv/Sc0Kl/W5dpPLls9Stk2WA=="],
 

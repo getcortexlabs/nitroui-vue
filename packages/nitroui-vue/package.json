@@ -8,7 +8,8 @@
     "./compiler": {
       "types": "./compiler.d.mts",
       "default": "./compiler.mjs"
-    }
+    },
+    "./bundler": "./bundler.mjs"
   },
   "peerDependencies": {
     "@vue/runtime-core": "^3.5.46",
@@ -19,12 +20,15 @@
     "nitro-ui-runtime": "0.3.0"
   },
   "peerDependenciesMeta": {
-    "@vue/compiler-sfc": { "optional": true }
+    "@vue/compiler-sfc": {
+      "optional": true
+    }
   },
   "files": [
     "src",
     "compiler.mjs",
-    "compiler.d.mts"
+    "compiler.d.mts",
+    "bundler.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -34,5 +38,8 @@
     "url": "git+https://github.com/getcortexlabs/nitroui-vue.git",
     "directory": "packages/nitroui-vue"
   },
-  "homepage": "https://github.com/getcortexlabs/nitroui-vue#readme"
+  "homepage": "https://github.com/getcortexlabs/nitroui-vue#readme",
+  "dependencies": {
+    "@react-native/normalize-colors": "0.88.1"
+  }
 }

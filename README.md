@@ -1,3 +1,5 @@
+<img src="docs/public/nitroui-vue.svg" width="72" height="72" alt="" />
+
 # NitroUI Vue
 
 A community Vue 3 renderer for [NitroUI](https://nitro-ui.com/). Write a screen in a Vue single-file component and mount it into a native iOS or Android window.
@@ -56,12 +58,16 @@ Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2
 | `TextInput` | A single-line input with a placeholder and two-way string binding via `v-model`. |
 | `registerApp(App)` | Creates a Vue app for each native window scene. |
 | `mount(App, controller)` | Mounts into an existing NitroUI controller and returns a Vue app you can unmount. |
+| `Pressable`, `ScrollView` | Handle native taps and scroll ordinary Vue children. |
+| `ListView`, `NavigationStack` | Recycle native rows and present Vue screens. |
+
+Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports on plugin-capable NitroUI revisions and the compiler path for NitroUI 0.3.0.
 
 The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
 
 ## Documentation
 
-Run `bun run docs:dev` from the repository root to open the VitePress site. It includes a browser binding playground, native captures and a guide from installation through the first screen.
+Run `bun run docs:dev` from the repository root to open the VitePress site. It includes an interactive layout and paint playground, a text-binding inspector, native captures and a guide from installation through the first screen.
 
 - [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
 - [Components](docs/reference/components.md) and [layout](docs/reference/layout.md) document the supported props.

@@ -1,5 +1,6 @@
 import { createRenderer, type Component, type InjectionKey } from '@vue/runtime-core'
 import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
+import { updateStyle } from './style'
 import { sameLayout, updateLayout } from './layout'
 
 export const controllerKey: InjectionKey<ViewController> = Symbol('ViewController')
@@ -7,6 +8,7 @@ export const controllerKey: InjectionKey<ViewController> = Symbol('ViewControlle
 type Element = {
   parent: Element | null
   children: HostNode[]
+  paintContainer?: ReturnType<typeof Application.createView>
 } & (
   | { kind: 'view'; native: View }
   | { kind: 'label'; native: Label }
@@ -71,14 +73,17 @@ export function createHost(native: View, cell = false) {
     createElement(tag, _namespace, _is, props) {
       const base = { parent: null, children: [] }
       switch (tag) {
-        case 'nitro-native': return { ...base, kind: 'view', native: props!.view }
+        case 'nitro-native': return { ...base, kind: 'view', native: props!.view, paintContainer: props!.container ? props!.view : undefined }
         case 'nitro-scroll': {
           const native = new ScrollView()
           nitroLayout.NLSetOverflow(nitroLayout.NLNodeFromHandle(native.layoutNodePtr), nitroLayout.NLOverflowScroll)
           return { ...base, kind: 'view', native }
         }
         case 'nitro-scroll-content': return { ...base, kind: 'view', native: new ScrollViewContent() }
-        case 'nitro-view': return { ...base, kind: 'view', native: Application.createView() }
+        case 'nitro-view': {
+          const view = Application.createView()
+          return { ...base, kind: 'view', native: view, paintContainer: view }
+        }
         case 'nitro-text': return { ...base, kind: 'label', native: new Label() }
         case 'nitro-input': {
           const native = Application.createTextInput(false)
@@ -167,7 +172,11 @@ export function createHost(native: View, cell = false) {
     patchProp(node, key, previous, next) {
       if (key === 'layout') {
         if (sameLayout(next ?? {}, previous ?? {})) return
-        updateLayout(layoutNode(node), next ?? {}, previous ?? {})
+        updateLayout(node.native, next ?? {}, previous ?? {})
+      }
+      else if (key === 'style') {
+        if (updateStyle(node.native, next ?? {}, previous ?? {}, node.paintContainer, Application.supportsShadows)) node.native.afterUpdate()
+        return
       }
       else if (key === 'fontSize' && node.kind === 'label') node.native.fontSize = next ?? 17
       else if (key === 'modelValue' && node.kind === 'input') node.native.setText(next ?? '')

@@ -3,9 +3,11 @@ import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useMotion } from './useMotion'
 import LayerStage from './LayerStage.vue'
+import PaintPlayground from './PaintPlayground.vue'
 
 const home = ref<HTMLElement>()
 const name = ref('Vue')
+const demo = ref<'paint' | 'binding'>('paint')
 const tab = ref<'template' | 'tree'>('template')
 const greeting = computed(() => name.value ? `Hello, ${name.value}!` : 'Hello, Vue!')
 const tree = computed(() => [
@@ -16,7 +18,7 @@ const tree = computed(() => [
 ].join('\n'))
 const guides = [
   { title: 'Your first screen', text: 'Wire a native text field to a Vue ref.', path: '/guide/first-screen' },
-  { title: 'Components & layout', text: 'Look up supported props and dimensions.', path: '/reference/components' },
+  { title: 'Layout & paint', text: 'Size a wrapping row and paint a gradient behind it.', path: '/reference/layout' },
   { title: 'Inside the renderer', text: 'Follow a Vue update through to the native tree.', path: '/guide/renderer' },
 ]
 
@@ -25,10 +27,7 @@ useMotion(scope => {
   const items = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector))
   scope.animate(items('.intro-line'), { y: [30, 0], opacity: [.45, 1] },
     { duration: 680, stagger: 75, ease: 'easeOut' })
-  for (const button of items('.primary-link, .segmented button, .guide-link')) {
-    scope.press(button, { scale: .97 }, { transition: 'bouncy' })
-  }
-  for (const section of items('.lab-panel, .guide-link')) {
+  for (const section of items('.guide-link')) {
     scope.viewportEnter(section, { once: true, threshold: .12,
       keyframes: { y: [18, 0], opacity: [.65, 1] }, transition: { duration: 440 } })
   }
@@ -42,7 +41,7 @@ useMotion(scope => {
         <div class="hero-copy">
           <p class="overline intro-line"><i aria-hidden="true" /> Community renderer</p>
           <h1><span class="intro-line">Vue for</span><span class="intro-line accent">NitroUI.</span></h1>
-          <p class="intro-text intro-line">Build native iOS and Android screens with Vue components, TypeScript and NitroUI.</p>
+          <p class="intro-text intro-line">Write a screen in a .vue file. Render it with native controls on iOS and Android.</p>
           <div class="hero-actions intro-line">
             <a class="primary-link" :href="withBase('/guide/getting-started')">Get started</a>
             <a class="plain-link" href="#playground">Try the playground</a>
@@ -60,14 +59,20 @@ useMotion(scope => {
 
     <section id="playground" class="lab-section">
       <div class="inner">
-        <p class="overline"><i aria-hidden="true" /> Binding playground</p>
+        <p class="overline"><i aria-hidden="true" /> Playground</p>
         <div class="lab-intro">
-          <h2>Meet <em>v-model.</em></h2>
-          <p>Edit the name and inspect the view tree. This browser demo mirrors the example app’s text binding.</p>
+          <h2 v-if="demo === 'paint'">Style a <em>view.</em></h2>
+          <h2 v-else>Meet <em>v-model.</em></h2>
+          <p>{{ demo === 'paint' ? 'Change the finish or narrow the card to wrap its labels. The preview uses the layout and style values from the native example.' : 'Edit the name to update the greeting. Switch to the view tree to see which native controls receive each value.' }}</p>
         </div>
-        <div class="lab-panel">
+        <div class="demo-switch" role="group" aria-label="Playground example">
+          <button :aria-pressed="demo === 'paint'" @click="demo = 'paint'">Layout &amp; paint</button>
+          <button :aria-pressed="demo === 'binding'" @click="demo = 'binding'">Text binding</button>
+        </div>
+        <PaintPlayground v-if="demo === 'paint'" />
+        <div v-else class="lab-panel">
           <div class="binding-preview">
-            <span class="panel-heading">Preview</span>
+            <span class="panel-heading">Browser preview</span>
             <div class="field-preview">
               <output for="demo-name">{{ greeting }}</output>
               <label for="demo-name">Your name</label>

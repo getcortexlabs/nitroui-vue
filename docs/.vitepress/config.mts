@@ -4,7 +4,9 @@ export default defineConfig({
   title: 'NitroUI Vue',
   description: 'A community Vue 3 renderer for native iOS and Android views in NitroUI.',
   appearance: true,
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/nitroui-vue.svg' }]],
   themeConfig: {
+    logo: { src: '/nitroui-vue.svg', alt: '' },
     nav: [
       { text: 'Guide', link: '/guide/getting-started', activeMatch: '/guide/' },
       { text: 'API', link: '/reference/components', activeMatch: '/reference/' },

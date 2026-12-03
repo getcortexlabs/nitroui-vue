@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { watchVue } from '../compiler.mjs'
@@ -29,4 +29,32 @@ test('watch nested imports through an invalid edit and recover the compiled scre
     watcher.close()
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('the public bundler plugin keeps nested SFC and asset imports in the native graph', async () => {
+  const { rolldown } = await import('rolldown')
+  const plugin = (await import('@getcortexlabs/nitroui-vue/bundler')).default
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'nitroui-plugin-')))
+  try {
+    const entry = join(dir, 'main.ts')
+    await mkdir(join(dir, 'child'))
+    await writeFile(entry, 'export { default } from "./child/Card.vue"')
+    const component = join(dir, 'child/Card.vue')
+    await writeFile(component, '<script setup lang="ts">import picture from "./tile.svg";const size: number = 12</script><template>{{ picture }} {{ size }}</template>')
+    await writeFile(join(dir, 'child/tile.svg'), '<svg/>')
+    const build = await rolldown({
+      input: entry, external: ['@vue/runtime-core'],
+      plugins: [plugin(), { name: 'inspect-native-asset', load(id) {
+        if (id === join(dir, 'child/tile.svg')) return 'export default "native asset reached"'
+      } }],
+    })
+    try {
+      const { output } = await build.generate({ format: 'esm' })
+      expect(output[0].code).toContain('native asset reached')
+      expect(output[0].code).toContain('@vue/runtime-core')
+      expect((await build.watchFiles).some(path => path.endsWith('child/Card.vue'))).toBe(true)
+    } finally { await build.close() }
+    await writeFile(component, '<template>\n  <Text>\n</template>')
+    await expect(plugin().load.handler.call({ addWatchFile() {} }, component)).rejects.toThrow(/Card\.vue:2:/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
 })

@@ -4,25 +4,43 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 
+function report(errors, path, offset = 0) {
+  if (!errors.length) return
+  const messages = errors.map(error => {
+    const start = error.loc?.start
+    const location = start ? path + ':' + (start.line + offset) + ':' + start.column : path
+    return location + ' ' + (error.message ?? error)
+  })
+  throw new Error(messages.join('\n'))
+}
+
+export function compileSfc(source, path) {
+  const { descriptor, errors } = parse(source, { filename: path })
+  report(errors, path)
+  if (descriptor.styles.length) throw new Error(path + ' uses an unsupported native <style> block. Use :style on a native component.')
+  const id = createHash('sha256').update(path).digest('hex').slice(0, 10)
+  const compilerOptions = { runtimeModuleName: '@vue/runtime-core' }
+  if (descriptor.scriptSetup) {
+    try {
+      const script = compileScript(descriptor, { id, inlineTemplate: true, templateOptions: { compilerOptions } })
+      return { code: script.content, map: script.map }
+    } catch (error) {
+      throw new Error(path + '\n' + error.message, { cause: error })
+    }
+  }
+  const script = descriptor.script ? compileScript(descriptor, { id, genDefaultAs: 'component' }).content : 'const component = {}'
+  if (!descriptor.template) return { code: script + '\nexport default component' }
+  const template = compileTemplate({ source: descriptor.template.content, filename: path, id, compilerOptions })
+  report(template.errors, path, descriptor.template.loc.start.line - 1)
+  return { code: script + '\n' + template.code + '\nexport default Object.assign(component, { render })' }
+}
+
 const vue = {
   name: 'nitroui-vue-sfc',
   setup(build) {
     build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
-      const source = await readFile(path, 'utf8')
-      const { descriptor, errors } = parse(source, { filename: path })
-      if (errors.length) throw new Error(path + '\n' + errors.join('\n'))
-      if (descriptor.styles.length) throw new Error(path + ' uses an unsupported native <style> block.')
-      const id = createHash('sha256').update(path).digest('hex').slice(0, 10)
-      const compilerOptions = { runtimeModuleName: '@vue/runtime-core' }
-      if (descriptor.scriptSetup) {
-        const script = compileScript(descriptor, { id, inlineTemplate: true, templateOptions: { compilerOptions } })
-        return { contents: script.content, loader: 'ts' }
-      }
-      const script = descriptor.script ? compileScript(descriptor, { id, genDefaultAs: 'component' }).content : 'const component = {}'
-      if (!descriptor.template) return { contents: script + '\nexport default component', loader: 'ts' }
-      const template = compileTemplate({ source: descriptor.template.content, filename: path, id, compilerOptions })
-      if (template.errors.length) throw new Error(path + '\n' + template.errors.join('\n'))
-      return { contents: script + '\n' + template.code + '\nexport default Object.assign(component, { render })', loader: 'ts' }
+      const { code } = compileSfc(await readFile(path, 'utf8'), path)
+      return { contents: code, loader: 'ts' }
     })
   },
 }

@@ -1,6 +1,7 @@
 import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, watchEffect, type AppContext, type PropType, type VNodeChild } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
+import { snapshotStyle, type SharedStyle } from './style'
 import type { Layout } from './layout'
 import { createHost } from './renderer'
 
@@ -24,6 +25,7 @@ export const ListView = defineComponent({
     items: { type: Array as PropType<readonly any[]>, required: true },
     itemKey: { type: Function as PropType<(item: any) => string>, required: true },
     itemHeight: Number,
+    style: Object as PropType<SharedStyle>,
     layout: Object as PropType<Layout>,
   },
   setup(props, { slots }) {
@@ -92,6 +94,6 @@ export const ListView = defineComponent({
       for (const cell of cells.values()) release(cell)
       cells.clear()
     })
-    return () => h('nitro-native', { view, layout: { flexGrow: 1, ...props.layout } })
+    return () => h('nitro-native', { view, style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
   },
 })
