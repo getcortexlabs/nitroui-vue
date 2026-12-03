@@ -14,10 +14,10 @@ A native container owns its child views. The layout engine tracks a correspondin
 
 Input controls also invalidate layout when their intrinsic size changes. Removing an input releases its text and layout subscriptions. Unmounting the Vue app removes the controller's size observer.
 
-## What the first version covers
+## Native bindings
 
-The public components are `View`, `Text` and single-line `TextInput`. The example uses layout objects for sizing and spacing. Navigation, lists, CSS stylesheets and a general-purpose SFC bundler are outside this first version.
+Alongside the original view, label and input, the renderer supports native scroll containers, tap recognizers, recycled list cells and a native screen stack. The compiler builds a tree of local Vue components using the Vue runtime-core template helpers.
 
-The native bindings come from the published `nitro-ui-renderer/hybrids` export. NitroUI 0.3.0 declares React and its reconciler as dependencies. Jolt Web is used by this documentation site.
+Views, scrolling and controllers come from `nitro-ui-renderer/hybrids`. Lists, taps and navigation use named classes in the NitroModules registry. NitroUI 0.3.0 declares React and its reconciler as dependencies. Jolt Web is used by this documentation site.
 
 [Vue custom renderer API](https://vuejs.org/api/custom-renderer.html) · [NitroUI upstream](https://github.com/margelo/nitro-ui)

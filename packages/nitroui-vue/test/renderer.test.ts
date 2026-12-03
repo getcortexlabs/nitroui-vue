@@ -36,6 +36,8 @@ class Input extends NativeView {
 mock.module('nitro-ui-renderer/hybrids', () => ({
   Application: { createView: () => new NativeView(), createTextInput: () => new Input() },
   Label,
+  ScrollView: NativeView,
+  ScrollViewContent: NativeView,
 }))
 
 type Node = NativeView['layoutNodePtr']
@@ -113,5 +115,78 @@ test('mutating and removing a reactive width updates the existing layout node', 
   delete layout.width
   await nextTick()
   expect(widths.get(node)).toBeNaN()
+  app.unmount()
+})
+
+test('identical styles skip native work while pending layout cancels on unmount', async () => {
+  const value = ref({ width: 20 })
+  const frames: number[][] = []
+  const oldSolve = nitroLayout.NLSolve
+  let resize = () => {}
+  let removed = false
+  const controller = { view: new NativeView(), addOnSizeChangedListener(fn: () => void) {
+    resize = fn
+    return { remove() { removed = true } }
+  } }
+  nitroLayout.NLSolve = (_, w, h) => { frames.push([w, h]) }
+  try {
+    const app = mount(defineComponent(() => () => h(View, { layout: value.value })), controller as any)
+    await nextTick()
+    expect(frames).toEqual([[320, 640]])
+    value.value = { width: 20 }
+    await nextTick()
+    expect(frames).toHaveLength(1)
+    controller.view.getFrame = () => ({ width: 640, height: 320 })
+    resize(); resize()
+    await Promise.resolve()
+    expect(frames.at(-1)).toEqual([640, 320])
+    resize()
+    app.unmount()
+    await Promise.resolve()
+    expect(frames).toHaveLength(2)
+    expect(removed).toBe(true)
+  } finally { nitroLayout.NLSolve = oldSolve }
+})
+
+test('reactive row, alignment and four margins reset on the existing native view', async () => {
+  const calls: unknown[][] = []
+  Object.assign(nitroLayout, {
+    NLRow: 2, NLColumn: 1, NLAlignCenter: 3, NLAlignStretch: 4, NLPoint: 0,
+    NLLeft: 1, NLRight: 2, NLTop: 3, NLBottom: 4,
+    NLSetFlexDirection: (_: unknown, value: number) => calls.push(['direction', value]),
+    NLSetAlignItems: (_: unknown, value: number) => calls.push(['align', value]),
+    NLSetMargin: (_: unknown, edge: number, value: number) => calls.push(['margin', edge, value]),
+  })
+  const style = reactive<import('../src/layout').Layout>({})
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(View, { layout: style })), controller as any)
+  const view = controller.view.children[0]
+  Object.assign(style, { flexDirection: 'row', alignItems: 'center', margin: 7 })
+  await nextTick()
+  expect(calls).toContainEqual(['direction', 2])
+  expect(calls).toContainEqual(['align', 3])
+  for (const edge of [1, 2, 3, 4]) expect(calls).toContainEqual(['margin', edge, 7])
+  delete style.flexDirection; delete style.alignItems; delete style.margin
+  await nextTick()
+  expect(calls).toContainEqual(['direction', 1])
+  expect(calls).toContainEqual(['align', 4])
+  for (const edge of [1, 2, 3, 4]) expect(calls).toContainEqual(['margin', edge, 0])
+  expect(controller.view.children[0]).toBe(view)
+  app.unmount()
+})
+
+test('reordered keyed inputs keep their native instance and edit the correct record', async () => {
+  const keys = ref(['one', 'two', 'three'])
+  const changes: string[] = []
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Fragment, null, keys.value.map(key =>
+    h(Fragment, { key }, [h(TextInput, { 'onUpdate:modelValue': (text: string) => changes.push(key + '=' + text) })])))), controller as any)
+  const original = controller.view.children.slice()
+  keys.value.reverse()
+  await nextTick()
+  expect(controller.view.children).toEqual([...original].reverse())
+  expect(controller.view.layoutNodePtr.children).toEqual([...original].reverse().map(v => v.layoutNodePtr))
+  ;(controller.view.children[0] as Input).onEdit!({ text: 'new' })
+  expect(changes).toEqual(['three=new'])
   app.unmount()
 })

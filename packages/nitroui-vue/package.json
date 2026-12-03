@@ -3,15 +3,24 @@
   "version": "0.1.0",
   "description": "Experimental Vue 3 renderer for NitroUI.",
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./compiler": "./compiler.mjs"
+  },
   "peerDependencies": {
     "@vue/runtime-core": "^3.5.46",
+    "@vue/compiler-sfc": "^3.5.46",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-ui-layout": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
     "nitro-ui-runtime": "0.3.0"
   },
+  "peerDependenciesMeta": {
+    "@vue/compiler-sfc": { "optional": true }
+  },
   "files": [
-    "src"
+    "src",
+    "compiler.mjs"
   ],
   "publishConfig": {
     "access": "public"
