@@ -1,8 +1,8 @@
 import { defineComponent, h, type PropType } from '@vue/runtime-core'
-import type { Label, ScrollView as NativeScrollView, TextInput as NativeInput } from 'nitro-ui-renderer/hybrids'
+import type { Label, ScrollView as NativeScrollView, ScrollViewContent, TextInput as NativeInput } from 'nitro-ui-renderer/hybrids'
 import type { Layout } from './layout'
 import { snapshotStyle, type Style, type SharedStyle } from './style'
-import { exposeNative } from './handles'
+import { exposeNative, nativeTarget } from './handles'
 
 export type TextInputChange = Parameters<Parameters<NativeInput['addOnTextChangedListener']>[0]>[0]
 export type BeforeTextChange = NonNullable<Parameters<NativeInput['setOnBeforeTextChange']>[0]>
@@ -40,12 +40,25 @@ export const Text = defineComponent({
 
 export const ScrollView = defineComponent({
   name: 'ScrollView', inheritAttrs: false,
-  props: { layout: layoutProp, style: sharedStyleProp },
+  props: {
+    layout: layoutProp, style: sharedStyleProp, contentLayout: layoutProp, contentStyle: sharedStyleProp,
+    showsVerticalScrollIndicator: { type: Boolean, default: true },
+    showsHorizontalScrollIndicator: { type: Boolean, default: true },
+    contentInsetAdjustmentBehavior: { type: String as PropType<NativeScrollView['contentInsetAdjustmentBehavior']>, default: 'automatic' },
+    isNestedScrollingEnabled: Boolean,
+  },
   setup(props, { slots, expose }) {
-    const hostRef = exposeNative<NativeScrollView>(expose)
-    return () => h('nitro-scroll', { ref: hostRef, style: snapshotStyle(props.style), layout: { flexGrow: 1, overflow: 'scroll', ...props.layout } }, [
-      h('nitro-scroll-content', null, slots.default?.()),
-    ])
+    const viewport = nativeTarget<NativeScrollView>(), content = nativeTarget<ScrollViewContent>()
+    expose({ native: viewport.target, content: content.target })
+    return () => h('nitro-scroll', {
+      ref: viewport.bind, style: snapshotStyle(props.style), layout: { flexGrow: 1, overflow: 'scroll', ...props.layout },
+      showsVerticalScrollIndicator: props.showsVerticalScrollIndicator,
+      showsHorizontalScrollIndicator: props.showsHorizontalScrollIndicator,
+      contentInsetAdjustmentBehavior: props.contentInsetAdjustmentBehavior,
+      isNestedScrollingEnabled: props.isNestedScrollingEnabled,
+    }, [h('nitro-scroll-content', {
+      ref: content.bind, layout: props.contentLayout && { ...props.contentLayout }, style: snapshotStyle(props.contentStyle),
+    }, slots.default?.())])
   },
 })
 

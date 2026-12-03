@@ -6,9 +6,11 @@ import Detail from './Detail.vue'
 import Rows from './Rows.vue'
 import Composer from './Composer.vue'
 import StyleLab from './StyleLab.vue'
+import Gallery from './Gallery.vue'
+import MixedList from './MixedList.vue'
 import TextLab from './TextLab.vue'
 
-const activeDemo = ref<'profile' | 'composer' | 'text'>('profile')
+const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed'>('profile')
 const name = ref('')
 const count = ref(0)
 const extra = ref(false)
@@ -18,6 +20,8 @@ const navigation = useNavigation()
 <template>
   <Composer v-if="activeDemo === 'composer'" @close="activeDemo = 'profile'" @openSheet="navigation.present(Composer, { sheet: true })" />
   <TextLab v-else-if="activeDemo === 'text'" @close="activeDemo = 'profile'" />
+  <Gallery v-else-if="activeDemo === 'gallery'" @close="activeDemo = 'profile'" @openSheet="navigation.present(Gallery, { sheet: true })" />
+  <MixedList v-else-if="activeDemo === 'mixed'" @close="activeDemo = 'profile'" />
   <ScrollView v-else :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, gap: 16 }">
       <Greeting :name="name" @clear="name = ''" />
@@ -33,6 +37,8 @@ const navigation = useNavigation()
       <Pressable @press="navigation.present(Detail, { name })"><Text>Open details</Text></Pressable>
       <Pressable @press="activeDemo = 'composer'"><Text>Screen and keyboard</Text></Pressable>
       <Pressable @press="activeDemo = 'text'"><Text>Typography and editing</Text></Pressable>
+      <Pressable @press="activeDemo = 'gallery'"><Text>Images and scroll</Text></Pressable>
+      <Pressable @press="activeDemo = 'mixed'"><Text>Mixed list</Text></Pressable>
       <Pressable @press="navigation.present(StyleLab)"><Text>Layout and paint</Text></Pressable>
       <Pressable @press="navigation.present(Rows)"><Text>Open 1,000 rows</Text></Pressable>
       <Pressable @press="extra = !extra"><Text>{{ extra ? 'Hide fields' : 'Show fields' }}</Text></Pressable>

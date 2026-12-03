@@ -71,10 +71,11 @@ The table describes the current checkout. The standalone starter pins the publis
 | `TextInput` | Single-line or multiline editing with `v-model`, initial text, selection notifications and synchronous edit decisions. |
 | `registerApp(App)` | Creates a Vue app for each native window scene. |
 | `mount(App, controller)` | Mounts into an existing NitroUI controller and returns a Vue app you can unmount. |
-| `Pressable`, `ScrollView` | Handle native taps and scroll ordinary Vue children. |
-| `ListView`, `NavigationStack` | Recycle native rows and present Vue screens. |
+| `Pressable`, `ScrollView` | Handle native taps and scroll Vue children with independent content layout, indicators and platform inset controls. |
+| `Image` | Draw native images and asynchronous loaders with resize modes, tint and ordered drop shadows. |
+| `ListView`, `NavigationStack` | Recycle typed rows from arrays or a caller-owned data source, and present Vue screens. |
 
-Open **Typography and editing** to resize a bundled two-line title, edit a multiline draft or try a six-character code. Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports on plugin-capable NitroUI revisions and the compiler path for NitroUI 0.3.0.
+Open **Images and scroll** for the release gallery, or **Mixed list** to inspect row identities while editing and recycling thumbnails. Open **Typography and editing** to resize a bundled two-line title, edit a multiline draft or try a six-character code. Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports on plugin-capable NitroUI revisions and the compiler path for NitroUI 0.3.0.
 
 The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
 
