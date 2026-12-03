@@ -167,3 +167,69 @@ test('targeted background stack actions preserve active tab and multi-pop is gua
   expect(nav.replace('Settings', undefined, nav.state.key)).toBe(false)
   expect(events.at(-1)).toEqual({ type: 'unhandled', action: 'replace' })
 })
+
+test('tab back behaviors and full-history parameters survive a saved-state round trip', () => {
+  type Tabs = { A: { value?: number } | undefined; B: undefined; C: undefined }
+  const config: RouteTree<Tabs> = { type: 'tabs', initialRoute: 'B', screens: {
+    A: { component: {} }, B: { component: {} }, C: { component: {} },
+  } }
+  const expected = { firstRoute: 'A', initialRoute: 'B', order: 'B', history: 'A', fullHistory: 'A', none: 'C' } as const
+  for (const [behavior, after] of Object.entries(expected)) {
+    const tree = { ...config, backBehavior: behavior as keyof typeof expected }
+    const nav = createRouteNavigation<Tabs>(tree)
+    nav.navigate('A', { value: 1 })
+    nav.setParams('A', { value: 2 })
+    nav.navigate('C')
+    nav.navigate('A', { value: 3 })
+    nav.navigate('C')
+    const restored = createRouteNavigation<Tabs>(tree, { initialState: nav.getState() })
+    expect(restored.back()).toBe(behavior !== 'none')
+    expect(restored.state.routes[restored.state.index].name).toBe(after)
+    if (behavior === 'fullHistory') {
+      expect(restored.state.routes[0].params?.value).toBe(3)
+      restored.back()
+      restored.back()
+      expect(restored.state.routes[0].params?.value).toBe(2)
+    }
+  }
+})
+
+test('derived route IDs select the right stack entry and discard superseded tab visits', () => {
+  type Pages = { Start: undefined; Note: { id: string } }
+  const screens: RouteTree<Pages>['screens'] = { Start: { component: {} },
+    Note: { component: {}, getId: ({ params }) => params?.id } }
+  const nav = createRouteNavigation<Pages>({ type: 'stack', initialRoute: 'Start', screens })
+  nav.push('Note', { id: 'a' })
+  const a = nav.state.routes[1].key
+  nav.push('Note', { id: 'b' })
+  nav.push('Note', { id: 'a' })
+  expect(nav.state.routes.map(r => r.params?.id)).toEqual([undefined, 'b', 'a'])
+  expect(nav.state.routes[2].key).toBe(a)
+  nav.popTo('Note', { id: 'b' })
+  expect(nav.state.routes.map(r => r.params?.id)).toEqual([undefined, 'b'])
+  const tabs = createRouteNavigation<Pages>({ type: 'tabs', backBehavior: 'history', initialRoute: 'Start', screens })
+  tabs.navigate('Note', { id: 'a' })
+  const old = tabs.state.routes[1].key
+  tabs.navigate('Start')
+  tabs.navigate('Note', { id: 'b' })
+  expect(tabs.state.history?.some(h => h.key === old)).toBe(false)
+  const saved = tabs.getState()
+  expect(() => tabs.restore({ ...saved, history: [{ key: old }] })).toThrow('history')
+  expect(tabs.back()).toBe(true)
+  expect(tabs.state.routes[tabs.state.index].name).toBe('Start')
+})
+
+test('changing a shared screen group key removes its old stack entries', async () => {
+  const { nextTick, ref } = await import('@vue/runtime-core')
+  const account = ref('alice')
+  const nav = createRouteNavigation<{ Home: undefined; Detail: undefined }>({
+    type: 'stack', initialRoute: 'Home', groups: { signedIn: { get navigationKey() { return account.value } } },
+    screens: { Home: { component: {} }, Detail: { component: {}, group: 'signedIn' } },
+  })
+  nav.attach()
+  nav.push('Detail')
+  account.value = 'bob'
+  await nextTick()
+  expect(nav.state.routes.map(r => r.name)).toEqual(['Home'])
+  nav.detach()
+})

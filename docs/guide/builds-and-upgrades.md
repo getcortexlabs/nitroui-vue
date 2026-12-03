@@ -103,3 +103,25 @@ bunx nitro-ui prepare
 ```
 
 Use `--platform ios` for an iOS migration. The completion flag updates the revision marker. The project edits come from the migration instructions. Rebuild and reopen both Release apps to check the integration. [Upstream builds and upgrades](https://nitro-ui.com/docs/builds)
+
+
+## Adopt the current starter patches in an existing host
+
+The repository starter contains seven upstream changes against NitroUI 0.3.0. Copy its `patches/` directory and `patchedDependencies` into your app together, run `bun install` with Bun 1.4.5, and rebuild the native targets. The published v0.3.0 tag contains the first three changes. [Current starter patches and upstream commits](https://github.com/getcortexlabs/nitroui-vue/tree/main/starter/patches)
+
+New iOS hosts include the ProMotion setting. For an existing iPhone target, add the following entry to the top-level dictionary of its Info.plist and rebuild. iOS chooses the active refresh rate according to the device and system conditions.
+
+```xml
+<key>CADisableMinimumFrameDurationOnPhone</key>
+<true/>
+```
+
+The workspace Vue bundler plugin also supports `["@getcortexlabs/nitroui-vue/bundler", { "optionsApi": false }]` in `bundler.plugins` for apps whose components all use the Composition API. The default includes the Options API. Production builds compile single-file components with Vue's production settings.
+
+To compile the Vue runtime and renderer into the native Static Hermes framework, pass `"staticFramework": true` alongside the plugin options and rebuild both native targets. The default keeps Vue in application bytecode. The two choices affect app bytecode size, native binary size and launch time differently.
+
+## Compatibility with the React SDK
+
+The native packages and the Vue adapter have separate checks. The clean starter comparison covers every changed file of shipped implementation and configuration from NitroUI v0.3.0 to the [audited upstream revision](https://github.com/margelo/nitro-ui/commit/6917f7ffb7a0c99e43b206b032763b2c45512273).
+
+The workspace typecheck compares the original public prop names for views, text, inputs, masks, images, scroll views and their content, lists, layout, styles, refresh controls, list data sources and stack, tab and split screen options against their Vue equivalents. Native harness tests exercise mounting, updates and cleanup on Android and iOS. Vue uses slots for children, template handles for native refs and composables for lifecycle subscriptions. Apps using React Navigation plugins or experimental router overrides can mount Vue screens under the original navigator through the [optional React adapter](../reference/navigation.md#use-a-vue-screen-with-the-original-react-navigator).

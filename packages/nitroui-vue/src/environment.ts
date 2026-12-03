@@ -1,5 +1,5 @@
 import { NitroModules, type HybridObject } from 'nitro-core'
-import { observeNative } from './controller'
+import { onScopeDispose, shallowReadonly, shallowRef, type ShallowRef } from '@vue/runtime-core'
 
 export type ColorScheme = 'light' | 'dark'
 export type ColorSchemeOverride = ColorScheme | 'auto'
@@ -23,9 +23,23 @@ function getAppearance() {
   return appearance
 }
 
+let observed: { scheme: ShallowRef<ColorScheme>; users: number; remove(): void } | undefined
+
 export function useColorScheme() {
-  const service = getAppearance()
-  return observeNative(() => service.getColorScheme(), listener => service.addOnColorSchemeChangedListener(listener))
+  if (!observed) {
+    const service = getAppearance()
+    const scheme = shallowRef(service.getColorScheme())
+    const subscription = service.addOnColorSchemeChangedListener(next => {
+      if (observed?.scheme === scheme) scheme.value = next
+    })
+    observed = { scheme, users: 0, remove: () => subscription.remove() }
+  }
+  const current = observed
+  current.users++
+  onScopeDispose(() => {
+    if (--current.users === 0) { observed = undefined; current.remove() }
+  })
+  return shallowReadonly(current.scheme)
 }
 
 export function setColorScheme(scheme: ColorSchemeOverride) {
@@ -46,3 +60,12 @@ export function dismissKeyboard(options?: KeyboardDismissOptions): Promise<void>
   }>('renderer.Keyboard')
   return keyboard.dismiss(options)
 }
+
+/** Imperative access for code running outside a Vue component. */
+export const Appearance = {
+  getColorScheme: () => getAppearance().getColorScheme(),
+  addOnColorSchemeChangedListener: (listener: (scheme: ColorScheme) => void) =>
+    getAppearance().addOnColorSchemeChangedListener(listener),
+  setColorScheme,
+}
+export const Keyboard = { dismiss: dismissKeyboard }

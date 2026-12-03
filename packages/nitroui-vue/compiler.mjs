@@ -14,7 +14,7 @@ function report(errors, path, offset = 0) {
   throw new Error(messages.join('\n'))
 }
 
-export function compileSfc(source, path) {
+export function compileSfc(source, path, isProd = false) {
   const { descriptor, errors } = parse(source, { filename: path })
   report(errors, path)
   if (descriptor.styles.length) throw new Error(path + ' uses an unsupported native <style> block. Use :style on a native component.')
@@ -22,15 +22,15 @@ export function compileSfc(source, path) {
   const compilerOptions = { runtimeModuleName: '@vue/runtime-core' }
   if (descriptor.scriptSetup) {
     try {
-      const script = compileScript(descriptor, { id, inlineTemplate: true, templateOptions: { compilerOptions } })
+      const script = compileScript(descriptor, { id, isProd, inlineTemplate: true, templateOptions: { isProd, compilerOptions } })
       return { code: script.content, map: script.map }
     } catch (error) {
       throw new Error(path + '\n' + error.message, { cause: error })
     }
   }
-  const script = descriptor.script ? compileScript(descriptor, { id, genDefaultAs: 'component' }).content : 'const component = {}'
+  const script = descriptor.script ? compileScript(descriptor, { id, isProd, genDefaultAs: 'component' }).content : 'const component = {}'
   if (!descriptor.template) return { code: script + '\nexport default component' }
-  const template = compileTemplate({ source: descriptor.template.content, filename: path, id, compilerOptions })
+  const template = compileTemplate({ source: descriptor.template.content, filename: path, id, isProd, compilerOptions })
   report(template.errors, path, descriptor.template.loc.start.line - 1)
   return { code: script + '\n' + template.code + '\nexport default Object.assign(component, { render })' }
 }

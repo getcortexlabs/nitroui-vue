@@ -2,11 +2,15 @@ import { createRenderer, type Component } from '@vue/runtime-core'
 import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
 import type { TextInputChange } from './components'
 import { color, updateStyle } from './style'
-import { sameLayout, updateLayout } from './layout'
+import { getViewLayoutNode, sameLayout, updateLayout } from './layout'
 
+import { extendedSetter } from './view-props'
 import { controllerKey } from './controller'
 
 type Element = {
+  layoutNode?: ReturnType<typeof getViewLayoutNode>
+  invalidateRoot?: () => void
+  needsCommit?: boolean
   gestures?: readonly import('./gestures').GestureRecognizer[]
   parent: Element | null
   children: HostNode[]
@@ -25,13 +29,20 @@ function isElement(node: HostNode): node is Element {
 }
 
 function layoutNode(element: Element) {
-  return nitroLayout.NLNodeFromHandle(element.native.layoutNodePtr)
+  return element.layoutNode ??= getViewLayoutNode(element.native)
+}
+
+// Initial props and text are applied before insertion. Finish the native update once
+// before the parent can measure the view. Mounted controls still commit synchronously.
+function commitNative(element: Element) {
+  if (element.parent) element.native.afterUpdate()
+  else element.needsCommit = true
 }
 
 function syncLabel(parent: Element) {
   if (parent.kind === 'label') {
     parent.native.text = parent.children.map(child => child.kind === 'text' ? child.value : '').join('')
-    parent.native.afterUpdate()
+    commitNative(parent)
   }
 }
 
@@ -54,25 +65,15 @@ function dispose(node: HostNode) {
   node.children.forEach(dispose)
 }
 
-export function createHost(native: View, cell = false) {
-  const root: Element = { kind: 'view', native, parent: null, children: [] }
-  let queued = false
-  let active = true
-  function flushLayout() {
-    if (!active || !queued) return
-    queued = false
-    const frame = cell ? undefined : native.getFrame()
-    const node = layoutNode(root)
-    nitroLayout.NLSolve(node, frame?.width ?? NaN, frame?.height ?? NaN)
-    nitroLayout.NLApplyLayout(node)
-  }
-  function requestLayout() {
-    if (queued || !active) return
-    queued = true
-    queueMicrotask(flushLayout)
-  }
+// All windows and recycled cells share Vue's reconciler. Each native root schedules
+// and measures its own layout, including changes from asynchronous input callbacks.
+function invalidate(node: HostNode | null) {
+  while (node?.parent) node = node.parent
+  if (node && isElement(node)) node.invalidateRoot?.()
+}
 
-  const renderer = createRenderer<HostNode, Element>({
+function makeRenderer() {
+  return createRenderer<HostNode, Element>({
     createElement(tag, _namespace, _is, props) {
       const base = { parent: null, children: [] }
       switch (tag) {
@@ -91,7 +92,7 @@ export function createHost(native: View, cell = false) {
         case 'nitro-input': {
           const native = Application.createTextInput(props?.multiline === true)
           if (props?.modelValue === undefined && props?.defaultValue !== undefined) native.setText(props.defaultValue)
-          const size = native.addOnLayoutInvalidatedListener(requestLayout)
+          const size = native.addOnLayoutInvalidatedListener(() => invalidate(element))
           const element: Element & { kind: 'input' } = {
             ...base, kind: 'input', native,
             stopObserving() {
@@ -128,6 +129,10 @@ export function createHost(native: View, cell = false) {
       // Vue uses empty text nodes and comments as fragment and v-if anchors.
       const index = anchor ? parent.children.indexOf(anchor) : parent.children.length
       if (isElement(child)) {
+        if (child.needsCommit) {
+          child.needsCommit = false
+          child.native.afterUpdate()
+        }
         let next: Element | undefined
         for (let i = index; i < parent.children.length; i++) {
           const candidate = parent.children[i]
@@ -144,24 +149,25 @@ export function createHost(native: View, cell = false) {
       parent.children.splice(index, 0, child)
       child.parent = parent
       syncLabel(parent)
-      requestLayout()
+      invalidate(parent)
     },
     remove(node) {
+      const parent = node.parent
       detach(node)
       dispose(node)
-      requestLayout()
+      invalidate(parent)
     },
     setText(node, text) {
       if (isElement(node)) throw new Error('Expected a Vue text node.')
       node.value = text
       if (node.parent) syncLabel(node.parent)
-      requestLayout()
+      invalidate(node)
     },
     setElementText(node, text) {
       if (node.kind === 'label' && node.children.length === 1 && node.children[0].kind === 'text') {
         node.children[0].value = text
         syncLabel(node)
-        requestLayout()
+        invalidate(node)
         return
       }
       for (const child of [...node.children]) {
@@ -174,9 +180,16 @@ export function createHost(native: View, cell = false) {
       } else if (text.trim()) {
         throw new Error('Wrap text in a Text component.')
       }
-      requestLayout()
+      invalidate(node)
     },
     patchProp(node, key, previous, next) {
+      const extension = extendedSetter(key)
+      if (extension) {
+        extension(node.native, next ?? undefined, previous ?? undefined)
+        commitNative(node)
+        invalidate(node)
+        return
+      }
       if (key === 'gestureRecognizers') {
         const gestures = next ?? []
         const old = node.gestures ?? []
@@ -195,10 +208,10 @@ export function createHost(native: View, cell = false) {
       }
       else if (key === 'layout') {
         if (sameLayout(next ?? {}, previous ?? {})) return
-        updateLayout(node.native, next ?? {}, previous ?? {})
+        updateLayout(node.native, next ?? {}, previous ?? {}, layoutNode(node))
       }
       else if (key === 'style') {
-        if (updateStyle(node.native, next ?? {}, previous ?? {}, node.paintContainer, Application.supportsShadows)) node.native.afterUpdate()
+        if (updateStyle(node.native, next ?? {}, previous ?? {}, node.paintContainer, Boolean(next?.boxShadow || previous?.boxShadow) && Application.supportsShadows)) commitNative(node)
         return
       }
       else if (node.kind === 'view' && node.scroll) {
@@ -249,10 +262,33 @@ export function createHost(native: View, cell = false) {
         node.onEdit = next ?? undefined
         return
       } else return
-      node.native.afterUpdate()
-      requestLayout()
+      commitNative(node)
+      invalidate(node)
     },
   })
+
+}
+let sharedRenderer: ReturnType<typeof makeRenderer> | undefined
+
+export function createHost(native: View, cell = false) {
+  const root: Element = { kind: 'view', native, parent: null, children: [], invalidateRoot: requestLayout }
+  let queued = false
+  let active = true
+  function flushLayout() {
+    if (!active || !queued) return
+    queued = false
+    const frame = cell ? undefined : native.getFrame()
+    const node = layoutNode(root)
+    nitroLayout.NLSolve(node, frame?.width ?? NaN, frame?.height ?? NaN)
+    nitroLayout.NLApplyLayout(node)
+  }
+  function requestLayout() {
+    if (queued || !active) return
+    queued = true
+    queueMicrotask(flushLayout)
+  }
+
+  const renderer = sharedRenderer ??= makeRenderer()
 
   return { renderer, root, requestLayout, flushLayout, stop() { active = false } }
 }

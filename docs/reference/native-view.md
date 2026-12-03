@@ -27,3 +27,16 @@ Import `Caption` in an SFC and use `<Caption title="Inbox" :size="20" />`. Chang
 The factory supplies layout, shared style, interaction and gesture props. Setters for changed custom props run together before the renderer commits the update. Native containers accept their children through the default slot. Use a leaf view such as a label without child elements.
 
 A template ref exposes `native` while mounted. For the example above, use `useTemplateRef<NativeHandle<Label>>('caption')`. For your own module, the factory can construct its generated hybrid class instead. [Native template refs](./native-refs.md) · [Create a native module](../guide/native-modules.md)
+
+## Extend a shared view prop
+
+A native module can augment `ViewPropsExtension` and install a setter before mounting an app. The setter receives the native view, the new value and its previous value. Removing the prop passes `undefined`.
+
+```ts
+import { viewPropsSetters } from '@getcortexlabs/nitroui-vue'
+
+declare module '@getcortexlabs/nitroui-vue' {
+  interface ViewPropsExtension { dimmed?: boolean }
+}
+viewPropsSetters.dimmed = (view, dimmed) => { view.opacity = dimmed ? 0.5 : 1 }
+```

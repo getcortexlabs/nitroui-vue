@@ -18,3 +18,5 @@ The mask fills the host bounds when its size changes. Replace the slot reactivel
 Use `NativeMaskedView` when constructing children yourself. The first native child supplies the mask, and every remaining child supplies content. Keep that first child mounted if the content must stay hidden when the mask is empty. Both components expose `MaskedViewHandle` through a Vue template ref.
 
 Try **Alpha mask** in the [browser playground](/#playground), or open **Masks and buttons** in the native example.
+
+In a render function you can also pass a Vue VNode as the `maskElement` prop. An explicit `#mask` slot takes precedence.

@@ -77,3 +77,7 @@ An Android navigation sheet has its own dialog window. Expand the sheet to reach
 Renderer 0.2.1 used the SDK 0.3.0 activity window on Android. In a sheet on that version, use the input's native `blur()` to release focus or Android Back to keep it. When adopting the dialog fix, run `bunx nitro-ui prepare` and rebuild the Android app to register its native binding.
 
 Open **Screen and keyboard** in the native example to compare the root and sheet, change appearance, focus the input and inspect the live insets. To explore the recorded measurements in a browser, select **Screen insets** in the [playground](/#playground).
+
+## Imperative native access
+
+Import `Application`, `ViewController`, `Window` and `WindowScene` from the Vue package when creating a custom root. `Appearance.getColorScheme()`, `Appearance.setColorScheme(scheme)` and `Appearance.addOnColorSchemeChangedListener(listener)` also work outside component setup. Call `remove()` on the returned subscription. `Keyboard.dismiss(options)` accepts the same options as `dismissKeyboard`. `getViewLayoutNode(nativeView)` returns its Nitro layout node and `processColor(value)` converts a supported CSS color or packed number to the SDK’s RGBA representation.

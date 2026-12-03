@@ -1,4 +1,4 @@
-import type { NLEdge, NLNodeRef } from 'nitro-ui-layout'
+import type { NLNodeRef } from 'nitro-ui-layout'
 import type { View } from 'nitro-ui-renderer/hybrids'
 
 export type LayoutLength = number | `${number}%`
@@ -48,17 +48,16 @@ export function sameLayout(a: Layout = {}, b: Layout = {}) {
 
 function patchEdges(node: NLNodeRef, next: Layout, prev: Layout) {
   for (const [suffix, inset, axis, nativeEdge] of edges) {
-    const edge: NLEdge = nitroLayout[nativeEdge]
     const offset = next.position === 'static' ? undefined : next[inset]
     const oldOffset = prev.position === 'static' ? undefined : prev[inset]
-    if (offset !== oldOffset) nitroLayout.NLSetInset(node, edge, ...length(offset))
+    if (offset !== oldOffset) nitroLayout.NLSetInset(node, nitroLayout[nativeEdge], ...length(offset))
     const padding = next[`padding${suffix}`] ?? next[`padding${axis}`] ?? next.padding ?? 0
     const oldPadding = prev[`padding${suffix}`] ?? prev[`padding${axis}`] ?? prev.padding ?? 0
-    if (padding !== oldPadding) nitroLayout.NLSetPadding(node, edge, ...length(padding))
+    if (padding !== oldPadding) nitroLayout.NLSetPadding(node, nitroLayout[nativeEdge], ...length(padding))
     const margin = next[`margin${suffix}`] ?? next[`margin${axis}`] ?? next.margin ?? 0
     const oldMargin = prev[`margin${suffix}`] ?? prev[`margin${axis}`] ?? prev.margin ?? 0
-    if (margin !== oldMargin) nitroLayout.NLSetMargin(node, edge, ...length(margin))
-    if (next.borderWidth !== prev.borderWidth) nitroLayout.NLSetBorder(node, edge, next.borderWidth ?? 0)
+    if (margin !== oldMargin) nitroLayout.NLSetMargin(node, nitroLayout[nativeEdge], ...length(margin))
+    if (next.borderWidth !== prev.borderWidth) nitroLayout.NLSetBorder(node, nitroLayout[nativeEdge], next.borderWidth ?? 0)
   }
 }
 
@@ -68,9 +67,12 @@ function alignment(value: Layout['alignSelf']) {
     stretch: a.NLAlignStretch, baseline: a.NLAlignBaseline }[value ?? 'auto']
 }
 
-export function updateLayout(view: View, next: Layout = {}, prev: Layout = {}) {
+export function getViewLayoutNode(view: View): NLNodeRef {
+  return nitroLayout.NLNodeFromHandle(view.layoutNodePtr)
+}
+
+export function updateLayout(view: View, next: Layout = {}, prev: Layout = {}, node = getViewLayoutNode(view)) {
   const a = nitroLayout
-  const node = a.NLNodeFromHandle(view.layoutNodePtr)
   for (const key of Object.keys(sizes) as (keyof typeof sizes)[]) {
     if (next[key] !== prev[key]) a[sizes[key]](node, ...length(next[key]))
   }

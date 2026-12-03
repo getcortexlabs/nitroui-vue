@@ -1,0 +1,458 @@
+{
+  "model": "POCO M3 Pro 5G",
+  "android": "16",
+  "screen_px": [
+    1080,
+    2400
+  ],
+  "refresh_hz": 90.0,
+  "apk_sha256": {
+    "Vue before": "889ffa2cbe5b3318cb2edf97d763357c52642bef378fbadbc9bb230ed384b322",
+    "Vue after": "70d92894c7777071a6d92435446801b75e3e412063202bc3708bba15371db696",
+    "NitroUI React": "b6421415b7fad9e20bcf224ea0094eba6b2b3901e177f1c623b7623cce30742d"
+  },
+  "cold": [
+    {
+      "block": 1,
+      "app": "Vue before",
+      "android_ttid_ms": 350,
+      "process_to_inbox_ms": 303
+    },
+    {
+      "block": 1,
+      "app": "Vue before",
+      "android_ttid_ms": 325,
+      "process_to_inbox_ms": 275
+    },
+    {
+      "block": 1,
+      "app": "Vue before",
+      "android_ttid_ms": 314,
+      "process_to_inbox_ms": 263
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "android_ttid_ms": 328,
+      "process_to_inbox_ms": 278
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "android_ttid_ms": 341,
+      "process_to_inbox_ms": 284
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "android_ttid_ms": 338,
+      "process_to_inbox_ms": 286
+    },
+    {
+      "block": 1,
+      "app": "NitroUI React",
+      "android_ttid_ms": 147,
+      "process_to_inbox_ms": 209
+    },
+    {
+      "block": 1,
+      "app": "NitroUI React",
+      "android_ttid_ms": 152,
+      "process_to_inbox_ms": 215
+    },
+    {
+      "block": 1,
+      "app": "NitroUI React",
+      "android_ttid_ms": 157,
+      "process_to_inbox_ms": 228
+    },
+    {
+      "block": 2,
+      "app": "Vue before",
+      "android_ttid_ms": 355,
+      "process_to_inbox_ms": 303
+    },
+    {
+      "block": 2,
+      "app": "Vue before",
+      "android_ttid_ms": 332,
+      "process_to_inbox_ms": 281
+    },
+    {
+      "block": 2,
+      "app": "Vue before",
+      "android_ttid_ms": 337,
+      "process_to_inbox_ms": 288
+    },
+    {
+      "block": 2,
+      "app": "NitroUI React",
+      "android_ttid_ms": 156,
+      "process_to_inbox_ms": 218
+    },
+    {
+      "block": 2,
+      "app": "NitroUI React",
+      "android_ttid_ms": 155,
+      "process_to_inbox_ms": 223
+    },
+    {
+      "block": 2,
+      "app": "NitroUI React",
+      "android_ttid_ms": 155,
+      "process_to_inbox_ms": 220
+    },
+    {
+      "block": 2,
+      "app": "Vue after",
+      "android_ttid_ms": 349,
+      "process_to_inbox_ms": 303
+    },
+    {
+      "block": 2,
+      "app": "Vue after",
+      "android_ttid_ms": 309,
+      "process_to_inbox_ms": 258
+    },
+    {
+      "block": 2,
+      "app": "Vue after",
+      "android_ttid_ms": 353,
+      "process_to_inbox_ms": 302
+    },
+    {
+      "block": 3,
+      "app": "Vue after",
+      "android_ttid_ms": 326,
+      "process_to_inbox_ms": 278
+    },
+    {
+      "block": 3,
+      "app": "Vue after",
+      "android_ttid_ms": 348,
+      "process_to_inbox_ms": 294
+    },
+    {
+      "block": 3,
+      "app": "Vue after",
+      "android_ttid_ms": 348,
+      "process_to_inbox_ms": 295
+    },
+    {
+      "block": 3,
+      "app": "Vue before",
+      "android_ttid_ms": 350,
+      "process_to_inbox_ms": 300
+    },
+    {
+      "block": 3,
+      "app": "Vue before",
+      "android_ttid_ms": 333,
+      "process_to_inbox_ms": 285
+    },
+    {
+      "block": 3,
+      "app": "Vue before",
+      "android_ttid_ms": 362,
+      "process_to_inbox_ms": 307
+    },
+    {
+      "block": 3,
+      "app": "NitroUI React",
+      "android_ttid_ms": 157,
+      "process_to_inbox_ms": 221
+    },
+    {
+      "block": 3,
+      "app": "NitroUI React",
+      "android_ttid_ms": 170,
+      "process_to_inbox_ms": 228
+    },
+    {
+      "block": 3,
+      "app": "NitroUI React",
+      "android_ttid_ms": 150,
+      "process_to_inbox_ms": 216
+    },
+    {
+      "block": 4,
+      "app": "Vue after",
+      "android_ttid_ms": 318,
+      "process_to_inbox_ms": 267
+    },
+    {
+      "block": 4,
+      "app": "Vue after",
+      "android_ttid_ms": 333,
+      "process_to_inbox_ms": 285
+    },
+    {
+      "block": 4,
+      "app": "Vue after",
+      "android_ttid_ms": 350,
+      "process_to_inbox_ms": 300
+    },
+    {
+      "block": 4,
+      "app": "NitroUI React",
+      "android_ttid_ms": 146,
+      "process_to_inbox_ms": 211
+    },
+    {
+      "block": 4,
+      "app": "NitroUI React",
+      "android_ttid_ms": 153,
+      "process_to_inbox_ms": 218
+    },
+    {
+      "block": 4,
+      "app": "NitroUI React",
+      "android_ttid_ms": 160,
+      "process_to_inbox_ms": 220
+    },
+    {
+      "block": 4,
+      "app": "Vue before",
+      "android_ttid_ms": 339,
+      "process_to_inbox_ms": 286
+    },
+    {
+      "block": 4,
+      "app": "Vue before",
+      "android_ttid_ms": 334,
+      "process_to_inbox_ms": 283
+    },
+    {
+      "block": 4,
+      "app": "Vue before",
+      "android_ttid_ms": 351,
+      "process_to_inbox_ms": 300
+    },
+    {
+      "block": 5,
+      "app": "NitroUI React",
+      "android_ttid_ms": 154,
+      "process_to_inbox_ms": 218
+    },
+    {
+      "block": 5,
+      "app": "NitroUI React",
+      "android_ttid_ms": 157,
+      "process_to_inbox_ms": 215
+    },
+    {
+      "block": 5,
+      "app": "NitroUI React",
+      "android_ttid_ms": 154,
+      "process_to_inbox_ms": 221
+    },
+    {
+      "block": 5,
+      "app": "Vue before",
+      "android_ttid_ms": 331,
+      "process_to_inbox_ms": 286
+    },
+    {
+      "block": 5,
+      "app": "Vue before",
+      "android_ttid_ms": 341,
+      "process_to_inbox_ms": 291
+    },
+    {
+      "block": 5,
+      "app": "Vue before",
+      "android_ttid_ms": 346,
+      "process_to_inbox_ms": 295
+    },
+    {
+      "block": 5,
+      "app": "Vue after",
+      "android_ttid_ms": 325,
+      "process_to_inbox_ms": 271
+    },
+    {
+      "block": 5,
+      "app": "Vue after",
+      "android_ttid_ms": 338,
+      "process_to_inbox_ms": 288
+    },
+    {
+      "block": 5,
+      "app": "Vue after",
+      "android_ttid_ms": 337,
+      "process_to_inbox_ms": 292
+    },
+    {
+      "block": 6,
+      "app": "NitroUI React",
+      "android_ttid_ms": 149,
+      "process_to_inbox_ms": 216
+    },
+    {
+      "block": 6,
+      "app": "NitroUI React",
+      "android_ttid_ms": 147,
+      "process_to_inbox_ms": 211
+    },
+    {
+      "block": 6,
+      "app": "NitroUI React",
+      "android_ttid_ms": 156,
+      "process_to_inbox_ms": 213
+    },
+    {
+      "block": 6,
+      "app": "Vue after",
+      "android_ttid_ms": 341,
+      "process_to_inbox_ms": 290
+    },
+    {
+      "block": 6,
+      "app": "Vue after",
+      "android_ttid_ms": 603,
+      "process_to_inbox_ms": 540
+    },
+    {
+      "block": 6,
+      "app": "Vue after",
+      "android_ttid_ms": 325,
+      "process_to_inbox_ms": 274
+    },
+    {
+      "block": 6,
+      "app": "Vue before",
+      "android_ttid_ms": 326,
+      "process_to_inbox_ms": 279
+    },
+    {
+      "block": 6,
+      "app": "Vue before",
+      "android_ttid_ms": 352,
+      "process_to_inbox_ms": 302
+    },
+    {
+      "block": 6,
+      "app": "Vue before",
+      "android_ttid_ms": 345,
+      "process_to_inbox_ms": 293
+    }
+  ],
+  "scroll": [
+    {
+      "block": 1,
+      "app": "Vue before",
+      "frames": 410,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 71
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "frames": 405,
+      "janky": 0,
+      "native_p95_ms": 11,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 1,
+      "app": "NitroUI React",
+      "frames": 407,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 71
+    },
+    {
+      "block": 3,
+      "app": "Vue after",
+      "frames": 404,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 3,
+      "app": "Vue before",
+      "frames": 405,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 70
+    },
+    {
+      "block": 3,
+      "app": "NitroUI React",
+      "frames": 404,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 70
+    },
+    {
+      "block": 5,
+      "app": "NitroUI React",
+      "frames": 406,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 71
+    },
+    {
+      "block": 5,
+      "app": "Vue before",
+      "frames": 401,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.2,
+      "peak_bubbles": 13,
+      "bubble_bindings": 69
+    },
+    {
+      "block": 5,
+      "app": "Vue after",
+      "frames": 407,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    }
+  ],
+  "discarded": [
+    {
+      "block": 1,
+      "app": "Vue before",
+      "metric": "cold",
+      "reason": "Starting: Intent { cmp=com.getcortexlabs.papo/.MainActivity }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: com.getcortexlabs.papo/.MainActivity\nWaitTime: 10071\nComplete"
+    },
+    {
+      "block": 1,
+      "app": "Vue before",
+      "metric": "scroll",
+      "reason": "com.getcortexlabs.papo failed to traverse the history or finish its frame sample: None"
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "metric": "scroll",
+      "reason": "com.getcortexlabs.papo failed to traverse the history or finish its frame sample: None"
+    },
+    {
+      "block": 5,
+      "app": "Vue before",
+      "metric": "scroll",
+      "reason": "com.getcortexlabs.papo failed to traverse the history or finish its frame sample: None"
+    }
+  ]
+}

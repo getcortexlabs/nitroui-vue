@@ -5,6 +5,7 @@ export type SplitDisplayMode = 'automatic' | 'detailOnly' | 'sidebarBesideDetail
 export interface SplitOptions {
   placeholder?: Component
   collapsed?: boolean
+  onDisplayModeChange?: (mode: Exclude<SplitDisplayMode, 'automatic'>) => void
   displayMode?: SplitDisplayMode
   splitBehavior?: 'automatic' | 'tile' | 'overlay' | 'displace'
   showsSidebarToggle?: boolean
@@ -38,7 +39,7 @@ export interface NativeSplit extends SplitPreferences {
 }
 export interface SplitView {
   readonly isCollapsed: boolean
-  readonly displayMode: SplitDisplayMode
+  readonly displayMode: Exclude<SplitDisplayMode, 'automatic'>
   readonly isInspectorVisible: boolean
   showSidebar(): void
   hideSidebar(): void
@@ -54,6 +55,8 @@ export function useSplitView(): SplitView {
 export function provideSplitView(native: NativeSplit, options: () => SplitOptions | undefined, hasInspector: () => boolean) {
   const collapsed = observeNative(() => native.isCollapsed, fn => native.addOnCollapsedChangedListener(fn))
   const mode = observeNative(() => native.displayMode, fn => native.addOnDisplayModeChangedListener(fn))
+  const shownMode = computed(() => mode.value === 'automatic' ? 'sidebarBesideDetail' : mode.value)
+  watch(shownMode, next => options()?.onDisplayModeChange?.(next), { flush: 'sync' })
   const requested = ref(false)
   const visible = computed(() => requested.value && hasInspector())
   let active = true
@@ -75,7 +78,7 @@ export function provideSplitView(native: NativeSplit, options: () => SplitOption
   watch(visible, value => { native.inspectorVisible = value }, { flush: 'post', immediate: true })
   provide(splitKey, {
     get isCollapsed() { return !!options()?.collapsed || collapsed.value },
-    get displayMode() { return mode.value },
+    get displayMode() { return shownMode.value },
     get isInspectorVisible() { return visible.value },
     showSidebar() { if (active) native.showSidebar() },
     hideSidebar() { if (active) native.hideSidebar() },

@@ -109,3 +109,12 @@ index d2dd36552..b07111d96 100644
      "jsx": "react-jsx",
      "lib": ["ESNext"],
      "types": [],
+diff --git a/ios/NitroUI/Info.plist b/ios/NitroUI/Info.plist
+--- a/ios/NitroUI/Info.plist
++++ b/ios/NitroUI/Info.plist
+@@ -2,3 +2,5 @@
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
++	<key>CADisableMinimumFrameDurationOnPhone</key>
++	<true/>

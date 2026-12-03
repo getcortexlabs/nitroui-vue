@@ -1,0 +1,572 @@
+{
+  "model": "POCO M3 Pro 5G",
+  "android": "16",
+  "refresh_hz": 90,
+  "apk_sha256": {
+    "old": "889ffa2cbe5b3318cb2edf97d763357c52642bef378fbadbc9bb230ed384b322",
+    "final": "c4057d895563b2c3c2c18124ae3b630e40fdd809aad30c27b4afedc5c8a084e7",
+    "static": "7fed3cb0c158b50b1548733ea2202117594a92d40a81278a6bc32c22d18ecff0",
+    "react": "b6421415b7fad9e20bcf224ea0094eba6b2b3901e177f1c623b7623cce30742d"
+  },
+  "cold": [
+    {
+      "block": 1,
+      "app": "old",
+      "android_ttid_ms": 342,
+      "process_to_inbox_ms": 290
+    },
+    {
+      "block": 1,
+      "app": "old",
+      "android_ttid_ms": 349,
+      "process_to_inbox_ms": 293
+    },
+    {
+      "block": 1,
+      "app": "old",
+      "android_ttid_ms": 334,
+      "process_to_inbox_ms": 284
+    },
+    {
+      "block": 1,
+      "app": "static",
+      "android_ttid_ms": 326,
+      "process_to_inbox_ms": 278
+    },
+    {
+      "block": 1,
+      "app": "static",
+      "android_ttid_ms": 325,
+      "process_to_inbox_ms": 276
+    },
+    {
+      "block": 1,
+      "app": "static",
+      "android_ttid_ms": 347,
+      "process_to_inbox_ms": 284
+    },
+    {
+      "block": 1,
+      "app": "final",
+      "android_ttid_ms": 321,
+      "process_to_inbox_ms": 270
+    },
+    {
+      "block": 1,
+      "app": "final",
+      "android_ttid_ms": 324,
+      "process_to_inbox_ms": 274
+    },
+    {
+      "block": 1,
+      "app": "final",
+      "android_ttid_ms": 324,
+      "process_to_inbox_ms": 277
+    },
+    {
+      "block": 1,
+      "app": "react",
+      "android_ttid_ms": 181,
+      "process_to_inbox_ms": 231
+    },
+    {
+      "block": 1,
+      "app": "react",
+      "android_ttid_ms": 149,
+      "process_to_inbox_ms": 208
+    },
+    {
+      "block": 1,
+      "app": "react",
+      "android_ttid_ms": 154,
+      "process_to_inbox_ms": 217
+    },
+    {
+      "block": 2,
+      "app": "old",
+      "android_ttid_ms": 333,
+      "process_to_inbox_ms": 280
+    },
+    {
+      "block": 2,
+      "app": "old",
+      "android_ttid_ms": 355,
+      "process_to_inbox_ms": 300
+    },
+    {
+      "block": 2,
+      "app": "old",
+      "android_ttid_ms": 343,
+      "process_to_inbox_ms": 293
+    },
+    {
+      "block": 2,
+      "app": "final",
+      "android_ttid_ms": 350,
+      "process_to_inbox_ms": 296
+    },
+    {
+      "block": 2,
+      "app": "final",
+      "android_ttid_ms": 308,
+      "process_to_inbox_ms": 260
+    },
+    {
+      "block": 2,
+      "app": "final",
+      "android_ttid_ms": 328,
+      "process_to_inbox_ms": 279
+    },
+    {
+      "block": 2,
+      "app": "static",
+      "android_ttid_ms": 328,
+      "process_to_inbox_ms": 277
+    },
+    {
+      "block": 2,
+      "app": "static",
+      "android_ttid_ms": 329,
+      "process_to_inbox_ms": 278
+    },
+    {
+      "block": 2,
+      "app": "static",
+      "android_ttid_ms": 336,
+      "process_to_inbox_ms": 287
+    },
+    {
+      "block": 2,
+      "app": "react",
+      "android_ttid_ms": 166,
+      "process_to_inbox_ms": 223
+    },
+    {
+      "block": 2,
+      "app": "react",
+      "android_ttid_ms": 158,
+      "process_to_inbox_ms": 210
+    },
+    {
+      "block": 2,
+      "app": "react",
+      "android_ttid_ms": 151,
+      "process_to_inbox_ms": 210
+    },
+    {
+      "block": 3,
+      "app": "static",
+      "android_ttid_ms": 336,
+      "process_to_inbox_ms": 288
+    },
+    {
+      "block": 3,
+      "app": "static",
+      "android_ttid_ms": 348,
+      "process_to_inbox_ms": 293
+    },
+    {
+      "block": 3,
+      "app": "static",
+      "android_ttid_ms": 319,
+      "process_to_inbox_ms": 271
+    },
+    {
+      "block": 3,
+      "app": "old",
+      "android_ttid_ms": 344,
+      "process_to_inbox_ms": 290
+    },
+    {
+      "block": 3,
+      "app": "old",
+      "android_ttid_ms": 349,
+      "process_to_inbox_ms": 302
+    },
+    {
+      "block": 3,
+      "app": "old",
+      "android_ttid_ms": 348,
+      "process_to_inbox_ms": 300
+    },
+    {
+      "block": 3,
+      "app": "final",
+      "android_ttid_ms": 330,
+      "process_to_inbox_ms": 278
+    },
+    {
+      "block": 3,
+      "app": "final",
+      "android_ttid_ms": 346,
+      "process_to_inbox_ms": 292
+    },
+    {
+      "block": 3,
+      "app": "final",
+      "android_ttid_ms": 327,
+      "process_to_inbox_ms": 272
+    },
+    {
+      "block": 3,
+      "app": "react",
+      "android_ttid_ms": 157,
+      "process_to_inbox_ms": 216
+    },
+    {
+      "block": 3,
+      "app": "react",
+      "android_ttid_ms": 164,
+      "process_to_inbox_ms": 226
+    },
+    {
+      "block": 3,
+      "app": "react",
+      "android_ttid_ms": 157,
+      "process_to_inbox_ms": 223
+    },
+    {
+      "block": 4,
+      "app": "static",
+      "android_ttid_ms": 345,
+      "process_to_inbox_ms": 297
+    },
+    {
+      "block": 4,
+      "app": "static",
+      "android_ttid_ms": 315,
+      "process_to_inbox_ms": 269
+    },
+    {
+      "block": 4,
+      "app": "static",
+      "android_ttid_ms": 326,
+      "process_to_inbox_ms": 278
+    },
+    {
+      "block": 4,
+      "app": "final",
+      "android_ttid_ms": 341,
+      "process_to_inbox_ms": 292
+    },
+    {
+      "block": 4,
+      "app": "final",
+      "android_ttid_ms": 316,
+      "process_to_inbox_ms": 262
+    },
+    {
+      "block": 4,
+      "app": "final",
+      "android_ttid_ms": 303,
+      "process_to_inbox_ms": 255
+    },
+    {
+      "block": 4,
+      "app": "old",
+      "android_ttid_ms": 352,
+      "process_to_inbox_ms": 299
+    },
+    {
+      "block": 4,
+      "app": "old",
+      "android_ttid_ms": 331,
+      "process_to_inbox_ms": 275
+    },
+    {
+      "block": 4,
+      "app": "old",
+      "android_ttid_ms": 337,
+      "process_to_inbox_ms": 283
+    },
+    {
+      "block": 4,
+      "app": "react",
+      "android_ttid_ms": 155,
+      "process_to_inbox_ms": 215
+    },
+    {
+      "block": 4,
+      "app": "react",
+      "android_ttid_ms": 153,
+      "process_to_inbox_ms": 224
+    },
+    {
+      "block": 4,
+      "app": "react",
+      "android_ttid_ms": 158,
+      "process_to_inbox_ms": 225
+    },
+    {
+      "block": 5,
+      "app": "final",
+      "android_ttid_ms": 353,
+      "process_to_inbox_ms": 304
+    },
+    {
+      "block": 5,
+      "app": "final",
+      "android_ttid_ms": 331,
+      "process_to_inbox_ms": 281
+    },
+    {
+      "block": 5,
+      "app": "final",
+      "android_ttid_ms": 334,
+      "process_to_inbox_ms": 287
+    },
+    {
+      "block": 5,
+      "app": "old",
+      "android_ttid_ms": 351,
+      "process_to_inbox_ms": 297
+    },
+    {
+      "block": 5,
+      "app": "old",
+      "android_ttid_ms": 327,
+      "process_to_inbox_ms": 280
+    },
+    {
+      "block": 5,
+      "app": "old",
+      "android_ttid_ms": 327,
+      "process_to_inbox_ms": 280
+    },
+    {
+      "block": 5,
+      "app": "static",
+      "android_ttid_ms": 330,
+      "process_to_inbox_ms": 281
+    },
+    {
+      "block": 5,
+      "app": "static",
+      "android_ttid_ms": 326,
+      "process_to_inbox_ms": 273
+    },
+    {
+      "block": 5,
+      "app": "static",
+      "android_ttid_ms": 329,
+      "process_to_inbox_ms": 274
+    },
+    {
+      "block": 5,
+      "app": "react",
+      "android_ttid_ms": 161,
+      "process_to_inbox_ms": 223
+    },
+    {
+      "block": 5,
+      "app": "react",
+      "android_ttid_ms": 154,
+      "process_to_inbox_ms": 222
+    },
+    {
+      "block": 5,
+      "app": "react",
+      "android_ttid_ms": 146,
+      "process_to_inbox_ms": 215
+    },
+    {
+      "block": 6,
+      "app": "final",
+      "android_ttid_ms": 341,
+      "process_to_inbox_ms": 289
+    },
+    {
+      "block": 6,
+      "app": "final",
+      "android_ttid_ms": 341,
+      "process_to_inbox_ms": 286
+    },
+    {
+      "block": 6,
+      "app": "final",
+      "android_ttid_ms": 334,
+      "process_to_inbox_ms": 282
+    },
+    {
+      "block": 6,
+      "app": "static",
+      "android_ttid_ms": 344,
+      "process_to_inbox_ms": 287
+    },
+    {
+      "block": 6,
+      "app": "static",
+      "android_ttid_ms": 331,
+      "process_to_inbox_ms": 282
+    },
+    {
+      "block": 6,
+      "app": "static",
+      "android_ttid_ms": 360,
+      "process_to_inbox_ms": 311
+    },
+    {
+      "block": 6,
+      "app": "old",
+      "android_ttid_ms": 359,
+      "process_to_inbox_ms": 304
+    },
+    {
+      "block": 6,
+      "app": "old",
+      "android_ttid_ms": 343,
+      "process_to_inbox_ms": 291
+    },
+    {
+      "block": 6,
+      "app": "old",
+      "android_ttid_ms": 343,
+      "process_to_inbox_ms": 292
+    },
+    {
+      "block": 6,
+      "app": "react",
+      "android_ttid_ms": 152,
+      "process_to_inbox_ms": 214
+    },
+    {
+      "block": 6,
+      "app": "react",
+      "android_ttid_ms": 157,
+      "process_to_inbox_ms": 223
+    },
+    {
+      "block": 6,
+      "app": "react",
+      "android_ttid_ms": 151,
+      "process_to_inbox_ms": 218
+    }
+  ],
+  "scroll": [
+    {
+      "block": 1,
+      "app": "old",
+      "frames": 411,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.2,
+      "peak_bubbles": 13,
+      "bubble_bindings": 70
+    },
+    {
+      "block": 1,
+      "app": "static",
+      "frames": 410,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 1,
+      "app": "final",
+      "frames": 416,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 1,
+      "app": "react",
+      "frames": 411,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 72
+    },
+    {
+      "block": 4,
+      "app": "static",
+      "frames": 404,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 4,
+      "app": "final",
+      "frames": 403,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 4,
+      "app": "old",
+      "frames": 405,
+      "janky": 0,
+      "native_p95_ms": 11,
+      "js_p95_ms": 11.2,
+      "peak_bubbles": 13,
+      "bubble_bindings": 69
+    },
+    {
+      "block": 4,
+      "app": "react",
+      "frames": 409,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.2,
+      "peak_bubbles": 13,
+      "bubble_bindings": 71
+    },
+    {
+      "block": 6,
+      "app": "final",
+      "frames": 409,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 6,
+      "app": "static",
+      "frames": 403,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 4
+    },
+    {
+      "block": 6,
+      "app": "old",
+      "frames": 408,
+      "janky": 0,
+      "native_p95_ms": 11,
+      "js_p95_ms": 11.1,
+      "peak_bubbles": 13,
+      "bubble_bindings": 70
+    },
+    {
+      "block": 6,
+      "app": "react",
+      "frames": 402,
+      "janky": 0,
+      "native_p95_ms": 8,
+      "js_p95_ms": 11.2,
+      "peak_bubbles": 13,
+      "bubble_bindings": 70
+    }
+  ],
+  "invalid": [
+    "Starting: Intent { cmp=com.getcortexlabs.papo/.MainActivity }\nStatus: timeout\nLaunchState: UNKNOWN (-1)\nActivity: com.getcortexlabs.papo/.MainActivity\nWaitTime: 10072\nComplete",
+    "Expected visible control: Measure scrolling",
+    "com.getcortexlabs.relaynitro failed to traverse the history or finish its frame sample: None"
+  ]
+}

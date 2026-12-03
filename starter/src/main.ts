@@ -3,7 +3,7 @@ import { defineComponent, h, shallowRef } from '@vue/runtime-core'
 import type {} from 'nitro-ui-bundler/client'
 import App from './App.vue'
 
-// NitroUI's bundler doesn't expose custom defines. Select Vue's runtime defaults for this app.
+// Older published Vue bundler plugins read their runtime defaults from these globals.
 Object.assign(globalThis, {
   __VUE_OPTIONS_API__: true,
   __VUE_PROD_DEVTOOLS__: false,

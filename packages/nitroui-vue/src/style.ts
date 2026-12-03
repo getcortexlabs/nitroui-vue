@@ -33,6 +33,10 @@ export interface Style extends Omit<SharedStyle, 'background'> {
 
 export function color(value?: number | string) {
   if (value === undefined) return undefined
+  return processColor(value)
+}
+
+export function processColor(value: number | string): number {
   const rgba = normalizeColor(value)
   if (rgba == null) throw new TypeError('Invalid native color ' + value)
   return rgba

@@ -20,3 +20,32 @@ async function checkRenderProps() {
   // @ts-expect-error A size must be numeric.
   await screen.rerender({ title: 'Inbox', size: '18' })
 }
+
+// Downstream apps can use upstream payload maps without importing JSX types.
+import { createListDataSource, type ListItem, viewPropsSetters } from '@getcortexlabs/nitroui-vue'
+declare module '@getcortexlabs/nitroui-vue' {
+  interface ViewPropsExtension { dimmed?: boolean }
+}
+function checkSourceTypes() {
+  type Feed = { note: { body: string }; section: string }
+  const source = createListDataSource<Feed>({ isContentEqualByType: {
+    note: (a, b) => a.data.body === b.data.body,
+    section: (a, b) => a.data === b.data,
+  } })
+  const note: ListItem<Feed, 'note'> = { type: 'note', key: 'a', data: { body: 'First' } }
+  source.insertItem(0, note)
+  // @ts-expect-error A section has a string payload.
+  source.updateItem(0, { type: 'section', key: 'a', data: { body: 'First' } })
+  viewPropsSetters.dimmed = (view, value) => { view.opacity = value ? 0.5 : 1 }
+}
+
+import { asReactScreen } from '@getcortexlabs/nitroui-vue/react'
+import { createElement } from 'react'
+function checkReactScreenProps() {
+  const Direct = asReactScreen(Caption)
+  createElement(Direct, { title: 'Inbox' })
+  // @ts-expect-error The Vue screen requires a string title.
+  createElement(Direct, { title: 3 })
+  const Mapped = asReactScreen(Caption, ({ route }: { route: { name: string } }) => ({ title: route.name }))
+  createElement(Mapped, { route: { name: 'Inbox' } })
+}
