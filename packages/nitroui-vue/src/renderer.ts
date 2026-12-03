@@ -190,7 +190,10 @@ export function createHost(native: View, cell = false) {
         if (next !== previous) node.native.isUserInteractionEnabled = next ?? true
         return
       }
-      if (key === 'layout') {
+      if (key === 'commitNativeProps') {
+        if (!next?.()) return
+      }
+      else if (key === 'layout') {
         if (sameLayout(next ?? {}, previous ?? {})) return
         updateLayout(node.native, next ?? {}, previous ?? {})
       }
@@ -256,7 +259,12 @@ export function createHost(native: View, cell = false) {
 
 /** Mount a Vue tree into an existing native controller. Call app.unmount() to detach it. */
 export function mount(component: Component, controller: ViewController) {
-  const host = createHost(controller.view)
+  return mountInView(component, controller, controller.view)
+}
+
+/** Mount Vue inside a dedicated native container owned by an embedding host. */
+export function mountInView(component: Component, controller: ViewController, view: View) {
+  const host = createHost(view)
   const app = host.renderer.createApp(component)
   app.provide(controllerKey, controller)
   const size = controller.addOnSizeChangedListener(host.requestLayout)

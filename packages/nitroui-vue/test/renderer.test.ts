@@ -1135,3 +1135,37 @@ test('stack focus owns Back callbacks and shared IDs follow route params and reu
   app.unmount()
   expect(root.onAndroidBackPress).toBeUndefined()
 })
+
+test('native view definitions isolate instances, reset removed props and preserve keyed children', async () => {
+  const { defineNativeView } = await import('../src/native-view')
+  class Counter extends NativeView {
+    writes: number[] = []
+  }
+  const made: Counter[] = []
+  const CounterView = defineNativeView({
+    name: 'CounterView',
+    create() { const native = new Counter(); made.push(native); return native as any },
+    props: { value: { type: Number, default: 5 } },
+    setters: { value: (view: Counter, value: number) => { view.writes.push(value) } },
+  })
+  const value = ref<number>(), reversed = ref(false), caption = ref('one')
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => (reversed.value ? ['b', 'a'] : ['a', 'b']).map(key =>
+    h(CounterView, { key, value: key === 'a' ? value.value : 2 }, () => h(Text, { text: caption.value })),
+  )), controller as any)
+  const [a, b] = made
+  expect(a.writes).toEqual([5])
+  expect(b.writes).toEqual([2])
+  value.value = 7
+  reversed.value = true
+  caption.value = 'two'
+  await nextTick()
+  expect(controller.view.children).toEqual([b, a])
+  expect((a.children[0] as Label).text).toBe('two')
+  expect(b.writes).toEqual([2])
+  value.value = undefined
+  await nextTick()
+  expect(a.writes).toEqual([5, 7, 5])
+  app.unmount()
+  expect(controller.view.children).toEqual([])
+})

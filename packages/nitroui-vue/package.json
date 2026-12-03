@@ -9,7 +9,9 @@
       "types": "./compiler.d.mts",
       "default": "./compiler.mjs"
     },
-    "./bundler": "./bundler.mjs"
+    "./bundler": "./bundler.mjs",
+    "./glass": "./src/glass.ts",
+    "./testing": "./src/testing.ts"
   },
   "peerDependencies": {
     "@vue/runtime-core": "^3.5.46",
@@ -17,10 +19,22 @@
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-ui-layout": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
-    "nitro-ui-runtime": "0.3.0"
+    "nitro-ui-runtime": "0.3.0",
+    "nitro-ui-glass": "0.3.0",
+    "nitro-ui-harness": "0.3.0",
+    "react": "19.3.0"
   },
   "peerDependenciesMeta": {
     "@vue/compiler-sfc": {
+      "optional": true
+    },
+    "nitro-ui-glass": {
+      "optional": true
+    },
+    "nitro-ui-harness": {
+      "optional": true
+    },
+    "react": {
       "optional": true
     }
   },
