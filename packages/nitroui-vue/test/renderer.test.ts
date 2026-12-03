@@ -23,6 +23,14 @@ class Label extends NativeView {
 }
 
 class Input extends NativeView {
+  constructor(readonly multiline = false) { super() }
+  decide?: import('../src/components').BeforeTextChange
+  onSelection?: (change: import('../src/components').TextInputChange) => void
+  setOnBeforeTextChange(callback: Input['decide']) { this.decide = callback }
+  addOnSelectionChangedListener(callback: Input['onSelection']) {
+    this.onSelection = callback
+    return { remove: () => { this.onSelection = undefined } }
+  }
   text = ''
   onEdit?: (change: { text: string }) => void
   setText(text: string) { this.text = text }
@@ -34,7 +42,7 @@ class Input extends NativeView {
 }
 
 mock.module('nitro-ui-renderer/hybrids', () => ({
-  Application: { createView: () => new NativeView(), createTextInput: () => new Input() },
+  Application: { createView: () => new NativeView(), createTextInput: (multiline: boolean) => new Input(multiline) },
   Label,
   ScrollView: NativeView,
   ScrollViewContent: NativeView,
@@ -468,4 +476,80 @@ test('appearance subscriptions and keyboard options use native services without 
   expect(requests).toEqual([{ animated: false, keepFocus: true }, undefined])
   scope.stop()
   expect(listeners.size).toBe(0)
+})
+
+test('label text, typography and native defaults update on the same view', async () => {
+  const custom = ref(true), direct = ref<string>()
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Text, {
+    text: direct.value, ...(custom.value ? {
+      font: 'bundled-face', color: '#234567', fontSize: 28, fontWeight: 'bold',
+      textAlign: 'center', lineHeight: 32, numberOfLines: 2, ellipsizeMode: 'clip',
+    } : {}),
+  }, () => 'slot title')), controller as any)
+  const label = controller.view.children[0]
+  expect(label).toMatchObject({ text: 'slot title', font: 'bundled-face', color: 0x234567ff,
+    fontSize: 28, fontWeight: 'bold', textAlign: 'center', lineHeight: 32, numberOfLines: 2, ellipsizeMode: 'clip' })
+  direct.value = ''
+  custom.value = false
+  await nextTick()
+  expect(controller.view.children[0]).toBe(label)
+  expect(label).toMatchObject({ text: '', font: undefined, color: 0x000000ff, fontSize: 17,
+    fontWeight: 'regular', textAlign: undefined, lineHeight: undefined, numberOfLines: 0, ellipsizeMode: 'tail' })
+  direct.value = undefined
+  await nextTick()
+  expect((label as Label).text).toBe('slot title')
+  app.unmount()
+})
+
+test('native input snapshots, decisions and creation-only props follow each field lifetime', async () => {
+  const controller = makeController()
+  const seed = ref('initial'), multiline = ref(false), model = ref<string>()
+  const changes: unknown[] = [], selections: unknown[] = []
+  const handler = ref<(change: any) => void>(change => selections.push(change))
+  const decide = ref<import('../src/components').BeforeTextChange | undefined>(edit => edit.proposedText.toUpperCase())
+  const app = mount(defineComponent(() => () => h(TextInput, {
+    defaultValue: seed.value, multiline: multiline.value, modelValue: model.value,
+    onTextChanged: change => changes.push(change), onSelectionChanged: handler.value,
+    onBeforeTextChange: decide.value, 'onUpdate:modelValue': text => { model.value = text },
+  })), controller as any)
+  const input = controller.view.children[0] as Input
+  expect(input.text).toBe('initial')
+  seed.value = 'later'
+  await nextTick()
+  expect(input.text).toBe('initial')
+  const marked = { text: 'ni', selectedTextRange: { start: 2, end: 2 }, markedTextRange: { start: 0, end: 2 } }
+  input.onEdit!(marked)
+  await nextTick()
+  expect(model.value).toBe('ni')
+  expect(changes).toEqual([marked])
+  expect(input.decide!({ text: 'a', proposedText: 'ab' })).toBe('AB')
+  const lateSelection = input.onSelection!
+  lateSelection(marked)
+  handler.value = change => selections.push(change.selectedTextRange.start)
+  decide.value = edit => edit.text
+  await nextTick()
+  lateSelection(marked)
+  input.onSelection!({ text: 'ni', selectedTextRange: { start: 0, end: 0 } })
+  expect(selections).toEqual([marked, 0])
+  expect(input.decide!({ text: 'a', proposedText: 'ab' })).toBe('a')
+  const lateEdit = input.onEdit!
+  model.value = 'programmatic'
+  await nextTick()
+  expect(input.text).toBe('programmatic')
+  expect(changes).toHaveLength(1)
+  multiline.value = true
+  await nextTick()
+  const replacement = controller.view.children[0] as Input
+  expect(replacement).not.toBe(input)
+  expect(replacement.multiline).toBe(true)
+  expect(replacement.text).toBe('programmatic')
+  lateEdit({ text: 'obsolete' })
+  expect(changes).toHaveLength(1)
+  expect(input.onSelection).toBeUndefined()
+  expect(input.decide).toBeUndefined()
+  const removed = replacement.onSelection!
+  app.unmount()
+  removed(marked)
+  expect(selections).toHaveLength(2)
 })

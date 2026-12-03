@@ -1,0 +1,6 @@
+{
+  "name": "MyNitroVueApp",
+  "entry": "src/main.ts",
+  "modules": [],
+  "reactCompiler": false
+}

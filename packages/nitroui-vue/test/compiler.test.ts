@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { watchVue } from '../compiler.mjs'
+import { compileVue, watchVue } from '../compiler.mjs'
 
 test('watch nested imports through an invalid edit and recover the compiled screen', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'nitroui-sfc-'))
@@ -56,5 +56,19 @@ test('the public bundler plugin keeps nested SFC and asset imports in the native
     } finally { await build.close() }
     await writeFile(component, '<template>\n  <Text>\n</template>')
     await expect(plugin().load.handler.call({ addWatchFile() {} }, component)).rejects.toThrow(/Card\.vue:2:/)
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
+test('the intermediate compiler keeps nested font imports relative to its output', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'nitroui-font-import-'))
+  try {
+    await mkdir(join(dir, 'screens'))
+    await mkdir(join(dir, 'generated'))
+    const entry = join(dir, 'screens/Title.vue')
+    const output = join(dir, 'generated/App.generated.ts')
+    await writeFile(entry, '<script setup>import face from "./face.otf"</script><template>{{ face }}</template>')
+    await writeFile(join(dir, 'screens/face.otf'), 'packaged by the native bundler')
+    await compileVue(entry, output)
+    expect(await readFile(output, 'utf8')).toMatch(/from ["'][^"']*\.\.\/screens\/face\.otf["']/)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })

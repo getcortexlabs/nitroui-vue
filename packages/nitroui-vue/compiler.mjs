@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { watch } from 'node:fs'
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, relative, resolve, sep } from 'node:path'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 
 function report(errors, path, offset = 0) {
@@ -35,19 +35,33 @@ export function compileSfc(source, path) {
   return { code: script + '\n' + template.code + '\nexport default Object.assign(component, { render })' }
 }
 
-const vue = {
-  name: 'nitroui-vue-sfc',
-  setup(build) {
-    build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
-      const { code } = compileSfc(await readFile(path, 'utf8'), path)
-      return { contents: code, loader: 'ts' }
-    })
-  },
+function vuePlugin(outputDirectory) {
+  const fontFile = /\.(ttf|otf)$/i
+  return {
+    name: 'nitroui-vue-sfc',
+    setup(build) {
+      // Hand the actual file import to NitroUI's platform packager. Bun keeps
+      // the original specifier of an external import, so re-export from the output's directory.
+      build.onLoad({ filter: fontFile }, ({ path }) => {
+        const asset = relative(outputDirectory, path).split(sep).join('/')
+        const specifier = asset.startsWith('../') ? asset : './' + asset
+        return { contents: 'export { default } from ' + JSON.stringify(specifier), loader: 'js' }
+      })
+      build.onResolve({ filter: fontFile }, ({ importer, path }) => {
+        if (fontFile.test(importer)) return { path, external: true }
+      })
+      build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
+        const { code } = compileSfc(await readFile(path, 'utf8'), path)
+        return { contents: code, loader: 'ts' }
+      })
+    },
+  }
 }
 
 /** Bundle a local component tree, leaving runtime packages for NitroUI's platform build. */
 export async function compileVue(entry, output) {
-  const result = await Bun.build({ entrypoints: [resolve(entry)], target: 'browser', format: 'esm', packages: 'external', plugins: [vue], throw: false })
+  const outputDirectory = await realpath(dirname(resolve(output)))
+  const result = await Bun.build({ entrypoints: [resolve(entry)], target: 'browser', format: 'esm', packages: 'external', plugins: [vuePlugin(outputDirectory)], throw: false })
   if (!result.success) throw new Error(result.logs.map(log => log.message).join('\n'))
   if (result.outputs.length !== 1) throw new Error('Expected a single compiled Vue module.')
   const temporary = output + '.' + randomUUID() + '.tmp'

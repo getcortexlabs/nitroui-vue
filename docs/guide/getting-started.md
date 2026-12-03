@@ -1,12 +1,6 @@
 # Getting started
 
-In an existing NitroUI 0.3.0 app, install the renderer and Vue runtime:
-
-```sh
-bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
-```
-
-To try a single-file component, follow the example below. It uses the renderer from this repository and includes the compiler setup for `App.vue`.
+Create an independent app from the Vue starter. It uses the published community renderer 0.2.0, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0. The latest renderer changes can be tried in the workspace example.
 
 ## Before you start
 
@@ -17,24 +11,30 @@ To try a single-file component, follow the example below. It uses the renderer f
 
 The NitroUI installation guide covers platform setup. [Upstream installation guide](https://nitro-ui.com/docs/installation)
 
-## Open your first window
+## Create a standalone app
+
+From a directory where you keep projects, run:
 
 ```sh
-git clone https://github.com/getcortexlabs/nitroui-vue.git
-cd nitroui-vue
-bun install
-cd example
+bunx degit@2.8.4 getcortexlabs/nitroui-vue/starter MyApp
+cd MyApp
+bun install --frozen-lockfile
 bun run setup
+bun run typecheck
 bun run start
 ```
 
-`setup` creates the sample's `ios/` and `android/` projects from NitroUI's templates and links their native dependencies. You can run it again after reinstalling dependencies. The first native build also compiles Hermes.
+The starter ships its own lockfile. Its setup script calls the same iOS and Android project initializers as the official generator, then runs `nitro-ui prepare`. Choose your bundle identifier and Android application ID in `setup.ts` before first setup. Commit the generated native projects if you customize them.
 
-Press **i** for an iOS simulator or **a** for Android in the dev server. Type your name into the field. The label should change from **Hello, Vue!** to your greeting with every edit.
+Select **i** or **a** in the dev server, or use the device commands below from `MyApp/`. In another terminal in the same directory, run `bun run watch`. Type a name in the native field. The parent receives the typed `rename` event from `src/NameField.vue` and updates the greeting. Edit the field’s placeholder in that SFC to see it reload. Reloading remounts the root and resets the draft.
+
+`bun run typecheck` uses `vue-tsc` on the authored SFCs, including their imported children's props and emits. For example, change `:name="name"` to `:name="42"` in `src/App.vue`, or call `$event.toFixed()` in the rename listener. Each reports an error on that template line. Restore the original binding after trying it.
+
+The official `create-nitro-ui` starter includes a React entry and agent instructions for SDK package docs, native projects, migration and performance. The Vue starter supplies its own entry and SFC compiler. For platform requirements and native SDK behavior, consult the installed SDK package docs. For Vue templates, props and events, use this renderer’s [component reference](/reference/components).
 
 ## Work on the example
 
-Leave the dev server running. In another terminal, from the repository root, run:
+To work on the renderer itself, clone this repository and run `bun install` at its root. In `example/`, run `bun run setup` and `bun run start`. In another terminal from the repository root, run:
 
 ```sh
 cd example
@@ -45,7 +45,7 @@ Edit a component under `example/src/`, such as `screens/Greeting.vue`. The Bun c
 
 ## Choose a device
 
-From `example/`, with the dev server running, you can build and launch on a particular destination.
+From your standalone app directory or `example/`, with the dev server running, you can build and launch on a particular destination.
 
 ::: code-group
 
@@ -61,7 +61,7 @@ bun run android --device <adb-serial>
 
 :::
 
-If Gradle reports **SDK location not found**, set `ANDROID_HOME` in the terminal that starts the build. If the application reports a missing generated module, run `bun run compile` in `example/`.
+If Gradle reports **SDK location not found**, set `ANDROID_HOME` in the terminal that starts the build. If the application reports a missing generated module, run `bun run compile` in the app directory.
 
 ## Check a change
 

@@ -13,6 +13,7 @@ class Native {
   removeChild() { count('remove') }
   insertBefore() { count('insertBefore') }
   setText() { count('setText') }
+  setOnBeforeTextChange() {}
   addOnTextChangedListener() { return { remove() {} } }
   addOnLayoutInvalidatedListener() { return { remove() {} } }
 }
