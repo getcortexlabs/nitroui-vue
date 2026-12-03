@@ -32,3 +32,5 @@ registerApp(App)
 ```
 
 For nested Vue templates, the Bun compiler and a native demo, see the [single-file component and compiler setup](https://github.com/getcortexlabs/nitroui-vue/tree/main/example). The package uses the public NitroUI native bindings and ships TypeScript for the NitroUI bundler.
+
+For direct SFC imports on NitroUI builds that include [bundler plugins](https://github.com/margelo/nitro-ui/pull/927), register `@getcortexlabs/nitroui-vue/bundler` in app.json. The NitroUI 0.3.0 release uses the `/compiler` entry.

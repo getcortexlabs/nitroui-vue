@@ -87,3 +87,38 @@ bun add -d @vue/compiler-sfc@3.5.46
 In a build script, call `compileVue(entry, output)` from `@getcortexlabs/nitroui-vue/compiler`, or call `watchVue(entry, output, sourceDirectory)` to watch the source directory recursively. The native entry imports the generated module. To reload on save, accept that module in the development entry as shown below. Native styling uses layout props.
 
 <<< ../../example/src/main.ts
+
+## Import a .vue file directly
+
+The workspace also includes a Rolldown plugin. Use this path with a NitroUI CLI, bundler and harness revision that includes [upstream plugin support](https://github.com/margelo/nitro-ui/pull/927). The published NitroUI 0.3.0 predates that hook. For that release use the compiler instructions above. The new plugin is available from this checkout.
+
+Add the plugin to your existing `app.json`:
+
+```json
+{
+  "entry": "src/main.ts",
+  "reactCompiler": false,
+  "bundler": { "plugins": ["@getcortexlabs/nitroui-vue/bundler"] }
+}
+```
+
+Import the component from your TypeScript entry:
+
+```ts
+import { registerApp } from '@getcortexlabs/nitroui-vue'
+import App from './App.vue'
+
+registerApp(App)
+```
+
+If the app uses plain `tsc`, add an ambient module declaration in its source directory so TypeScript recognizes SFC imports. Vue-aware editor tooling can infer individual component props.
+
+```ts
+declare module '*.vue' {
+  import type { DefineComponent } from '@vue/runtime-core'
+  const component: DefineComponent
+  export default component
+}
+```
+
+The plugin compiles each SFC in place. Relative child components, TypeScript modules and bundled images or fonts resolve from the original file. NitroUI handles native resources during the platform build. Start the normal dev server and save a nested SFC to rebuild it. For an explicit hot-update boundary, use the registration pattern in the example’s `src/main.ts` and change **both** references to `./App.generated` to `./App.vue`. Editing a child template or script then remounts the root component and resets its local state. An invalid template reports the component and source location. Correct it and the screen updates in the same session. Native CSS is expressed with typed layout and style props.

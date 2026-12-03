@@ -7,7 +7,8 @@ export { Pressable } from './pressable'
 export { NavigationStack, useNavigation } from './navigation'
 export { ListView } from './list'
 export { ScrollView, Text, TextInput, View } from './components'
-export type { Layout } from './layout'
+export type { Style, SharedStyle } from './style'
+export type { Layout, LayoutLength } from './layout'
 export { mount }
 
 export function registerApp(component: Component) {

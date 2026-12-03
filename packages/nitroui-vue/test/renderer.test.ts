@@ -287,3 +287,67 @@ test('a recycled cell unmounts its old row and ignores callbacks after teardown'
   native.bind(0, container, 'c', 0)
   expect(container.children).toHaveLength(0)
 })
+
+test('edge and gap overrides restore the shorthand on the same native view', async () => {
+  const calls: unknown[][] = []
+  Object.assign(nitroLayout, {
+    NLPoint: 0, NLPercent: 1, NLLeft: 1, NLTop: 2, NLRight: 3, NLBottom: 4,
+    NLSetPadding: (_: Node, ...args: number[]) => calls.push(['padding', ...args]),
+    NLSetColumnGap: (_: Node, ...args: number[]) => calls.push(['column', ...args]),
+    NLSetRowGap: (_: Node, ...args: number[]) => calls.push(['row', ...args]),
+  })
+  const layout = reactive<import('../src/layout').Layout>({ padding: 3, paddingHorizontal: 5, paddingLeft: '10%', gap: 4, columnGap: 8 })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(View, { layout })), controller as any)
+  const view = controller.view.children[0]
+  expect(calls).toContainEqual(['padding', 1, 10, 1])
+  calls.length = 0
+  delete layout.columnGap
+  delete layout.paddingLeft
+  await nextTick()
+  expect(calls).toEqual([['column', 4, 0], ['padding', 1, 5, 0]])
+  calls.length = 0
+  delete layout.paddingHorizontal
+  await nextTick()
+  expect(calls).toEqual([['padding', 1, 3, 0], ['padding', 3, 3, 0]])
+  expect(controller.view.children[0]).toBe(view)
+  app.unmount()
+})
+
+test('in-place gradient and shadow edits repaint, clear and keep native identity', async () => {
+  const events: unknown[] = []
+  Object.assign(NativeView.prototype, {
+    setBackgroundGradient(gradient: { colors: number[] }) { events.push(gradient.colors) },
+    setBoxShadows(shadows: Array<{ color: number }>) { events.push(shadows.map(s => s.color)) },
+    setBackgroundColor(color?: number) { events.push(color) },
+    setScale(x: number, y: number, z: number) { events.push([x, y, z]) },
+  })
+  const { Application } = await import('nitro-ui-renderer/hybrids')
+  Object.assign(Application, { supportsShadows: true })
+  const style = reactive<import('../src/style').Style>({
+    background: { type: 'linear-gradient', colors: ['red', '#00ff00'] }, scale: 2, scaleX: 3,
+    boxShadow: [{ offsetX: 0, offsetY: 2, color: 'black' }],
+  })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(View, { style })), controller as any)
+  const view = controller.view.children[0]
+  expect(events).toContainEqual([0xff0000ff, 0x00ff00ff])
+  expect(events).toContainEqual([3, 2, 2])
+  if (typeof style.background === 'object') style.background.colors[1] = 'blue'
+  style.boxShadow![0].color = '#ffff00'
+  delete style.scaleX
+  await nextTick()
+  expect(events).toContainEqual([0xff0000ff, 0x0000ffff])
+  expect(events).toContainEqual([0xffff00ff])
+  expect(events).toContainEqual([2, 2, 2])
+  style.background = 'rgb(255, 0, 0)'
+  delete style.boxShadow
+  await nextTick()
+  expect(events).toContain(0xff0000ff)
+  expect(events).toContainEqual([])
+  delete style.background
+  await nextTick()
+  expect(events.at(-1)).toBeUndefined()
+  expect(controller.view.children[0]).toBe(view)
+  app.unmount()
+})

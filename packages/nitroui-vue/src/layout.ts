@@ -1,56 +1,112 @@
-import type { NLNodeRef } from 'nitro-ui-layout'
+import type { NLEdge, NLNodeRef } from 'nitro-ui-layout'
+import type { View } from 'nitro-ui-renderer/hybrids'
 
-export interface Layout {
-  width?: number
-  height?: number
-  padding?: number
-  gap?: number
+export type LayoutLength = number | `${number}%`
+type Alignment = 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline'
+type Spacing = '' | 'Left' | 'Right' | 'Top' | 'Bottom' | 'Horizontal' | 'Vertical'
+
+export type Layout = Partial<Record<`padding${Spacing}`, LayoutLength>
+  & Record<`margin${Spacing}`, LayoutLength | 'auto'>
+  & Record<'width' | 'height' | 'minWidth' | 'maxWidth' | 'minHeight' | 'maxHeight'
+    | 'left' | 'right' | 'top' | 'bottom' | 'gap' | 'rowGap' | 'columnGap', LayoutLength>> & {
+  flex?: number
   flexGrow?: number
+  flexShrink?: number
   flexDirection?: 'column' | 'column-reverse' | 'row' | 'row-reverse'
-  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline'
-  margin?: number
-  justifyContent?: 'flex-start' | 'center' | 'flex-end'
+  flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse'
+  alignItems?: Alignment
+  alignSelf?: Alignment | 'auto'
+  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly'
+  position?: 'static' | 'relative' | 'absolute'
+  overflow?: 'visible' | 'hidden' | 'scroll'
+  aspectRatio?: number
+  borderWidth?: number
 }
 
-const fields: (keyof Layout)[] = ['width', 'height', 'padding', 'gap', 'flexGrow', 'justifyContent', 'flexDirection', 'alignItems', 'margin']
+const sizes = {
+  width: 'NLSetWidth', height: 'NLSetHeight', minWidth: 'NLSetMinWidth', maxWidth: 'NLSetMaxWidth',
+  minHeight: 'NLSetMinHeight', maxHeight: 'NLSetMaxHeight',
+} as const
 
-export function sameLayout(next: Layout = {}, previous: Layout = {}) {
-  return fields.every(field => Object.is(next[field], previous[field]))
+const edges = [
+  ['Left', 'left', 'Horizontal', 'NLLeft'], ['Right', 'right', 'Horizontal', 'NLRight'],
+  ['Top', 'top', 'Vertical', 'NLTop'], ['Bottom', 'bottom', 'Vertical', 'NLBottom'],
+] as const
+
+function length(value: LayoutLength | 'auto' | undefined): [number, typeof nitroLayout.NLPoint | typeof nitroLayout.NLPercent] {
+  if (typeof value !== 'string' || value === 'auto') return [typeof value === 'number' ? value : NaN, nitroLayout.NLPoint]
+  const numeric = value.slice(0, -1)
+  if (!value.endsWith('%') || !numeric.trim() || !Number.isFinite(Number(numeric))) throw new TypeError('Invalid layout percentage ' + value)
+  return [Number(numeric), nitroLayout.NLPercent]
 }
 
-export function updateLayout(node: NLNodeRef, next: Layout = {}, previous: Layout = {}) {
-  const api = nitroLayout
-  if (next.width !== previous.width) api.NLSetWidth(node, next.width ?? NaN, api.NLPoint)
-  if (next.height !== previous.height) api.NLSetHeight(node, next.height ?? NaN, api.NLPoint)
-  if (next.flexGrow !== previous.flexGrow) api.NLSetFlexGrow(node, next.flexGrow ?? 0)
-  if (next.flexDirection !== previous.flexDirection) {
-    const directions = { column: api.NLColumn, 'column-reverse': api.NLColumnReverse, row: api.NLRow, 'row-reverse': api.NLRowReverse }
-    api.NLSetFlexDirection(node, directions[next.flexDirection ?? 'column'])
+export function sameLayout(a: Layout = {}, b: Layout = {}) {
+  for (const key in a) if (!Object.is(a[key as keyof Layout], b[key as keyof Layout])) return false
+  for (const key in b) if (!Object.is(a[key as keyof Layout], b[key as keyof Layout])) return false
+  return true
+}
+
+function patchEdges(node: NLNodeRef, next: Layout, prev: Layout) {
+  for (const [suffix, inset, axis, nativeEdge] of edges) {
+    const edge: NLEdge = nitroLayout[nativeEdge]
+    const offset = next.position === 'static' ? undefined : next[inset]
+    const oldOffset = prev.position === 'static' ? undefined : prev[inset]
+    if (offset !== oldOffset) nitroLayout.NLSetInset(node, edge, ...length(offset))
+    const padding = next[`padding${suffix}`] ?? next[`padding${axis}`] ?? next.padding ?? 0
+    const oldPadding = prev[`padding${suffix}`] ?? prev[`padding${axis}`] ?? prev.padding ?? 0
+    if (padding !== oldPadding) nitroLayout.NLSetPadding(node, edge, ...length(padding))
+    const margin = next[`margin${suffix}`] ?? next[`margin${axis}`] ?? next.margin ?? 0
+    const oldMargin = prev[`margin${suffix}`] ?? prev[`margin${axis}`] ?? prev.margin ?? 0
+    if (margin !== oldMargin) nitroLayout.NLSetMargin(node, edge, ...length(margin))
+    if (next.borderWidth !== prev.borderWidth) nitroLayout.NLSetBorder(node, edge, next.borderWidth ?? 0)
   }
-  if (next.alignItems !== previous.alignItems) {
-    const alignments = { 'flex-start': api.NLAlignStart, center: api.NLAlignCenter, 'flex-end': api.NLAlignEnd, stretch: api.NLAlignStretch, baseline: api.NLAlignBaseline }
-    api.NLSetAlignItems(node, alignments[next.alignItems ?? 'stretch'])
+}
+
+function alignment(value: Layout['alignSelf']) {
+  const a = nitroLayout
+  return { auto: a.NLAlignAuto, 'flex-start': a.NLAlignStart, center: a.NLAlignCenter, 'flex-end': a.NLAlignEnd,
+    stretch: a.NLAlignStretch, baseline: a.NLAlignBaseline }[value ?? 'auto']
+}
+
+export function updateLayout(view: View, next: Layout = {}, prev: Layout = {}) {
+  const a = nitroLayout
+  const node = a.NLNodeFromHandle(view.layoutNodePtr)
+  for (const key of Object.keys(sizes) as (keyof typeof sizes)[]) {
+    if (next[key] !== prev[key]) a[sizes[key]](node, ...length(next[key]))
   }
-  if (next.margin !== previous.margin) {
-    for (const edge of [api.NLLeft, api.NLTop, api.NLRight, api.NLBottom]) {
-      api.NLSetMargin(node, edge, next.margin ?? 0, api.NLPoint)
-    }
+  if (next.aspectRatio !== prev.aspectRatio) a.NLSetAspectRatio(node, next.aspectRatio ?? NaN)
+  const flex = next.flex ?? 0, oldFlex = prev.flex ?? 0
+  const grow = next.flexGrow ?? Math.max(0, flex), shrink = next.flexShrink ?? Math.max(0, -flex)
+  if (grow !== (prev.flexGrow ?? Math.max(0, oldFlex))) a.NLSetFlexGrow(node, grow)
+  if (shrink !== (prev.flexShrink ?? Math.max(0, -oldFlex))) a.NLSetFlexShrink(node, shrink)
+  if ((flex > 0) !== (oldFlex > 0)) a.NLSetFlexBasis(node, flex > 0 ? 0 : NaN)
+  if (next.flexDirection !== prev.flexDirection) {
+    const dirs = { row: a.NLRow, 'row-reverse': a.NLRowReverse, column: a.NLColumn, 'column-reverse': a.NLColumnReverse }
+    a.NLSetFlexDirection(node, dirs[next.flexDirection ?? 'column'])
   }
-  if (next.gap !== previous.gap) {
-    api.NLSetColumnGap(node, next.gap ?? 0, api.NLPoint)
-    api.NLSetRowGap(node, next.gap ?? 0, api.NLPoint)
+  if (next.flexWrap !== prev.flexWrap) {
+    const wraps = { nowrap: a.NLNoWrap, wrap: a.NLWrap, 'wrap-reverse': a.NLWrapReverse }
+    a.NLSetFlexWrap(node, wraps[next.flexWrap ?? 'nowrap'])
   }
-  if (next.padding !== previous.padding) {
-    for (const edge of [api.NLLeft, api.NLTop, api.NLRight, api.NLBottom]) {
-      api.NLSetPadding(node, edge, next.padding ?? 0, api.NLPoint)
-    }
+  if (next.justifyContent !== prev.justifyContent) {
+    const modes = { 'flex-start': a.NLJustifyStart, center: a.NLJustifyCenter, 'flex-end': a.NLJustifyEnd,
+      'space-between': a.NLJustifySpaceBetween, 'space-around': a.NLJustifySpaceAround, 'space-evenly': a.NLJustifySpaceEvenly }
+    a.NLSetJustifyContent(node, modes[next.justifyContent ?? 'flex-start'])
   }
-  if (next.justifyContent !== previous.justifyContent) {
-    const positions = {
-      'flex-start': api.NLJustifyStart,
-      'center': api.NLJustifyCenter,
-      'flex-end': api.NLJustifyEnd,
-    }
-    api.NLSetJustifyContent(node, positions[next.justifyContent ?? 'flex-start'])
+  if (next.alignItems !== prev.alignItems) a.NLSetAlignItems(node, alignment(next.alignItems ?? 'stretch'))
+  if (next.alignSelf !== prev.alignSelf) a.NLSetAlignSelf(node, alignment(next.alignSelf))
+  const row = next.rowGap ?? next.gap ?? 0, column = next.columnGap ?? next.gap ?? 0
+  if (row !== (prev.rowGap ?? prev.gap ?? 0)) a.NLSetRowGap(node, ...length(row))
+  if (column !== (prev.columnGap ?? prev.gap ?? 0)) a.NLSetColumnGap(node, ...length(column))
+  if (next.position !== prev.position) {
+    const modes = { relative: a.NLRelative, absolute: a.NLAbsolute, static: a.NLStatic }
+    a.NLSetPositionType(node, modes[next.position ?? 'relative'])
   }
+  if (next.overflow !== prev.overflow) {
+    const modes = { visible: a.NLOverflowVisible, hidden: a.NLOverflowHidden, scroll: a.NLOverflowScroll }
+    a.NLSetOverflow(node, modes[next.overflow ?? 'visible'])
+    view.clipsToBounds = (next.overflow ?? 'visible') !== 'visible'
+  }
+  patchEdges(node, next, prev)
+  if (next.borderWidth !== prev.borderWidth) view.borderWidth = next.borderWidth
 }

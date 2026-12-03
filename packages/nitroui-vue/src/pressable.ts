@@ -1,13 +1,14 @@
 import { defineComponent, h, onBeforeUnmount, watchEffect, type PropType } from '@vue/runtime-core'
 import { Application, type View } from 'nitro-ui-renderer/hybrids'
 import { NitroModules } from 'nitro-core'
+import { snapshotStyle, type Style } from './style'
 import type { Layout } from './layout'
 
 type TapGesture = NonNullable<Parameters<View['setGestureRecognizers']>[0]>[number] & { onTap?: () => void }
 
 export const Pressable = defineComponent({
   name: 'Pressable',
-  props: { disabled: Boolean, layout: Object as PropType<Layout> },
+  props: { disabled: Boolean, style: Object as PropType<Style>, layout: Object as PropType<Layout> },
   emits: { press: () => true },
   setup(props, { slots, emit }) {
     const view = Application.createView()
@@ -21,6 +22,6 @@ export const Pressable = defineComponent({
       tap.onTap = undefined
       tap.dispose()
     })
-    return () => h('nitro-native', { view, layout: { ...props.layout } }, slots.default?.())
+    return () => h('nitro-native', { view, container: true, style: snapshotStyle(props.style), layout: { ...props.layout } }, slots.default?.())
   },
 })

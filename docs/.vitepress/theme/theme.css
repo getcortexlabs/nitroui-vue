@@ -41,7 +41,7 @@
   --lab-bg: var(--nitro-paper);
 }
 .VPNavBarTitle .title { font-weight: 800; letter-spacing: -.045em; gap: 10px; font-size: 20px; }
-.VPNavBarTitle .title::before { content: ''; width: 23px; height: 21px; background: var(--nitro-orange); clip-path: polygon(0 0, 28% 0, 50% 42%, 72% 0, 100% 0, 50% 100%); }
+.VPNavBarTitle .title .logo { width: 28px; height: 28px; margin-right: 0; }
 .VPNavBar { border-bottom: 1px solid var(--studio-rule); }
 .vp-doc h1, .vp-doc h2 { letter-spacing: -.04em; }
 .vp-doc a { text-underline-offset: 3px; }
@@ -141,3 +141,27 @@
 .native-captures { display: flex; flex-wrap: wrap; gap: 18px; }
 .native-captures figure { margin: 0; }
 .native-captures figcaption { color: var(--vp-c-text-2); font-size: .9rem; margin: 5px 0 12px; }
+
+.demo-switch { display: flex; gap: 20px; margin-bottom: 16px; border-bottom: 1px solid #cfbcae; }
+.demo-switch button { border-bottom: 2px solid transparent; padding: 4px 0 9px; color: #735a4a; font-weight: 650; }
+.demo-switch button[aria-pressed=true] { border-color: #a53c07; color: #833207; }
+.paint-stage { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 404px; min-height: 196px; margin: 14px auto 18px; padding: 12px;
+  background: radial-gradient(#9b7c612e .9px, transparent 1px) 0 0 / 10px 10px; border-radius: 6px; }
+.paint-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start;
+  box-sizing: border-box; max-width: 380px; min-height: 140px; padding: 28px 16px 16px; gap: 6px 8px; border: 1px solid;
+  border-radius: 16px; font-size: .94rem; line-height: 1.25; transition: width .22s ease-out; }
+.paint-card span:nth-of-type(1) { width: 110px; }
+.paint-card span:nth-of-type(2) { width: 100px; }
+.paint-card span:nth-of-type(3) { width: 82px; }
+.paint-anchor { position: absolute; right: 12px; top: 12px; width: 10px; height: 10px; background: #783918; border-radius: 50%; }
+.paint-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.paint-controls [role=group] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .88rem; }
+.paint-controls .segmented { background: #f5eee5; border-color: #c9ac96; }
+.paint-controls .segmented button { color: #604838; }
+.paint-controls .segmented button[aria-pressed=true] { background: #493024; color: #fff4e8; }
+.paint-panel .inspector pre { max-height: 255px; overflow: auto; font-size: .84rem; color: #f5c6a1; }
+@media(prefers-reduced-motion:no-preference) {
+  .docs-home .segmented button:active, .docs-home .primary-link:active, .docs-home .guide-link:active { scale: .97; }
+}
+.guide-link:hover { border-top-color: var(--hero-accent); }
+@media(prefers-reduced-motion:reduce) { .paint-card { transition: none; } }

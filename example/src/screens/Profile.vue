@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, View, useNavigation } from '@ge
 import Greeting from './Greeting.vue'
 import Detail from './Detail.vue'
 import Rows from './Rows.vue'
+import StyleLab from './StyleLab.vue'
 
 const name = ref('')
 const count = ref(0)
@@ -25,6 +26,7 @@ const navigation = useNavigation()
         <Pressable disabled @press="count++"><Text>Disabled</Text></Pressable>
       </View>
       <Pressable @press="navigation.present(Detail, { name })"><Text>Open details</Text></Pressable>
+      <Pressable @press="navigation.present(StyleLab)"><Text>Layout and paint</Text></Pressable>
       <Pressable @press="navigation.present(Rows)"><Text>Open 1,000 rows</Text></Pressable>
       <Pressable @press="extra = !extra"><Text>{{ extra ? 'Hide fields' : 'Show fields' }}</Text></Pressable>
       <View v-if="extra" :layout="{ gap: 12 }">
