@@ -77,6 +77,13 @@ The renderer tests exercise text edits, listener cleanup, keyed reordering and r
 
 ### Use the compiler in your own app
 
-The compiler and components described here ship from this checkout. Install the workspace tarball while npm's stable version is 0.1.0. Use Bun and add `@vue/compiler-sfc` as a development dependency matching your Vue runtime. In a build script, call `compileVue(entry, output)` from `@getcortexlabs/nitroui-vue/compiler`, or call `watchVue(entry, output, sourceDirectory)` to watch the source directory recursively. The native entry imports the generated module. To reload on save, accept that module in the development entry as shown below. Native styling uses layout props.
+The compiler ships with `@getcortexlabs/nitroui-vue` starting in 0.2.0. Install the renderer and a matching Vue compiler in your NitroUI 0.3.0 app.
+
+```sh
+bun add @getcortexlabs/nitroui-vue@^0.2.0 @vue/runtime-core@3.5.46
+bun add -d @vue/compiler-sfc@3.5.46
+```
+
+In a build script, call `compileVue(entry, output)` from `@getcortexlabs/nitroui-vue/compiler`, or call `watchVue(entry, output, sourceDirectory)` to watch the source directory recursively. The native entry imports the generated module. To reload on save, accept that module in the development entry as shown below. Native styling uses layout props.
 
 <<< ../../example/src/main.ts

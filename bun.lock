@@ -30,7 +30,7 @@
     },
     "packages/nitroui-vue": {
       "name": "@getcortexlabs/nitroui-vue",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "peerDependencies": {
         "@vue/compiler-sfc": "^3.5.46",
         "@vue/runtime-core": "^3.5.46",
