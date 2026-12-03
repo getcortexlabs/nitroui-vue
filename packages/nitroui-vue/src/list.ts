@@ -2,6 +2,7 @@ import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, wat
 import { NitroModules } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
 import { snapshotStyle, type SharedStyle } from './style'
+import { exposeNative } from './handles'
 import type { Layout } from './layout'
 import { createHost } from './renderer'
 
@@ -28,7 +29,8 @@ export const ListView = defineComponent({
     style: Object as PropType<SharedStyle>,
     layout: Object as PropType<Layout>,
   },
-  setup(props, { slots }) {
+  setup(props, { slots, expose }) {
+    const hostRef = exposeNative(expose)
     const Native = NitroModules.getHybridClass<new (queue: typeof queueMicrotask) => NativeList>('renderer.ListView')
     const view = new Native(queueMicrotask)
     view.setHorizontal(false)
@@ -94,6 +96,6 @@ export const ListView = defineComponent({
       for (const cell of cells.values()) release(cell)
       cells.clear()
     })
-    return () => h('nitro-native', { view, style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
+    return () => h('nitro-native', { view, ref: hostRef, style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
   },
 })

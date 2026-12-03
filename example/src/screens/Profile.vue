@@ -4,8 +4,10 @@ import { Pressable, ScrollView, Text, TextInput, View, useNavigation } from '@ge
 import Greeting from './Greeting.vue'
 import Detail from './Detail.vue'
 import Rows from './Rows.vue'
+import Composer from './Composer.vue'
 import StyleLab from './StyleLab.vue'
 
+const composerOpen = ref(false)
 const name = ref('')
 const count = ref(0)
 const extra = ref(false)
@@ -13,7 +15,8 @@ const navigation = useNavigation()
 </script>
 
 <template>
-  <ScrollView :layout="{ flexGrow: 1 }">
+  <Composer v-if="composerOpen" @close="composerOpen = false" @openSheet="navigation.present(Composer, { sheet: true })" />
+  <ScrollView v-else :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, gap: 16 }">
       <Greeting :name="name" @clear="name = ''" />
       <View :layout="{ flexDirection: 'row', alignItems: 'center', margin: 4, gap: 12 }">
@@ -26,6 +29,7 @@ const navigation = useNavigation()
         <Pressable disabled @press="count++"><Text>Disabled</Text></Pressable>
       </View>
       <Pressable @press="navigation.present(Detail, { name })"><Text>Open details</Text></Pressable>
+      <Pressable @press="composerOpen = true"><Text>Screen and keyboard</Text></Pressable>
       <Pressable @press="navigation.present(StyleLab)"><Text>Layout and paint</Text></Pressable>
       <Pressable @press="navigation.present(Rows)"><Text>Open 1,000 rows</Text></Pressable>
       <Pressable @press="extra = !extra"><Text>{{ extra ? 'Hide fields' : 'Show fields' }}</Text></Pressable>

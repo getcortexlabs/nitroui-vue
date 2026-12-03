@@ -1,7 +1,8 @@
 import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, type Component, type InjectionKey } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
-import { controllerKey } from './renderer'
+import { provideViewController, useViewController, useViewControllerSize } from './controller'
+import { exposeNative } from './handles'
 
 interface NativeStack extends View {
   attachTo(controller: ViewController): void
@@ -34,25 +35,21 @@ const Screen = defineComponent({
     const view = new ScreenClass()
     view.headerShown = false
     view.presentation = props.modal ? 'modal' : 'card'
-    provide(controllerKey, view.viewController)
-    const frame = shallowRef(view.viewController.view.getFrame())
-    const size = view.viewController.addOnSizeChangedListener(value => {
-      frame.value = { ...frame.value, ...value }
-    })
+    provideViewController(view.viewController)
+    const frame = useViewControllerSize(view.viewController)
     const node = nitroLayout.NLNodeFromHandle(view.layoutNodePtr)
     nitroLayout.NLSetPositionType(node, nitroLayout.NLAbsolute)
     nitroLayout.NLSetInset(node, nitroLayout.NLLeft, 0, nitroLayout.NLPoint)
     nitroLayout.NLSetInset(node, nitroLayout.NLTop, 0, nitroLayout.NLPoint)
-    onBeforeUnmount(() => size.remove())
     return () => h('nitro-native', { view, layout: { width: frame.value.width, height: frame.value.height } }, slots.default?.())
   },
 })
 
 export const NavigationStack = defineComponent({
   name: 'NavigationStack',
-  setup(_, { slots }) {
-    const controller = inject(controllerKey)
-    if (!controller) throw new Error('A NavigationStack must be mounted in a NitroUI controller.')
+  setup(_, { slots, expose }) {
+    const controller = useViewController()
+    const hostRef = exposeNative(expose)
     const Stack = NitroModules.getHybridClass<new () => NativeStack>('navigation.NavigationStack')
     const view = new Stack()
     let nextId = 0
@@ -67,7 +64,7 @@ export const NavigationStack = defineComponent({
     const back = view.addOnPopListener(pop)
     onMounted(() => view.attachTo(controller))
     onBeforeUnmount(() => { back.remove(); view.removeFromParent() })
-    return () => h('nitro-native', { view, layout: { flexGrow: 1 } }, [
+    return () => h('nitro-native', { view, ref: hostRef, layout: { flexGrow: 1 } }, [
       h(Screen, { key: 'root' }, slots),
       ...screens.value.map(screen => h(Screen, { key: screen.id, modal: true }, () => h(screen.component, screen.props))),
     ])
