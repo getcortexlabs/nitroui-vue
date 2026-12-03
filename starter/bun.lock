@@ -5,7 +5,7 @@
     "": {
       "name": "my-nitro-vue-app",
       "dependencies": {
-        "@getcortexlabs/nitroui-vue": "0.2.1",
+        "@getcortexlabs/nitroui-vue": "0.3.0",
         "@vue/runtime-core": "3.5.46",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-layout": "0.3.0",
@@ -21,6 +21,12 @@
       },
     },
   },
+  "patchedDependencies": {
+    "nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
+    "nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch",
+    "nitro-ui-cli@0.3.0": "patches/nitro-ui-cli@0.3.0.patch",
+    "nitro-ui-bundler@0.3.0": "patches/nitro-ui-bundler@0.3.0.patch",
+  },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.17", "", {}, "sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ=="],
 
@@ -30,7 +36,7 @@
 
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
-    "@getcortexlabs/nitroui-vue": ["@getcortexlabs/nitroui-vue@0.2.1", "", { "dependencies": { "@react-native/normalize-colors": "0.88.1" }, "peerDependencies": { "@vue/compiler-sfc": "^3.5.46", "@vue/runtime-core": "^3.5.46", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-layout": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0" }, "optionalPeers": ["@vue/compiler-sfc"] }, "sha512-3MP+b7tYkI97zz3Abia4WK1grhf9p4EPwZJIHcWe8KsIlQeCiiv+Xik2+EDXG9U8rbVRmUyWxNKvfci1Qf7NLQ=="],
+    "@getcortexlabs/nitroui-vue": ["@getcortexlabs/nitroui-vue@0.3.0", "", { "dependencies": { "@react-native/normalize-colors": "0.88.1" }, "peerDependencies": { "@vue/compiler-sfc": "^3.5.46", "@vue/runtime-core": "^3.5.46", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-glass": "0.3.0", "nitro-ui-harness": "0.3.0", "nitro-ui-layout": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0", "react": "19.3.0" }, "optionalPeers": ["@vue/compiler-sfc", "nitro-ui-glass", "nitro-ui-harness", "react"] }, "sha512-gcKP61dpDYUsBUhiVgIKhAtebPozg4RNY87yLBIuK3BpYhMiYeZGExNpnVL2meTRULvVXYy6Yt5k5Zm4523mfA=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 

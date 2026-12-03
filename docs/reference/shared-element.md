@@ -1,6 +1,6 @@
 # SharedElement
 
-The workspace example includes this API for the next renderer release.
+Shared elements are available in renderer 0.3.0.
 
 Wrap one native child on each screen in a `SharedElement`. Give both markers the same ID, unique within each screen. On the destination card, select the ID from its route parameters. The native navigator finds the matching views when it needs them, including on the way back.
 

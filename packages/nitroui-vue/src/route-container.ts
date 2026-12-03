@@ -53,7 +53,7 @@ const Navigator: Component = defineComponent({
     const Native = NitroModules.getHybridClass<new () => Host>(names[kind])
     const view = new Native()
     let active = true
-    const screens = new Map<string, View>()
+    const stackScreens = new Map<number, View>()
     const visited = new Set<string>()
     const selected = computed(() => props.node.routes[props.node.index])
     const options = (route: RouteState): RouteOptions => Object.assign({}, ...optionsFor(props.tree, route.name))
@@ -69,11 +69,11 @@ const Navigator: Component = defineComponent({
           // Native Back has already removed these screens. Reattach their existing controllers.
           if (kind === 'split') (view as Host & NativeSplit).restoreScreens()
           else {
-            const removed = props.node.routes.slice(-count)
+            const end = props.node.routes.length
             queueMicrotask(() => {
               if (!active) return
-              for (const route of removed) {
-                const screen = screens.get(route.key)
+              for (let index = Math.max(0, end - count); index < end; index++) {
+                const screen = stackScreens.get(index)
                 if (screen) view.appendChild(screen)
               }
             })
@@ -100,23 +100,26 @@ const Navigator: Component = defineComponent({
       if (kind === 'tabs') {
         for (const key of visited) if (!props.node.routes.some(route => route.key === key)) visited.delete(key)
       }
-      for (const route of props.node.routes) {
+      for (const [index, route] of props.node.routes.entries()) {
         const screenOptions = options(route)
         const loaded = kind !== 'tabs' || route.key === selected.value.key || screenOptions.lazy === false || visited.has(route.key)
         if (kind === 'tabs' && loaded) visited.add(route.key)
         const marker = screenOptions.sharedElementId
-        children.push(h(RouteScreen, { key: route.key,
+        // Replacing a card at the same depth must not briefly pop its UIKit controller.
+        // The keyed content below still unmounts the replaced Vue route.
+        const hostKey = kind === 'stack' ? `${index}/${screenOptions.presentation ?? 'card'}` : route.key
+        children.push(h(RouteScreen, { key: hostKey,
           sharedElementId: kind === 'stack' ? (typeof marker === 'function' ? marker(route.params) : marker) : undefined,
           androidBackTransition: kind === 'stack' ? screenOptions.androidBackTransition ?? defaultBackTransition : undefined,
           onAndroidBackPress: kind !== 'tabs' && router.isFocused(route.key) ? screenOptions.onAndroidBackPress : undefined,
-          ref: instance => {
+          ref: kind !== 'stack' ? undefined : instance => {
             const screen = (instance as { native: View } | null)?.native
-            if (screen) screens.set(route.key, screen)
-            else screens.delete(route.key)
+            if (screen) stackScreens.set(index, screen)
+            else stackScreens.delete(index)
           },
           options: screenOptions, title: screenOptions.title ?? route.name,
           headerShown: screenOptions.headerShown ?? true, modal: screenOptions.presentation === 'modal' },
-        () => loaded ? h(RouteContent, { route, tree: props.tree }) : null))
+        () => loaded ? h(RouteContent, { key: route.key, route, tree: props.tree }) : null))
       }
       return h('nitro-native', { view, layout: { flex: 1 } }, children)
     }

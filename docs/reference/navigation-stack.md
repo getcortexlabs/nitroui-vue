@@ -41,7 +41,7 @@ Navigator defaults apply first, then group options, then screen overrides. A nat
 
 ## Android predictive Back
 
-The workspace example includes these options for the next renderer release. Named stack cards use `defaultBackTransition` on Android 14 and later. Set `androidBackTransition` to `zoomBackTransition` for a wider reveal, or supply a synchronous function. The SDK calls it on the UI thread. Compute a frame from the input and keep state changes out of the callback.
+Renderer 0.3.0 includes these options. Named stack cards use `defaultBackTransition` on Android 14 and later. Set `androidBackTransition` to `zoomBackTransition` for a wider reveal, or supply a synchronous function. The SDK calls it on the UI thread. Compute a frame from the input and keep state changes out of the callback.
 
 ```ts
 import { AndroidBackSwipeEdge, type AndroidBackTransition } from '@getcortexlabs/nitroui-vue'

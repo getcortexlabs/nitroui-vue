@@ -6,10 +6,10 @@
     "compile": "bun compile.ts",
     "watch": "bun compile.ts --watch",
     "setup": "bun setup.ts && nitro-ui prepare",
-    "start": "bun run compile && nitro-ui start",
-    "ios": "bun run compile && nitro-ui ios",
-    "android": "bun run compile && nitro-ui android",
-    "test:native": "bun tests/compile.ts && nitro-ui test"
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "test:native": "nitro-ui test"
   },
   "dependencies": {
     "@getcortexlabs/nitroui-vue": "workspace:*",
