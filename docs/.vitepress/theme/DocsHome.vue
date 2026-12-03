@@ -64,6 +64,7 @@ useMotion(scope => {
           <div class="hero-actions intro-line">
             <a class="primary-link" :href="withBase('/guide/getting-started')">Get started</a>
             <a class="plain-link" href="#playground">Try the playground</a>
+            <a class="plain-link" :href="withBase('/guide/performance#relay-on-android')">Watch the Android comparison</a>
           </div>
         </div>
         <LayerStage />

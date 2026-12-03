@@ -1,4 +1,18 @@
+<script setup>
+import relayPoster from '../../benchmarks/relay/relay-comparison.jpg'
+</script>
+
 # Renderer performance
+
+## Relay on Android
+
+Watch NitroUI Vue, NitroUI (React) and React Native open the same 2,000-chat inbox on a POCO M3 Pro 5G running Android 16. Each timer starts when the app process starts and stops on the first frame showing the “Saturday Hike” chat title.
+
+<video controls playsinline preload="none" :poster="relayPoster" aria-label="Relay launch and scrolling comparison on Android" style="display: block; width: 100%; aspect-ratio: 16 / 9; background: black">
+  <source src="https://pub-38b90a5d8ac141cc9de645d4e6391562.r2.dev/nitroui-vue/relay-android-comparison.mp4" type="video/mp4" />
+</video>
+
+After the launch replay, the three release builds scroll through the same 10,000-message conversation using the same sequence of swipes. [Open the MP4](https://pub-38b90a5d8ac141cc9de645d4e6391562.r2.dev/nitroui-vue/relay-android-comparison.mp4)
 
 ## List scrolling and edits on physical phones
 
