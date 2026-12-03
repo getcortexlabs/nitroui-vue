@@ -25,9 +25,10 @@ export const catalog: { title: string; entries: ApiEntry[] }[] = [
   { title: 'App & navigation', entries: [
     { name: 'App lifecycle', slug: 'app', detail: 'Mount an app and access its screen context.' },
     { name: 'NavigationStack', slug: 'navigation-stack', detail: 'Push named screens and configure modal sheets.', status: 'Updated' },
-    { name: 'NavigationContainer', slug: 'navigation', detail: 'Connect typed routes, tabs and split views.', status: 'Updated' },
-    { name: 'Bottom tabs', slug: 'bottom-tabs', detail: 'Keep an independent history in each native tab.', status: 'New' },
-    { name: 'Adaptive split', slug: 'adaptive-split', detail: 'Arrange a sidebar, detail and inspector across window sizes.', status: 'New' },
+    { name: 'NavigationContainer', slug: 'navigation', detail: 'Connect typed routes, tabs and split views.' },
+    { name: 'SharedElement', slug: 'shared-element', detail: 'Animate a matching native child between stack cards.', status: 'New' },
+    { name: 'Bottom tabs', slug: 'bottom-tabs', detail: 'Keep an independent history in each native tab.' },
+    { name: 'Adaptive split', slug: 'adaptive-split', detail: 'Arrange a sidebar, detail and inspector across window sizes.' },
     { name: 'Native template refs', slug: 'native-refs', detail: 'Access the mounted native view from Vue.' },
   ] },
 ]

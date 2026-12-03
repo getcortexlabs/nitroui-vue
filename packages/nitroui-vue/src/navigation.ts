@@ -13,6 +13,9 @@ interface NativeStack extends View {
 }
 
 interface ScreenProperties {
+  sharedElementId: string | undefined
+  androidBackTransition: RouteOptions['androidBackTransition']
+  onAndroidBackPress: RouteOptions['onAndroidBackPress']
   presentation: 'card' | 'modal'
   headerShown: boolean
   title: string | undefined
@@ -40,7 +43,8 @@ export function useNavigation(): Navigation {
 }
 
 export const RouteScreen = defineComponent({
-  props: { modal: Boolean, title: String, headerShown: Boolean, options: Object as PropType<RouteOptions> },
+  props: { modal: Boolean, sharedElementId: String, androidBackTransition: Function as PropType<RouteOptions['androidBackTransition']>,
+    onAndroidBackPress: Function as PropType<RouteOptions['onAndroidBackPress']>, title: String, headerShown: Boolean, options: Object as PropType<RouteOptions> },
   setup(props, { slots, expose }) {
     const ScreenClass = NitroModules.getHybridClass<new () => NativeScreen>('navigation.NavigationScreen')
     const view = new ScreenClass()
@@ -53,6 +57,7 @@ export const RouteScreen = defineComponent({
       if (detents && previous?.sheetAllowedDetents?.length === detents.length &&
           detents.every((height, i) => height === previous!.sheetAllowedDetents![i])) detents = previous.sheetAllowedDetents
       const next: ScreenProperties = {
+        sharedElementId: props.sharedElementId, androidBackTransition: props.androidBackTransition, onAndroidBackPress: props.onAndroidBackPress,
         title: props.title, presentation: props.modal ? 'modal' : 'card', headerShown: props.headerShown,
         headerTintColor: color(options?.headerTintColor), sheetAllowedDetents: detents,
         sheetInitialDetentIndex: options?.sheetInitialDetentIndex === 'last' ? -1 : options?.sheetInitialDetentIndex,
@@ -68,6 +73,10 @@ export const RouteScreen = defineComponent({
       for (const key of Object.keys(next) as (keyof ScreenProperties)[]) apply(key)
       previous = next
       view.afterUpdate()
+    })
+    onBeforeUnmount(() => {
+      if (previous?.onAndroidBackPress) view.onAndroidBackPress = undefined
+      if (previous?.androidBackTransition) view.androidBackTransition = undefined
     })
     provideViewController(view.viewController)
     const frame = useViewControllerSize(view.viewController)

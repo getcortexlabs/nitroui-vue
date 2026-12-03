@@ -84,6 +84,8 @@ The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bi
 
 Measure a control through a [native template ref](docs/reference/native-refs.md), or open **Screen and keyboard** to try controller size, safe area, appearance and keyboard overlap in the root and in a sheet. [Screen context](docs/reference/app.md#screen-context)
 
+The workspace example also includes **Photo transitions**. Open a thumbnail to try a shared-element zoom, or choose an Android Back preset to compare finishing and cancelling a gesture. [Shared elements](docs/reference/shared-element.md) · [Android predictive Back](docs/reference/navigation-stack.md#android-predictive-back)
+
 ## Documentation
 
 Run `bun run docs:dev` from the repository root to open the VitePress site. Explore the API index by topic, or try adaptive navigation, alpha masks, layout, text, images and motion in the playground.
@@ -91,6 +93,7 @@ Run `bun run docs:dev` from the repository root to open the VitePress site. Expl
 - [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
 - [Component references](docs/reference/components.md), [masked views](docs/reference/masked-view.md) and [named navigation](docs/reference/navigation.md) describe the Vue APIs.
 - [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
+- [Builds and upgrades](docs/guide/builds-and-upgrades.md) covers offline release builds and native project migrations.
 - [Performance](docs/guide/performance.md) compares the Vue and React renderers in native release builds.
 - [How rendering works](docs/guide/renderer.md) follows a Vue update into the native tree.
 

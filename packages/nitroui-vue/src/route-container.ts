@@ -3,6 +3,7 @@ import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provi
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
 import { tabFocusKey, useViewController } from './controller'
+import { defaultBackTransition } from './android-back'
 import { RouteScreen } from './navigation'
 import { provideSplitView, type NativeSplit } from './split-view'
 import { optionsFor, type NavigationState, type RouteNavigation, type RouteState, type RouteOptions, type RouteTree } from './routes'
@@ -103,7 +104,11 @@ const Navigator: Component = defineComponent({
         const screenOptions = options(route)
         const loaded = kind !== 'tabs' || route.key === selected.value.key || screenOptions.lazy === false || visited.has(route.key)
         if (kind === 'tabs' && loaded) visited.add(route.key)
+        const marker = screenOptions.sharedElementId
         children.push(h(RouteScreen, { key: route.key,
+          sharedElementId: kind === 'stack' ? (typeof marker === 'function' ? marker(route.params) : marker) : undefined,
+          androidBackTransition: kind === 'stack' ? screenOptions.androidBackTransition ?? defaultBackTransition : undefined,
+          onAndroidBackPress: kind !== 'tabs' && router.isFocused(route.key) ? screenOptions.onAndroidBackPress : undefined,
           ref: instance => {
             const screen = (instance as { native: View } | null)?.native
             if (screen) screens.set(route.key, screen)
