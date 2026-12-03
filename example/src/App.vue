@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from '@vue/runtime-core'
-import { View, Text, TextInput } from '@rafaelaugusto/nitroui-vue'
+import { View, Text, TextInput } from '@getcortexlabs/nitroui-vue'
 
 const name = ref('')
 </script>

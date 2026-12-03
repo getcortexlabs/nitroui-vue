@@ -1,7 +1,6 @@
 {
-  "name": "@rafaelaugusto/nitroui-vue",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@getcortexlabs/nitroui-vue",
+  "version": "0.1.0",
   "description": "Experimental Vue 3 renderer for NitroUI.",
   "type": "module",
   "exports": "./src/index.ts",
@@ -10,5 +9,17 @@
     "nitro-ui-layout": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
     "nitro-ui-runtime": "0.3.0"
-  }
+  },
+  "files": [
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getcortexlabs/nitroui-vue.git",
+    "directory": "packages/nitroui-vue"
+  },
+  "homepage": "https://github.com/getcortexlabs/nitroui-vue#readme"
 }

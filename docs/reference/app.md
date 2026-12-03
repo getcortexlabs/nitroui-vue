@@ -5,7 +5,7 @@
 Call `registerApp` once from the application's JavaScript entry. Each native window scene receives a new controller and a separate Vue app instance.
 
 ```ts
-import { registerApp } from '@rafaelaugusto/nitroui-vue'
+import { registerApp } from '@getcortexlabs/nitroui-vue'
 import App from './App.generated'
 
 registerApp(App)
@@ -16,7 +16,7 @@ registerApp(App)
 Use `mount` when your host already owns the NitroUI controller. The function returns the mounted Vue app. Hold onto it for the lifetime of that screen, then call `unmount()` when the screen is disposed.
 
 ```ts
-import { mount } from '@rafaelaugusto/nitroui-vue'
+import { mount } from '@getcortexlabs/nitroui-vue'
 import type { ViewController } from 'nitro-ui-renderer/hybrids'
 import Profile from './App.generated'
 
