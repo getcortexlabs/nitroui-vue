@@ -36,6 +36,8 @@ The official `create-nitro-ui` starter includes a React entry and agent instruct
 
 For a standalone release build and native revision checks, follow [Builds and upgrades](./builds-and-upgrades.md).
 
+To connect a real service, save a draft across launches or call your own native code, try the three Field notes screens. [Hermes and networking](./runtime-and-networking.md) · [Persistent drafts](./persistent-drafts.md) · [App-owned native modules](./native-modules.md)
+
 ## Work on the example
 
 To work on the renderer itself, clone this repository and run `bun install` at its root. In `example/`, run `bun run setup` and `bun run start`. In another terminal from the repository root, run:
