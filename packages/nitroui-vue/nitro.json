@@ -1,0 +1,21 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "vue"
+  ],
+  "apple": {
+    "moduleName": "VueAccessibility"
+  },
+  "android": {
+    "namespace": [
+      "vue"
+    ],
+    "cxxLibName": "VueAccessibility"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "src",
+    "test"
+  ]
+}

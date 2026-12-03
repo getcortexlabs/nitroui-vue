@@ -4,6 +4,7 @@ import { withBase } from 'vitepress'
 import { useMotion } from './useMotion'
 import LayerStage from './LayerStage.vue'
 import PaintPlayground from './PaintPlayground.vue'
+import MaskPlayground from './MaskPlayground.vue'
 import CodePlayground from './CodePlayground.vue'
 import MotionPlayground from './MotionPlayground.vue'
 import ImagePlayground from './ImagePlayground.vue'
@@ -11,7 +12,17 @@ import InsetPlayground from './InsetPlayground.vue'
 
 const home = ref<HTMLElement>()
 const name = ref('Vue')
-const demo = ref<'paint' | 'binding' | 'insets' | 'code' | 'image' | 'motion'>('paint')
+const demos = [
+  { id: 'mask', label: 'Alpha mask', api: 'masked-view' },
+  { id: 'paint', label: 'Layout & paint', api: 'layout' },
+  { id: 'binding', label: 'Text binding', api: 'text-input' },
+  { id: 'insets', label: 'Screen insets', api: 'app#screen-context' },
+  { id: 'code', label: 'Code input', api: 'text-input' },
+  { id: 'motion', label: 'Press motion', api: 'motion' },
+  { id: 'image', label: 'Image fit', api: 'image' },
+] as const
+const demo = ref<(typeof demos)[number]['id']>('mask')
+const active = computed(() => demos.find(item => item.id === demo.value)!)
 const tab = ref<'template' | 'tree'>('template')
 const greeting = computed(() => name.value ? `Hello, ${name.value}!` : 'Hello, Vue!')
 const tree = computed(() => [
@@ -65,53 +76,58 @@ useMotion(scope => {
       <div class="inner">
         <p class="overline"><i aria-hidden="true" /> Playground</p>
         <div class="lab-intro">
-          <h2 v-if="demo === 'paint'">Style a <em>view.</em></h2>
+          <h2 v-if="demo === 'mask'">Cut a <em>mask.</em></h2>
+          <h2 v-else-if="demo === 'paint'">Style a <em>view.</em></h2>
           <h2 v-else-if="demo === 'binding'">Meet <em>v-model.</em></h2>
           <h2 v-else-if="demo === 'code'">Edit a <em>code.</em></h2>
           <h2 v-else-if="demo === 'image'">Frame a <em>photo.</em></h2>
           <h2 v-else-if="demo === 'motion'">Press and <em>release.</em></h2>
           <h2 v-else>Make room for the <em>keyboard.</em></h2>
-          <p v-if="demo === 'paint'">Change the finish or narrow the card to wrap its labels. The preview uses the layout and style values from the native example.</p>
+          <p v-if="demo === 'mask'">Reveal the Apollo 8 photograph through a word or a solid surface. Adjust the alpha to see how much of the image gets through.</p>
+          <p v-else-if="demo === 'paint'">Change the finish or narrow the card to wrap its labels. The preview uses the layout and style values from the native example.</p>
           <p v-else-if="demo === 'binding'">Edit the name to update the greeting. Switch to the view tree to see which native controls receive each value.</p>
           <p v-else-if="demo === 'code'">Type or paste up to six letters and digits. The native example uses the same rule to uppercase letters and reject invalid edits.</p>
           <p v-else-if="demo === 'image'">Change how a square photograph fits a wide frame. The native gallery uses the same bundled JPEG and four resize modes.</p>
           <p v-else-if="demo === 'motion'">Hold the card with a pointer or the space bar. Release to restore its scale, or press Escape to cancel.</p>
           <p v-else>Toggle the keyboard to compare two screens measured in the native example. All readings are in logical units.</p>
         </div>
-        <div class="demo-switch" role="group" aria-label="Playground example">
-          <button :aria-pressed="demo === 'paint'" @click="demo = 'paint'">Layout &amp; paint</button>
-          <button :aria-pressed="demo === 'binding'" @click="demo = 'binding'">Text binding</button>
-          <button :aria-pressed="demo === 'insets'" @click="demo = 'insets'">Screen insets</button>
-          <button :aria-pressed="demo === 'code'" @click="demo = 'code'">Code input</button>
-          <button :aria-pressed="demo === 'motion'" @click="demo = 'motion'">Press motion</button>
-          <button :aria-pressed="demo === 'image'" @click="demo = 'image'">Image fit</button>
-        </div>
-        <PaintPlayground v-if="demo === 'paint'" />
-        <MotionPlayground v-else-if="demo === 'motion'" />
-        <ImagePlayground v-else-if="demo === 'image'" />
-        <CodePlayground v-else-if="demo === 'code'" />
-        <InsetPlayground v-else-if="demo === 'insets'" />
-        <div v-else class="lab-panel">
-          <div class="binding-preview">
-            <span class="panel-heading">Browser preview</span>
-            <div class="field-preview">
-              <output for="demo-name">{{ greeting }}</output>
-              <label for="demo-name">Your name</label>
-              <input id="demo-name" v-model="name" maxlength="48" autocomplete="off" placeholder="Your name" />
-            </div>
-          </div>
-          <div class="inspector">
-            <div class="inspector-bar"><span class="panel-heading">Inspector</span>
-              <div class="segmented" aria-label="Inspector view">
-                <button :aria-pressed="tab === 'template'" @click="tab = 'template'">Template</button>
-                <button :aria-pressed="tab === 'tree'" @click="tab = 'tree'">View tree</button>
+        <div class="lab-workbench">
+          <nav class="demo-switch" aria-label="Playground example">
+            <button v-for="item in demos" :key="item.id" :aria-pressed="demo === item.id" @click="demo = item.id">
+              {{ item.label }}<span aria-hidden="true">↗</span>
+            </button>
+          </nav>
+          <div class="lab-example">
+            <MaskPlayground v-if="demo === 'mask'" />
+            <PaintPlayground v-else-if="demo === 'paint'" />
+            <MotionPlayground v-else-if="demo === 'motion'" />
+            <ImagePlayground v-else-if="demo === 'image'" />
+            <CodePlayground v-else-if="demo === 'code'" />
+            <InsetPlayground v-else-if="demo === 'insets'" />
+            <div v-else class="lab-panel">
+              <div class="binding-preview">
+                <span class="panel-heading">Browser preview</span>
+                <div class="field-preview">
+                  <output for="demo-name">{{ greeting }}</output>
+                  <label for="demo-name">Your name</label>
+                  <input id="demo-name" v-model="name" maxlength="48" autocomplete="off" placeholder="Your name" />
+                </div>
               </div>
-            </div>
-            <pre v-if="tab === 'template'"><code v-pre><b>&lt;View&gt;</b>
+              <div class="inspector">
+                <div class="inspector-bar"><span class="panel-heading">Inspector</span>
+                  <div class="segmented" aria-label="Inspector view">
+                    <button :aria-pressed="tab === 'template'" @click="tab = 'template'">Template</button>
+                    <button :aria-pressed="tab === 'tree'" @click="tab = 'tree'">View tree</button>
+                  </div>
+                </div>
+                <pre v-if="tab === 'template'"><code v-pre><b>&lt;View&gt;</b>
   <b>&lt;Text&gt;</b>{{ greeting }}<b>&lt;/Text&gt;</b>
   <b>&lt;TextInput</b> <i>v-model</i>=<s>"name"</s> <b>/&gt;</b>
 <b>&lt;/View&gt;</b></code></pre>
-            <pre v-else><code>{{ tree }}</code></pre>
+                <pre v-else><code>{{ tree }}</code></pre>
+              </div>
+            </div>
+            <a class="lab-reference" :href="withBase('/reference/' + active.api)">Read the {{ active.label.toLowerCase() }} API <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </div>

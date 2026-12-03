@@ -28,4 +28,4 @@ Both captures show the 0.1.0 example after typing **Rafa** into the native text 
   <figure><img class="native-screen" src="/example-android.png" width="196" alt="Pixel showing Hello, Rafa! and the Android keyboard below the field." /><figcaption>Android API 36</figcaption></figure>
 </div>
 
-[Try the binding in the browser](/#playground) or [look up component props](/reference/components).
+[Try the binding in the browser](/#playground) or [look up component props](/reference/).

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { apiSidebar } from './catalog'
 
 export default defineConfig({
   title: 'NitroUI Vue',
@@ -9,7 +10,7 @@ export default defineConfig({
     logo: { src: '/nitroui-vue.svg', alt: '' },
     nav: [
       { text: 'Guide', link: '/guide/getting-started', activeMatch: '/guide/' },
-      { text: 'API', link: '/reference/components', activeMatch: '/reference/' },
+      { text: 'API', link: '/reference/', activeMatch: '/reference/' },
       { text: 'Playground', link: '/#playground' },
     ],
     search: { provider: 'local' },
@@ -20,11 +21,8 @@ export default defineConfig({
         { text: 'How rendering works', link: '/guide/renderer' },
         { text: 'Performance', link: '/guide/performance' },
       ] },
-      { text: 'API reference', items: [
-        { text: 'Components', link: '/reference/components' },
-        { text: 'Layout', link: '/reference/layout' },
-        { text: 'App lifecycle', link: '/reference/app' },
-      ] },
+      { text: 'API index', link: '/reference/' },
+      ...apiSidebar,
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/getcortexlabs/nitroui-vue' }],
     footer: { message: 'NitroUI Vue · Independent community renderer' },
