@@ -77,3 +77,5 @@ bun run docs:build
 ```
 
 The host implementation is in [renderer.ts](packages/nitroui-vue/src/renderer.ts). The example compiler handles [App.vue](example/src/App.vue) with `<script setup>` and an inline template. Navigation, lists and CSS support are still open areas for the project.
+
+To publish a version, update `packages/nitroui-vue/package.json` and publish a GitHub Release with the matching tag (for example, `v0.1.0`). GitHub Actions runs the typecheck and tests, then publishes the renderer to npm. Stable releases use `latest` and prereleases use `next`.
