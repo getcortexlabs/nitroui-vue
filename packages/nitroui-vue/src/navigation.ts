@@ -1,4 +1,4 @@
-import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, type Component, type InjectionKey } from '@vue/runtime-core'
+import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, watchEffect, type Component, type InjectionKey } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
 import { provideViewController, useViewController, useViewControllerSize } from './controller'
@@ -14,6 +14,7 @@ interface NativeScreen extends View {
   viewController: ViewController
   presentation: 'card' | 'modal'
   headerShown: boolean
+  title?: string
 }
 
 interface Navigation {
@@ -28,13 +29,13 @@ export function useNavigation(): Navigation {
   return navigation
 }
 
-const Screen = defineComponent({
-  props: { modal: Boolean },
-  setup(props, { slots }) {
+export const RouteScreen = defineComponent({
+  props: { modal: Boolean, title: String, headerShown: Boolean },
+  setup(props, { slots, expose }) {
     const ScreenClass = NitroModules.getHybridClass<new () => NativeScreen>('navigation.NavigationScreen')
     const view = new ScreenClass()
-    view.headerShown = false
-    view.presentation = props.modal ? 'modal' : 'card'
+    expose({ native: view })
+    watchEffect(() => { view.headerShown = props.headerShown; view.title = props.title; view.presentation = props.modal ? 'modal' : 'card' })
     provideViewController(view.viewController)
     const frame = useViewControllerSize(view.viewController)
     const node = nitroLayout.NLNodeFromHandle(view.layoutNodePtr)
@@ -65,8 +66,8 @@ export const NavigationStack = defineComponent({
     onMounted(() => view.attachTo(controller))
     onBeforeUnmount(() => { back.remove(); view.removeFromParent() })
     return () => h('nitro-native', { view, ref: hostRef, layout: { flexGrow: 1 } }, [
-      h(Screen, { key: 'root' }, slots),
-      ...screens.value.map(screen => h(Screen, { key: screen.id, modal: true }, () => h(screen.component, screen.props))),
+      h(RouteScreen, { key: 'root' }, slots),
+      ...screens.value.map(screen => h(RouteScreen, { key: screen.id, modal: true }, () => h(screen.component, screen.props))),
     ])
   },
 })

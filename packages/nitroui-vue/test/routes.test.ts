@@ -1,0 +1,72 @@
+import { expect, test } from 'bun:test'
+import { createRouteNavigation, type NavigationEvent, type RouteTree } from '../src/routes'
+
+type Pages = { Library: undefined; Settings: undefined; Home: undefined; Note: { title: string } }
+
+function setup() {
+  let locked = false
+  const calls: string[] = []
+  const config: RouteTree<Pages> = {
+    type: 'tabs', initialRoute: 'Library', screens: {
+      Library: { navigator: { type: 'stack', initialRoute: 'Home',
+        defaults: { focus: () => calls.push('default') },
+        groups: { detail: { focus: () => calls.push('group'), beforeRemove: () => !locked } },
+        screens: { Home: { component: {} }, Note: { component: {}, group: 'detail', focus: () => calls.push('screen') } },
+      } },
+      Settings: { component: {} },
+    },
+  }
+  const nav = createRouteNavigation<Pages>(config)
+  const events: NavigationEvent[] = []
+  nav.subscribe(event => events.push(event))
+  return { nav, events, calls, config, lock: (value: boolean) => { locked = value } }
+}
+
+test('a named screen retains its key on edits, blocked removals and a snapshot round trip', () => {
+  const { nav, events, calls, config, lock } = setup()
+  nav.attach()
+  expect(nav.isReady).toBe(true)
+  expect(events.map(e => e.type)).toEqual(['ready', 'focus', 'focus'])
+  calls.length = 0
+  nav.navigate('Note', { title: 'First' })
+  expect(calls).toEqual(['default', 'group', 'screen'])
+  const stack = nav.getState().routes[0].state!
+  const note = stack.routes[1]
+  nav.setParams('Note', { title: 'Edited' }, note.key)
+  const saved = nav.getState()
+  expect(saved.routes[0].state!.routes[1]).toMatchObject({ key: note.key, params: { title: 'Edited' } })
+  lock(true)
+  events.length = 0
+  expect(nav.back(stack.key)).toBe(false)
+  expect(events).toEqual([])
+  lock(false)
+  expect(nav.back(stack.key)).toBe(true)
+  expect(events.map(e => e.type)).toEqual(['blur', 'focus', 'state'])
+  expect(nav.restore(saved)).toBe(true)
+  const again = createRouteNavigation<Pages>(config, { initialState: JSON.parse(JSON.stringify(saved)) })
+  expect(again.getState()).toEqual(saved)
+  again.navigate('Settings')
+  again.navigate('Note', { title: 'Background' }, stack.key)
+  expect(again.state.index).toBe(1)
+  expect(again.getState().routes[0].state!.routes[1].params?.title).toBe('Background')
+  expect(saved.routes[0].state!.routes[1].params?.title).toBe('Edited')
+  nav.detach()
+  expect(nav.isReady).toBe(false)
+})
+
+test('restore rejects duplicate identities or mismatched tabs and repeated native selection emits once', () => {
+  const { nav, events } = setup()
+  const start = nav.getState()
+  expect(Object.isFrozen(nav.state.routes[0].state!.routes)).toBe(true)
+  const invalid = nav.getState()
+  invalid.routes[0].state!.key = invalid.key
+  expect(() => nav.restore(invalid)).toThrow('unique')
+  invalid.routes.reverse()
+  expect(() => nav.restore(invalid)).toThrow('order')
+  expect(nav.getState()).toEqual(start)
+  nav.selectTab(start.key, 'Settings')
+  nav.selectTab(start.key, 'Settings')
+  expect(events.map(event => event.type)).toEqual(['state'])
+  expect(nav.navigate('Note', { title: 'Unreachable' })).toBe(false)
+  expect(events.at(-1)).toEqual({ type: 'unhandled', action: 'navigate' })
+})

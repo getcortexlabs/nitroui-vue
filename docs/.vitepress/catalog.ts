@@ -1,0 +1,41 @@
+export interface ApiEntry {
+  name: string
+  slug: string
+  detail: string
+  status?: 'New' | 'Updated'
+}
+
+export const catalog: { title: string; entries: ApiEntry[] }[] = [
+  { title: 'Views & layout', entries: [
+    { name: 'View', slug: 'view', detail: 'Group children in a native container.' },
+    { name: 'Layout', slug: 'layout', detail: 'Size, space and position native views.' },
+    { name: 'ScrollView', slug: 'scroll-view', detail: 'Arrange content inside a scrollable viewport.' },
+    { name: 'ListView', slug: 'list-view', detail: 'Recycle rows in large, typed collections.' },
+  ] },
+  { title: 'Text & input', entries: [
+    { name: 'Text', slug: 'text', detail: 'Display and style native labels.' },
+    { name: 'TextInput', slug: 'text-input', detail: 'Bind text, validate edits and control selection.' },
+    { name: 'Pressable', slug: 'pressable', detail: 'Handle taps and expose an accessible button.', status: 'Updated' },
+  ] },
+  { title: 'Images & motion', entries: [
+    { name: 'Image', slug: 'image', detail: 'Bundle assets and fit images to a frame.' },
+    { name: 'MaskedView', slug: 'masked-view', detail: 'Reveal content with the alpha of another view.', status: 'New' },
+    { name: 'Gestures & animations', slug: 'motion', detail: 'Recognize gestures and animate native properties.' },
+  ] },
+  { title: 'App & navigation', entries: [
+    { name: 'App lifecycle', slug: 'app', detail: 'Mount an app and access its screen context.' },
+    { name: 'NavigationStack', slug: 'navigation-stack', detail: 'Present and dismiss a component imperatively.' },
+    { name: 'NavigationContainer', slug: 'navigation', detail: 'Connect typed routes, tabs and split views.', status: 'New' },
+    { name: 'Native template refs', slug: 'native-refs', detail: 'Access the mounted native view from Vue.' },
+  ] },
+]
+export const apiLink = (entry: ApiEntry) => '/reference/' + entry.slug
+export const apiSidebar = catalog.map(group => ({
+  text: group.title,
+  collapsed: false,
+  items: group.entries.map(entry => ({
+    text: entry.name + (entry.status ? ' <span class="api-tag ' + entry.status.toLowerCase() + '">' + entry.status + '</span>' : ''),
+    docFooterText: entry.name,
+    link: apiLink(entry),
+  })),
+}))

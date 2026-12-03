@@ -28,7 +28,12 @@
     "src",
     "compiler.mjs",
     "compiler.d.mts",
-    "bundler.mjs"
+    "bundler.mjs",
+    "nitro.json",
+    "Package.swift",
+    "native",
+    "ios",
+    "android"
   ],
   "publishConfig": {
     "access": "public"
@@ -41,5 +46,8 @@
   "homepage": "https://github.com/getcortexlabs/nitroui-vue#readme",
   "dependencies": {
     "@react-native/normalize-colors": "0.88.1"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   }
 }

@@ -30,7 +30,7 @@ Select **i** or **a** in the dev server, or use the device commands below from `
 
 `bun run typecheck` uses `vue-tsc` on the authored SFCs, including their imported children's props and emits. For example, change `:name="name"` to `:name="42"` in `src/App.vue`, or call `$event.toFixed()` in the rename listener. Each reports an error on that template line. Restore the original binding after trying it.
 
-The official `create-nitro-ui` starter includes a React entry and agent instructions for SDK package docs, native projects, migration and performance. The Vue starter supplies its own entry and SFC compiler. For platform requirements and native SDK behavior, consult the installed SDK package docs. For Vue templates, props and events, use this renderer’s [component reference](/reference/components).
+The official `create-nitro-ui` starter includes a React entry and agent instructions for SDK package docs, native projects, migration and performance. The Vue starter supplies its own entry and SFC compiler. For platform requirements and native SDK behavior, consult the installed SDK package docs. For Vue templates, props and events, use this renderer’s [component reference](/reference/).
 
 ## Work on the example
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from '@vue/runtime-core'
-import { Pressable, ScrollView, Text, TextInput, View, useNavigation } from '@getcortexlabs/nitroui-vue'
+import { Pressable, ScrollView, Text, TextInput, View, useNavigation, useSafeAreaInsets } from '@getcortexlabs/nitroui-vue'
 import Greeting from './Greeting.vue'
 import Detail from './Detail.vue'
 import Rows from './Rows.vue'
@@ -10,13 +10,16 @@ import Gallery from './Gallery.vue'
 import MixedList from './MixedList.vue'
 import ViewportLab from './ViewportLab.vue'
 import MotionLab from './MotionLab.vue'
+import MaskLab from './MaskLab.vue'
+import RouteLab from './RouteLab.vue'
 import TextLab from './TextLab.vue'
 
-const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed' | 'viewport' | 'motion'>('profile')
+const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed' | 'viewport' | 'motion' | 'mask' | 'routes'>('profile')
 const name = ref('')
 const count = ref(0)
 const extra = ref(false)
 const navigation = useNavigation()
+const safe = useSafeAreaInsets()
 </script>
 
 <template>
@@ -26,8 +29,12 @@ const navigation = useNavigation()
   <MixedList v-else-if="activeDemo === 'mixed'" @close="activeDemo = 'profile'" />
   <ViewportLab v-else-if="activeDemo === 'viewport'" @close="activeDemo = 'profile'" />
   <MotionLab v-else-if="activeDemo === 'motion'" @close="activeDemo = 'profile'" />
-  <ScrollView v-else :layout="{ flexGrow: 1 }">
-    <View :layout="{ padding: 28, gap: 16 }">
+  <MaskLab v-else-if="activeDemo === 'mask'" @close="activeDemo = 'profile'" />
+  <RouteLab v-else-if="activeDemo === 'routes'" @close="activeDemo = 'profile'" />
+  <ScrollView v-else contentInsetAdjustmentBehavior="never" :layout="{ flexGrow: 1 }">
+    <View :layout="{ padding: 28, paddingTop: safe.top + 28, gap: 16 }">
+      <Pressable accessibilityLabel="Masks and buttons" @press="activeDemo = 'mask'"><Text>Masks and buttons</Text></Pressable>
+      <Pressable accessibilityLabel="Named routes" @press="activeDemo = 'routes'"><Text>Named routes</Text></Pressable>
       <Greeting :name="name" @clear="name = ''" />
       <View :layout="{ flexDirection: 'row', alignItems: 'center', margin: 4, gap: 12 }">
         <Text>Name</Text>

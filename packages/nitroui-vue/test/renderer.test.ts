@@ -43,6 +43,7 @@ class Input extends NativeView {
 mock.module('nitro-ui-renderer/hybrids', () => ({
   Application: { createView: () => new NativeView(), createTextInput: (multiline: boolean) => new Input(multiline) },
   Label,
+  MaskedView: NativeView,
   ScrollView: NativeView,
   ScrollViewContent: NativeView,
 }))
@@ -210,7 +211,16 @@ test('tap replacements, disabled state and unmount release the native callback',
     constructor() { Tap.recent = this }
     dispose() { this.disposed = true }
   }
-  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => Tap } }))
+  let assistivePress: (() => void) | undefined
+  let accessible = false
+  class Semantics {
+    attach(_view: NativeView, _label: string, enabled: boolean, callback: () => void) {
+      assistivePress = callback
+      accessible = enabled
+    }
+    clear() { assistivePress = undefined }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) => name === 'vue.ButtonAccessibility' ? Semantics : Tap } }))
   const { Pressable } = await import('../src/pressable')
   const events: number[] = []
   const version = ref(1)
@@ -219,9 +229,11 @@ test('tap replacements, disabled state and unmount release the native callback',
   Object.assign(NativeView.prototype, { setGestureRecognizers(gestures: Tap[]) { listeners.push(gestures) } })
   const app = mount(defineComponent(() => () => {
     const current = version.value
-    return h(Pressable, { disabled: disabled.value, onPress: () => events.push(current) })
+    return h(Pressable, { accessibilityLabel: 'Save', disabled: disabled.value, onPress: () => events.push(current) })
   }), makeController() as any)
   const tap = Tap.recent
+  expect(accessible).toBe(true)
+  assistivePress!()
   tap.onTap!()
   version.value = 2
   await nextTick()
@@ -230,8 +242,11 @@ test('tap replacements, disabled state and unmount release the native callback',
   await nextTick()
   expect(tap.isEnabled).toBe(false)
   tap.onTap!()
-  expect(events).toEqual([1, 2])
+  assistivePress!()
+  expect(accessible).toBe(false)
+  expect(events).toEqual([1, 1, 2])
   app.unmount()
+  expect(assistivePress).toBeUndefined()
   expect(listeners.at(-1)).toEqual([])
   expect(tap.onTap).toBeUndefined()
   expect(tap.disposed).toBe(true)
@@ -877,4 +892,28 @@ test('native animations cancel delayed work on replacement, template ref removal
   expect(events.at(-1)).toEqual(['stop', true])
   motion.resume()
   expect(events.at(-1)).toEqual(['stop', true])
+})
+
+
+test('an empty or replaced mask keeps content behind the same first native child', async () => {
+  Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {} })
+  const { MaskedView } = await import('../src/mask')
+  const mode = ref('first')
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(MaskedView, null, {
+    mask: () => mode.value ? h(Text, { key: mode.value, text: mode.value }) : [],
+    content: () => h(Text, { text: 'content' }),
+  })), controller as any)
+  const host = controller.view.children[0]
+  const [mask, content] = host.children
+  const first = mask.children[0]
+  mode.value = 'second'
+  await nextTick()
+  expect(mask.children).toHaveLength(1)
+  expect(mask.children[0]).not.toBe(first)
+  mode.value = ''
+  await nextTick()
+  expect(host.children).toEqual([mask, content])
+  expect(mask.children).toEqual([])
+  app.unmount()
 })

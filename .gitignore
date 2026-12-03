@@ -6,3 +6,5 @@ example/android/
 example/src/App.generated.ts
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+
+packages/nitroui-vue/nitrogen/
