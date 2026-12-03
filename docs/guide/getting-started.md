@@ -1,6 +1,6 @@
 # Getting started
 
-Create an independent app from the Vue starter. It uses the published community renderer 0.2.0, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0. The latest renderer changes can be tried in the workspace example.
+Create an independent app from the Vue starter. It uses community renderer 0.2.1, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0.
 
 ## Before you start
 
@@ -25,6 +25,8 @@ bun run start
 ```
 
 The starter ships its own lockfile. Its setup script calls the same iOS and Android project initializers as the official generator, then runs `nitro-ui prepare`. Choose your bundle identifier and Android application ID in `setup.ts` before first setup. Commit the generated native projects if you customize them.
+
+When upgrading an existing app from renderer 0.2.0, install 0.2.1, run `bunx nitro-ui prepare` from the app directory and rebuild each native target. This registers the native accessibility module used by labelled `Pressable` buttons.
 
 Select **i** or **a** in the dev server, or use the device commands below from `MyApp/`. In another terminal in the same directory, run `bun run watch`. Type a name in the native field. The parent receives the typed `rename` event from `src/NameField.vue` and updates the greeting. Edit the field’s placeholder in that SFC to see it reload. Reloading remounts the root and resets the draft.
 
@@ -80,7 +82,7 @@ The renderer tests exercise text edits, listener cleanup, keyed reordering and r
 The compiler ships with `@getcortexlabs/nitroui-vue` starting in 0.2.0. Install the renderer and a matching Vue compiler in your NitroUI 0.3.0 app.
 
 ```sh
-bun add @getcortexlabs/nitroui-vue@^0.2.0 @vue/runtime-core@3.5.46
+bun add @getcortexlabs/nitroui-vue@0.2.1 @vue/runtime-core@3.5.46
 bun add -d @vue/compiler-sfc@3.5.46
 ```
 
@@ -90,7 +92,7 @@ In a build script, call `compileVue(entry, output)` from `@getcortexlabs/nitroui
 
 ## Import a .vue file directly
 
-The workspace also includes a Rolldown plugin. Use this path with a NitroUI CLI, bundler and harness revision that includes [upstream plugin support](https://github.com/margelo/nitro-ui/pull/927). The published NitroUI 0.3.0 predates that hook. For that release use the compiler instructions above. The new plugin is available from this checkout.
+Renderer 0.2.1 includes a Rolldown plugin. Use it with a NitroUI CLI, bundler and harness revision that includes [upstream plugin support](https://github.com/margelo/nitro-ui/pull/927). On NitroUI 0.3.0, use the compiler instructions above.
 
 Add the plugin to your existing `app.json`:
 

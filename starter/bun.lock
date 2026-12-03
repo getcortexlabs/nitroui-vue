@@ -5,7 +5,7 @@
     "": {
       "name": "my-nitro-vue-app",
       "dependencies": {
-        "@getcortexlabs/nitroui-vue": "0.2.0",
+        "@getcortexlabs/nitroui-vue": "0.2.1",
         "@vue/runtime-core": "3.5.46",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-layout": "0.3.0",
@@ -30,7 +30,7 @@
 
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
-    "@getcortexlabs/nitroui-vue": ["@getcortexlabs/nitroui-vue@0.2.0", "", { "peerDependencies": { "@vue/compiler-sfc": "^3.5.46", "@vue/runtime-core": "^3.5.46", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-layout": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0" }, "optionalPeers": ["@vue/compiler-sfc"] }, "sha512-QjqnQPRzxmqFrNLrXW9e59FoVwwHrKMC1lviz4uO8kwvZFahd13FPHG8SAd8OaiPAfPuz2tuZwhWtccYB2EhKQ=="],
+    "@getcortexlabs/nitroui-vue": ["@getcortexlabs/nitroui-vue@0.2.1", "", { "dependencies": { "@react-native/normalize-colors": "0.88.1" }, "peerDependencies": { "@vue/compiler-sfc": "^3.5.46", "@vue/runtime-core": "^3.5.46", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-layout": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0" }, "optionalPeers": ["@vue/compiler-sfc"] }, "sha512-3MP+b7tYkI97zz3Abia4WK1grhf9p4EPwZJIHcWe8KsIlQeCiiv+Xik2+EDXG9U8rbVRmUyWxNKvfci1Qf7NLQ=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
@@ -75,6 +75,8 @@
     "@oxc-transform-react/binding-win32-ia32-msvc": ["@oxc-transform-react/binding-win32-ia32-msvc@0.156.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-DqX6XJMWxx3McbORNbD0ADoaWb6S4iMW0rrtIi8iQt2GXloHYUrYh4jqj1cbZNFXZtTJQJSB+vVRL1UVIiE7gg=="],
 
     "@oxc-transform-react/binding-win32-x64-msvc": ["@oxc-transform-react/binding-win32-x64-msvc@0.156.0", "", { "os": "win32", "cpu": "x64" }, "sha512-q9prdGO0cgS+fFCsHmW6O8ckf6JS0u3D5DbFbg0Vxsft6cwi1aWI+bnFpi6MaiN3hn3zJF763K8DGl9qOQZ9TA=="],
+
+    "@react-native/normalize-colors": ["@react-native/normalize-colors@0.88.1", "", {}, "sha512-2SAKiLyZRf+peBLkhhJWGY5vC26w1Uj9QBgUZvjAnOxjgeEKUGBE5riPS0R7+YoqSrRL0w8ucwZB4M+vvy9HMg=="],
 
     "@react-navigation/core": ["@react-navigation/core@7.24.0", "", { "dependencies": { "@react-navigation/routers": "^7.6.5", "escape-string-regexp": "^4.0.0", "fast-deep-equal": "^3.1.3", "react-is": "^19.1.0", "use-latest-callback": "^0.2.4", "use-sync-external-store": "^1.5.0" }, "peerDependencies": { "react": ">= 18.2.0" } }, "sha512-PPMHGSgLB65eqWOBHeD/nGyzGJV3rcZ5sZbsCXlaC37HnLmwTEjB4CaOQn8CBVVv/Sc0Kl/W5dpPLls9Stk2WA=="],
 
