@@ -25,4 +25,4 @@ import headline from './assets/Headline.ttf'
 </template>
 ```
 
-Import the asset as a module so NitroUI can register it in development and package it in a Release build. Font forwarding through the stable CLI’s intermediate compiler is available in the current checkout. Open **Typography and editing** in the example to compare the bundled face with system defaults.
+Import the asset as a module so NitroUI can register it in development and package it in a Release build. Renderer 0.2.1 forwards font imports through the intermediate compiler on NitroUI CLI 0.3.0. Open **Typography and editing** in the example to compare the bundled face with system defaults.

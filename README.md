@@ -62,7 +62,7 @@ Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2
 
 ## What you can use
 
-The table describes the current checkout. The standalone starter pins the published 0.2.0 API.
+The standalone starter pins renderer 0.2.1 and includes the APIs below.
 
 | API | What it does |
 | --- | --- |

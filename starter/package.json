@@ -12,7 +12,7 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "@getcortexlabs/nitroui-vue": "0.2.0",
+    "@getcortexlabs/nitroui-vue": "0.2.1",
     "@vue/runtime-core": "3.5.46",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-layout": "0.3.0",
