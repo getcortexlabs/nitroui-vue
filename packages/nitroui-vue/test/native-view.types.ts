@@ -38,3 +38,14 @@ function checkSourceTypes() {
   source.updateItem(0, { type: 'section', key: 'a', data: { body: 'First' } })
   viewPropsSetters.dimmed = (view, value) => { view.opacity = value ? 0.5 : 1 }
 }
+
+import { asReactScreen } from '@getcortexlabs/nitroui-vue/react'
+import { createElement } from 'react'
+function checkReactScreenProps() {
+  const Direct = asReactScreen(Caption)
+  createElement(Direct, { title: 'Inbox' })
+  // @ts-expect-error The Vue screen requires a string title.
+  createElement(Direct, { title: 3 })
+  const Mapped = asReactScreen(Caption, ({ route }: { route: { name: string } }) => ({ title: route.name }))
+  createElement(Mapped, { route: { name: 'Inbox' } })
+}

@@ -73,3 +73,28 @@ A screen's `listeners` and its navigator's `screenListeners` accept `focus`, `bl
 Tab visits are included in saved state. Snapshots created before tab history was added remain valid. A native tab icon accepts a NitroUI image or `{ sfSymbol: 'folder' }` through `tabBarIcon`. In a split, `split.onDisplayModeChange(mode)` observes changes to the actual arrangement.
 
 React Navigation's reconciler descriptors and experimental router override callbacks use its own state and action types. The Vue container uses the route state documented here.
+
+## Use a Vue screen with the original React navigator
+
+For an app that needs a React Navigation plugin, import `asReactScreen` from the optional React entry. Register the returned component on the original NitroUI navigator. Its router owns actions, conditional screens, descriptors and experimental overrides. Vue renders the screen's native children. The adapter forwards new props and unmounts the Vue tree when the React screen leaves.
+
+```tsx
+import { registerApp } from 'nitro-ui-renderer'
+import { NavigationContainer, createStackNavigator } from 'nitro-ui-navigation'
+import { asReactScreen } from '@getcortexlabs/nitroui-vue/react'
+import Inbox from './Inbox.vue'
+
+type Routes = { Inbox: { account: string } }
+const Stack = createStackNavigator<Routes>()
+const InboxScreen = asReactScreen(Inbox,
+  ({ route }: { route: { params: Routes['Inbox'] } }) => ({ account: route.params.account }))
+
+function App() {
+  return <NavigationContainer><Stack.Navigator>
+    <Stack.Screen name="Inbox" initialParams={{ account: 'personal' }} component={InboxScreen} />
+  </Stack.Navigator></NavigationContainer>
+}
+registerApp(App)
+```
+
+Define the adapter once outside render. Omit the mapper to forward the original screen props directly. This entry requires the SDK's matching React version. The Vue-only application entry and Relay benchmark use the Vue navigator.
