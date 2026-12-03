@@ -36,3 +36,5 @@ The native trials time updates through the Vue flush and native layout. The host
 For recycling, run the trace script with `list` in place of `keyed`, open **1,000 rows** and tap **Measure scroll**. Perform seven forward and three backward swipes. The app records 360 display intervals and the peak live row count. The stored runs additionally read iOS process RSS with `ps -o rss=` and Android TOTAL PSS with `adb shell dumpsys meminfo com.example.nitrouivue` before and after scrolling.
 
 [Measurements and interpretation](../docs/guide/performance.md) · [Raw results](results)
+
+For native list measurements on physical phones and the Starlight/Yoga layout comparison, run the [handset fixture](handsets/README.md).

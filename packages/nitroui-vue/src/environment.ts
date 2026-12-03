@@ -33,6 +33,13 @@ export function setColorScheme(scheme: ColorSchemeOverride) {
 }
 
 export function dismissKeyboard(options?: KeyboardDismissOptions): Promise<void> {
+  if (NitroModules.hasHybridClass('vue.DialogKeyboard')) {
+    const dialog = NitroModules.getHybridClass<{
+      readonly prototype: HybridObject
+      dismiss(animated: boolean, keepFocus: boolean): Promise<void>
+    }>('vue.DialogKeyboard')
+    return dialog.dismiss(options?.animated ?? true, options?.keepFocus ?? false)
+  }
   const keyboard = NitroModules.getHybridClass<{
     readonly prototype: HybridObject
     dismiss(options?: KeyboardDismissOptions): Promise<void>

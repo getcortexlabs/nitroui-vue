@@ -19,6 +19,8 @@ Use `layout` to size and arrange a native view. Use `style` to paint it. Both ac
 
 For example, deleting `paddingLeft` makes the left edge use `paddingHorizontal`, then `padding`, then zero. A new layout object with identical values skips native layout work.
 
+For app-level provider selection and measured examples of baseline alignment, rounding and absolute positioning, see [Choose a layout engine](../guide/layout-engines.md).
+
 ## Paint
 
 `View` and `Pressable` accept the exported `Style` type. `Text`, `TextInput`, `ScrollView` and `ListView` accept `SharedStyle`.

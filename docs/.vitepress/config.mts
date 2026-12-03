@@ -22,6 +22,7 @@ export default defineConfig({
         { text: 'Persistent drafts', link: '/guide/persistent-drafts' },
         { text: 'App-owned native modules', link: '/guide/native-modules' },
         { text: 'How rendering works', link: '/guide/renderer' },
+        { text: 'Layout engines', link: '/guide/layout-engines' },
         { text: 'Builds and upgrades', link: '/guide/builds-and-upgrades' },
         { text: 'Performance', link: '/guide/performance' },
       ] },

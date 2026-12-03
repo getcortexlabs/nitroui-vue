@@ -1,8 +1,27 @@
 # Renderer performance
 
+## List scrolling and edits on physical phones
+
+An iPhone 17 Pro (iOS 27.3) and a POCO M3 Pro 5G (Android 16, API 36) ran the same ARM64 Release workload with the published Vue renderer 0.2.1, Vue runtime 3.5.46 and NitroUI 0.3.0. The list had 1,000 keyed items, eight visible rows and two variants: text only, then text with a bundled thumbnail. The native probe confirmed eight loaded thumbnails in the image viewport on both phones.
+
+These results use the default Starlight provider. Each phone ran five rounds per variant. Scroll times use 240 intervals per variant. Edit and refresh times measure from changing the data until the last observed Vue row binding, with five observations per column.
+
+| Device and row content | Scroll interval median / p95 (ms) | Edit one row median (ms) | Refresh all rows median (ms) | Peak mounted rows | Process memory range (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| iPhone · text | 16.67 / 16.67 | 9.75 | 11.66 | 8 | 38.8–52.1 RSS |
+| iPhone · image | 16.67 / 16.67 | 10.12 | 17.10 | 8 | 56.0–67.6 RSS |
+| POCO · text | 11.14 / 11.17 | 5.41 | 14.04 | 11 | 54.0–82.7 PSS |
+| POCO · image | 11.14 / 11.17 | 4.65 | 11.47 | 11 | 85.6–122.3 PSS |
+
+Every edit rebound only row 1. Replacing all 1,000 payloads rebound the eight visible rows. The 48 scroll steps triggered 96 row bindings on the iPhone and 94 on the POCO each round. The iPhone reported a 120 Hz display maximum and delivered JS callbacks around 60 Hz in this app. The POCO reported 90 Hz during the run.
+
+Both phones used more process memory in the image phase. Text ran first in the same process, so the image phase includes earlier allocations and warm caches. RSS and PSS measure different things. The scroll input moved the native list by a fixed distance each callback, which makes the workload repeatable across phones. Touch latency and GPU presentation need separate measurements. [Fixture, timing definitions and reproduction](https://github.com/getcortexlabs/nitroui-vue/tree/main/benchmarks/handsets) · [Raw samples for both providers](https://github.com/getcortexlabs/nitroui-vue/tree/main/benchmarks/results/handsets)
+
+## Simulator and emulator baseline
+
 The same native form ran with NitroUI's React renderer and with Vue on an iPhone 17 simulator (iOS 26.2) and a Pixel 7 emulator (Android 16, API 36). Both hosts used ARM64 Release builds, NitroUI and Nitro Hermes 0.3.0, the same layout and 20 dynamic labels. The React fixture enabled NitroUI's React Compiler. The Vue fixture used runtime-core 3.5.46.
 
-## Startup, edits and frame time
+### Startup, edits and frame time
 
 Times are in milliseconds. Each pair gives the median and p95. There were eight process-cold launches, eight native edits and 90 display intervals per build. With eight samples, the nearest-rank p95 is the slowest observation.
 

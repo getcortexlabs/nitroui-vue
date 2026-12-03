@@ -72,6 +72,8 @@ const keyboard = useKeyboardInset()
 
 `await dismissKeyboard()` requests dismissal from the SDK and resolves when its window finishes dismissing or already has a hidden keyboard. The default clears focus and animates. Pass `{ keepFocus: true }` to keep the input focused, or `{ animated: false }` to request immediate dismissal. Android 10 and earlier use the system animation.
 
-An Android navigation sheet has its own dialog window. Expand the sheet to reach the composer. Material resizes the screen above the keyboard, so its height can decrease while the additional keyboard inset stays at zero. In SDK 0.3.0 the global dismiss command targets the activity window. Inside a sheet, call `field.value?.native?.blur()` on a `TextInputHandle` to hide the keyboard and release focus. Android’s system Back hides it while preserving focus. On iOS the sheet supports both options on `dismissKeyboard`.
+An Android navigation sheet has its own dialog window. Expand the sheet to reach the composer. Material resizes the screen above the keyboard, so its height can decrease while the additional keyboard inset stays at zero. The Vue renderer on `main` routes `dismissKeyboard({ keepFocus: true })` to the focused dialog and leaves the editor ready for input. Calling `dismissKeyboard()` releases focus, including when the keyboard is already hidden. The root activity and iOS use the SDK dismissal service.
+
+The published renderer 0.2.1 uses the SDK 0.3.0 activity window on Android. In a sheet on that version, use the input's native `blur()` to release focus or Android Back to keep it. When adopting the dialog fix, run `bunx nitro-ui prepare` and rebuild the Android app to register its native binding.
 
 Open **Screen and keyboard** in the native example to compare the root and sheet, change appearance, focus the input and inspect the live insets. To explore the recorded measurements in a browser, select **Screen insets** in the [playground](/#playground).
