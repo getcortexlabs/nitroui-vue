@@ -74,7 +74,7 @@ The table describes the current checkout. The standalone starter pins the publis
 | `Pressable` | Use a native tap recognizer or supply an accessible button label for screen reader and keyboard activation. |
 | `ScrollView` | Scroll Vue children with independent content layout, indicators and platform inset controls. |
 | `MaskedView` | Reveal content through the alpha of a reactive mask slot. |
-| `NavigationContainer` | Host typed routes across stacks, tabs and split views, and save or restore their state. |
+| `NavigationContainer` | Push named cards and sheets, preserve a stack per tab and arrange a sidebar, detail and inspector. Save or restore the route tree. |
 | `Image` | Draw native images and asynchronous loaders with resize modes, tint and ordered drop shadows. |
 | `ListView`, `NavigationStack` | Recycle typed rows from arrays or a caller-owned data source, and present Vue screens. |
 
@@ -86,7 +86,7 @@ Measure a control through a [native template ref](docs/reference/native-refs.md)
 
 ## Documentation
 
-Run `bun run docs:dev` from the repository root to open the VitePress site. Explore the API index by topic, or open the playground to experiment with alpha masks, layout, text, images and motion.
+Run `bun run docs:dev` from the repository root to open the VitePress site. Explore the API index by topic, or try adaptive navigation, alpha masks, layout, text, images and motion in the playground.
 
 - [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
 - [Component references](docs/reference/components.md), [masked views](docs/reference/masked-view.md) and [named navigation](docs/reference/navigation.md) describe the Vue APIs.

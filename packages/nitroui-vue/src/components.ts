@@ -1,5 +1,6 @@
-import { defineComponent, h, type PropType } from '@vue/runtime-core'
+import { defineComponent, h, inject, watch, type PropType } from '@vue/runtime-core'
 import type { Label, ScrollView as NativeScrollView, ScrollViewContent, TextInput as NativeInput } from 'nitro-ui-renderer/hybrids'
+import { tabFocusKey } from './controller'
 import { interaction, interactionProps } from './gestures'
 import type { Layout } from './layout'
 import { snapshotStyle, type Style, type SharedStyle } from './style'
@@ -76,11 +77,17 @@ export const TextInput = defineComponent({
     textChanged: (_change: TextInputChange) => true,
   },
   setup(props, { emit, expose }) {
-    const hostRef = exposeNative<NativeInput>(expose)
+    const input = nativeTarget<NativeInput>()
+    expose({ native: input.target })
+    const tabFocus = inject(tabFocusKey, null)
+    // UIKit otherwise scrolls a returning tab back to its former first responder.
+    if (tabFocus) watch(tabFocus, focused => {
+      if (!focused && input.target.value?.isFocused) input.target.value.blur()
+    }, { flush: 'sync' })
     function onEdit(change: TextInputChange) {
       emit('update:modelValue', change.text)
       emit('textChanged', change)
     }
-    return () => h('nitro-input', { ...hostProps(props), key: Number(props.multiline), ref: hostRef, onEdit })
+    return () => h('nitro-input', { ...hostProps(props), key: Number(props.multiline), ref: input.bind, onEdit })
   },
 })

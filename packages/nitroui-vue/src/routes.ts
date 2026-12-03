@@ -1,14 +1,29 @@
-import { markRaw, shallowRef, type Component } from '@vue/runtime-core'
+import { computed, markRaw, shallowRef, type Component } from '@vue/runtime-core'
+
+import type { Image, ImageLoader } from 'nitro-ui-renderer/hybrids'
+import type { SplitOptions } from './split-view'
 
 type Params = Record<string, unknown>
 type Names<P> = Extract<keyof P, string>
+type RouteArgs<P, K extends Names<P>> = undefined extends P[K] ? [params?: P[K], target?: string] : [params: P[K], target?: string]
 export interface RouteState { key: string; name: string; params?: Params; state?: NavigationState }
 export interface NavigationState { key: string; index: number; routes: RouteState[] }
 export interface NavigationTheme { background: string; text: string; primary: string }
 export interface RouteOptions {
   title?: string
   headerShown?: boolean
+  headerTintColor?: string | number
   presentation?: 'card' | 'modal'
+  sheetAllowedDetents?: readonly number[]
+  sheetInitialDetentIndex?: number | 'last'
+  sheetGrabberVisible?: boolean
+  sheetCornerRadius?: number
+  tabBarImage?: Image | ImageLoader
+  tabBarSFSymbol?: string
+  tabBarBadge?: string | number
+  lazy?: boolean
+  inspector?: Component
+  inspectorTitle?: string
   focus?: (route: RouteState) => void
   blur?: (route: RouteState) => void
   beforeRemove?: (route: RouteState) => boolean | void
@@ -20,6 +35,7 @@ export interface RouteTree<P> {
   type: 'stack' | 'tabs' | 'split'
   initialRoute: Names<P>
   screens: { [K in Names<P>]?: Screen<P, K> }
+  split?: SplitOptions
   defaults?: RouteOptions
   groups?: Record<string, RouteOptions>
 }
@@ -121,6 +137,7 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     return root
   }
   const state = shallowRef(freeze(options.initialState ? restored(options.initialState) : initial(tree)))
+  const focusedKeys = computed(() => new Set(branches(state.value, tree, true).map(({ node }) => node.routes[node.index].key)))
   function notifyFocus(type: 'focus' | 'blur', branch: Branch) {
     const route = copy(branch.node.routes[branch.node.index])
     for (const options of optionsFor(branch.tree, route.name)) options?.[type]?.(route)
@@ -161,6 +178,16 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     else if (node.index === index) return true
     return commit(replaceNode(state.value, node.key, { ...node, routes, index }))
   }
+  function openScreen(action: 'push' | 'showDetail', name: string, values?: Params, target?: string) {
+    const branch = locate(target).find(({ tree }) => (action === 'showDetail' ? tree.type === 'split' : tree.type !== 'tabs')
+      && Object.hasOwn(tree.screens, name))
+    if (!branch) return unhandled(action)
+    const { node, tree: config } = branch
+    if (config.type === 'split' && name === config.initialRoute) return unhandled(action)
+    const kept = action === 'showDetail' ? node.routes.slice(0, 1) : node.routes
+    const routes = [...kept, makeRoute(config, name, values)]
+    return commit(replaceNode(state.value, node.key, { ...node, routes, index: routes.length - 1 }))
+  }
   function pop(target?: string, count = 1) {
     const b = locate(target).find(b => b.tree.type !== 'tabs' && b.node.index > 0)
     if (!b || !Number.isInteger(count) || count < 1) return unhandled('back')
@@ -173,10 +200,17 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     get theme() { return theme.value as Readonly<NavigationTheme> },
     get isReady() { return mounted.value },
     getState: () => copy(state.value),
+    isFocused: (routeKey: string) => focusedKeys.value.has(routeKey),
     setTheme(value: NavigationTheme) { theme.value = freeze({ ...value }) },
     restore(input: NavigationState) { return commit(restored(input)) },
-    navigate<K extends Names<P>>(name: K, ...args: undefined extends P[K] ? [params?: P[K], target?: string] : [params: P[K], target?: string]) {
+    navigate<K extends Names<P>>(name: K, ...args: RouteArgs<P, K>) {
       return go(name, args[0] as Params | undefined, args[1])
+    },
+    push<K extends Names<P>>(name: K, ...args: RouteArgs<P, K>) {
+      return openScreen('push', name, args[0] as Params | undefined, args[1])
+    },
+    showDetail<K extends Names<P>>(name: K, ...args: RouteArgs<P, K>) {
+      return openScreen('showDetail', name, args[0] as Params | undefined, args[1])
     },
     setParams<K extends Names<P>>(name: K, values: Partial<NonNullable<P[K]>>, routeKey?: string) {
       for (const { node } of branches(state.value, tree, !routeKey).reverse()) {

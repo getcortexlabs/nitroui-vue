@@ -70,3 +70,44 @@ test('restore rejects duplicate identities or mismatched tabs and repeated nativ
   expect(nav.navigate('Note', { title: 'Unreachable' })).toBe(false)
   expect(events.at(-1)).toEqual({ type: 'unhandled', action: 'navigate' })
 })
+
+test('push gives repeated screens independent identities, and tab reselect preserves each stack', () => {
+  const { nav, events } = setup()
+  nav.push('Note', { title: 'One' })
+  nav.push('Note', { title: 'Two' })
+  const stack = nav.getState().routes[0].state!
+  expect(stack.routes.map(r => r.name)).toEqual(['Home', 'Note', 'Note'])
+  expect(stack.routes[1].key).not.toBe(stack.routes[2].key)
+  nav.navigate('Settings')
+  nav.selectTab(nav.state.key, 'Library')
+  events.length = 0
+  nav.selectTab(nav.state.key, 'Library')
+  expect(events).toEqual([])
+  expect(nav.getState().routes[0].state).toEqual(stack)
+  expect(nav.back()).toBe(true)
+  expect(nav.getState().routes[0].state!.routes[1].params).toEqual({ title: 'One' })
+})
+
+test('showDetail replaces the complete detail history atomically and respects removal guards', () => {
+  let locked = false
+  const nav = createRouteNavigation<Pages>({
+    type: 'split', initialRoute: 'Home', screens: {
+      Home: { component: {} }, Note: { component: {}, beforeRemove: () => !locked },
+    },
+  })
+  const sidebar = nav.state.routes[0].key
+  nav.showDetail('Note', { title: 'One' })
+  nav.push('Note', { title: 'Two' })
+  const snapshot = nav.getState()
+  locked = true
+  expect(nav.showDetail('Note', { title: 'Three' })).toBe(false)
+  expect(nav.getState()).toEqual(snapshot)
+  locked = false
+  expect(nav.showDetail('Note', { title: 'Three' })).toBe(true)
+  expect(nav.state.routes).toHaveLength(2)
+  expect(nav.state.routes[0].key).toBe(sidebar)
+  expect(nav.state.routes[1].params).toEqual({ title: 'Three' })
+  expect(nav.back()).toBe(true)
+  expect(nav.showDetail('Home')).toBe(false)
+  expect(nav.state.routes).toHaveLength(1)
+})

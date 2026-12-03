@@ -1,6 +1,7 @@
-import { inject, onScopeDispose, provide, shallowReadonly, shallowRef, type InjectionKey } from '@vue/runtime-core'
+import { inject, onScopeDispose, provide, shallowReadonly, shallowRef, type ComputedRef, type InjectionKey } from '@vue/runtime-core'
 import type { ViewController } from 'nitro-ui-renderer/hybrids'
 
+export const tabFocusKey: InjectionKey<ComputedRef<boolean>> = Symbol('enclosing tab focus')
 export const controllerKey: InjectionKey<ViewController> = Symbol('NitroUI view controller')
 
 export function provideViewController(controller: ViewController) {

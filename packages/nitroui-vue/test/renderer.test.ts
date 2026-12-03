@@ -917,3 +917,156 @@ test('an empty or replaced mask keeps content behind the same first native child
   expect(mask.children).toEqual([])
   app.unmount()
 })
+
+test('tabs keep native items and component instances while listening only for the lifetime of their host', async () => {
+  const { createRouteNavigation } = await import('../src/routes')
+  const { NavigationContainer } = await import('../src/route-container')
+  let selected!: (index: number) => void
+  let removals = 0
+  class Tabs extends NativeView {
+    selectedIndex = 0
+    attachTo() {}
+    removeFromParent() {}
+    addOnTabSelectedListener(listener: typeof selected) {
+      selected = listener
+      return { remove() { removals++ } }
+    }
+  }
+  class Screen extends NativeView {
+    viewController = makeController()
+    tabBarBadge?: string
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) => name.endsWith('Tabs') ? Tabs : Screen } }))
+  Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
+  const badge = ref<number>(), mounts: string[] = []
+  const page = (name: string) => defineComponent(() => { mounts.push(name); return () => h(Text, { text: name }) })
+  const nav = createRouteNavigation<{ Notes: undefined; Archive: undefined; Settings: undefined }>({
+    type: 'tabs', initialRoute: 'Notes', groups: { eager: { lazy: false } }, screens: {
+      Notes: { component: page('Notes') }, Archive: { component: page('Archive'), get tabBarBadge() { return badge.value } },
+      Settings: { group: 'eager', component: page('Settings') },
+    },
+  })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(NavigationContainer, { navigation: nav })), controller as any)
+  const host = controller.view.children[0] as Tabs
+  expect(host.children).toHaveLength(3)
+  expect(mounts).toEqual(['Notes', 'Settings'])
+  badge.value = 3
+  await nextTick()
+  expect((host.children[1] as Screen).tabBarBadge).toBe('3')
+  selected(1)
+  await nextTick()
+  nav.navigate('Notes')
+  await nextTick()
+  selected(1)
+  await nextTick()
+  expect(mounts).toEqual(['Notes', 'Settings', 'Archive'])
+  badge.value = undefined
+  await nextTick()
+  expect((host.children[1] as Screen).tabBarBadge).toBeUndefined()
+  app.unmount()
+  expect(removals).toBe(1)
+  selected(0)
+  expect(nav.state.index).toBe(1)
+})
+
+test('a split mirrors native layout and inspector dismissals and ignores callbacks after unmount', async () => {
+  const { createRouteNavigation } = await import('../src/routes')
+  const { NavigationContainer } = await import('../src/route-container')
+  const { useSplitView } = await import('../src/split-view')
+  let collapsed!: (value: boolean) => void
+  let displayMode!: (mode: string) => void
+  let inspectorHidden!: () => void
+  let removals = 0
+  const subscription = () => ({ remove() { removals++ } })
+  class Split extends NativeView {
+    isCollapsed = true
+    displayMode = 'sidebarBesideDetail'
+    inspectorVisible = false
+    showSidebar() {}
+    hideSidebar() {}
+    attachTo() {}
+    removeFromParent() {}
+    addOnCollapsedChangedListener(fn: typeof collapsed) { collapsed = fn; return subscription() }
+    addOnDisplayModeChangedListener(fn: typeof displayMode) { displayMode = fn; return subscription() }
+    addOnInspectorHiddenListener(fn: typeof inspectorHidden) { inspectorHidden = fn; return subscription() }
+    addOnPopListener() { return subscription() }
+  }
+  class Screen extends NativeView { viewController = makeController() }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) => name.endsWith('Split') ? Split : Screen } }))
+  Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
+  let context!: ReturnType<typeof useSplitView>
+  const page = defineComponent(() => {
+    context = useSplitView()
+    return () => h(Text, { text: 'Folder' })
+  })
+  const nav = createRouteNavigation<{ Folder: undefined; Entry: undefined }>({
+    type: 'split', initialRoute: 'Folder', screens: { Folder: { component: page }, Entry: { component: page, inspector: page } },
+  })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(NavigationContainer, { navigation: nav })), controller as any)
+  const host = controller.view.children[0] as Split
+  context.showInspector()
+  expect(context.isInspectorVisible).toBe(false)
+  nav.showDetail('Entry')
+  await nextTick()
+  context.showInspector()
+  await nextTick()
+  expect(host.inspectorVisible).toBe(true)
+  collapsed(false)
+  displayMode('detailOnly')
+  expect(context.isCollapsed).toBe(false)
+  expect(context.displayMode).toBe('detailOnly')
+  inspectorHidden()
+  await nextTick()
+  expect(context.isInspectorVisible).toBe(false)
+  app.unmount()
+  expect(removals).toBe(4)
+  collapsed(true)
+  context.showInspector()
+  expect(context.isCollapsed).toBe(false)
+  expect(context.isInspectorVisible).toBe(false)
+})
+
+test('named sheets apply group defaults and clear reactive native overrides without resetting detents', async () => {
+  const { createRouteNavigation } = await import('../src/routes')
+  const { NavigationContainer } = await import('../src/route-container')
+  class Stack extends NativeView {
+    attachTo() {}
+    removeFromParent() {}
+    addOnPopListener() { return { remove() {} } }
+  }
+  class Screen extends NativeView {
+    viewController = makeController()
+    title?: string
+    presentation?: string
+    headerTintColor?: number
+    sheetAllowedDetents?: number[]
+    sheetInitialDetentIndex?: number
+    sheetCornerRadius?: number
+    sheetGrabberVisible?: boolean
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) => name.endsWith('Stack') ? Stack : Screen } }))
+  Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
+  const page = defineComponent(() => () => h(Text, { text: 'Notes' }))
+  const radius = ref<number | undefined>(16)
+  const nav = createRouteNavigation<{ Home: undefined; Tools: undefined }>({
+    type: 'stack', initialRoute: 'Home', defaults: { headerTintColor: '#ff5500' },
+    groups: { sheets: { presentation: 'modal', sheetAllowedDetents: [0.4, 1], sheetGrabberVisible: true } },
+    screens: { Home: { component: page }, Tools: { component: page, group: 'sheets', title: 'Edit note',
+      sheetInitialDetentIndex: 'last', get sheetCornerRadius() { return radius.value } } },
+  })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(NavigationContainer, { navigation: nav })), controller as any)
+  nav.push('Tools')
+  await nextTick()
+  const sheet = controller.view.children[0].children[1] as Screen
+  expect(sheet).toMatchObject({ title: 'Edit note', presentation: 'modal', headerTintColor: 0xff5500ff,
+    sheetAllowedDetents: [0.4, 1], sheetInitialDetentIndex: -1, sheetCornerRadius: 16, sheetGrabberVisible: true })
+  const detents = sheet.sheetAllowedDetents
+  radius.value = undefined
+  await nextTick()
+  expect(sheet.sheetCornerRadius).toBeUndefined()
+  expect(sheet.sheetAllowedDetents).toBe(detents)
+  app.unmount()
+})

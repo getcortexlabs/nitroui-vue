@@ -8,6 +8,6 @@ import ApiCatalog from '../.vitepress/theme/ApiCatalog.vue'
 
 # API index
 
-Browse the Vue renderer by topic. **New** marks additions in this development batch. **Updated** marks existing APIs whose behavior changed.
+Browse the Vue renderer by topic. **New** marks new APIs or dedicated references in this development batch. **Updated** marks existing APIs whose behavior changed.
 
 <ApiCatalog />

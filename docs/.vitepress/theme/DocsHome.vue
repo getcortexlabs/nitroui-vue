@@ -5,6 +5,7 @@ import { useMotion } from './useMotion'
 import LayerStage from './LayerStage.vue'
 import PaintPlayground from './PaintPlayground.vue'
 import MaskPlayground from './MaskPlayground.vue'
+import NavigationPlayground from './NavigationPlayground.vue'
 import CodePlayground from './CodePlayground.vue'
 import MotionPlayground from './MotionPlayground.vue'
 import ImagePlayground from './ImagePlayground.vue'
@@ -13,6 +14,7 @@ import InsetPlayground from './InsetPlayground.vue'
 const home = ref<HTMLElement>()
 const name = ref('Vue')
 const demos = [
+  { id: 'navigation', label: 'Adaptive navigation', api: 'adaptive-split' },
   { id: 'mask', label: 'Alpha mask', api: 'masked-view' },
   { id: 'paint', label: 'Layout & paint', api: 'layout' },
   { id: 'binding', label: 'Text binding', api: 'text-input' },
@@ -21,7 +23,7 @@ const demos = [
   { id: 'motion', label: 'Press motion', api: 'motion' },
   { id: 'image', label: 'Image fit', api: 'image' },
 ] as const
-const demo = ref<(typeof demos)[number]['id']>('mask')
+const demo = ref<(typeof demos)[number]['id']>('navigation')
 const active = computed(() => demos.find(item => item.id === demo.value)!)
 const tab = ref<'template' | 'tree'>('template')
 const greeting = computed(() => name.value ? `Hello, ${name.value}!` : 'Hello, Vue!')
@@ -76,14 +78,16 @@ useMotion(scope => {
       <div class="inner">
         <p class="overline"><i aria-hidden="true" /> Playground</p>
         <div class="lab-intro">
-          <h2 v-if="demo === 'mask'">Cut a <em>mask.</em></h2>
+          <h2 v-if="demo === 'navigation'">Explore a <em>split view.</em></h2>
+          <h2 v-else-if="demo === 'mask'">Cut a <em>mask.</em></h2>
           <h2 v-else-if="demo === 'paint'">Style a <em>view.</em></h2>
           <h2 v-else-if="demo === 'binding'">Meet <em>v-model.</em></h2>
           <h2 v-else-if="demo === 'code'">Edit a <em>code.</em></h2>
           <h2 v-else-if="demo === 'image'">Frame a <em>photo.</em></h2>
           <h2 v-else-if="demo === 'motion'">Press and <em>release.</em></h2>
           <h2 v-else>Make room for the <em>keyboard.</em></h2>
-          <p v-if="demo === 'mask'">Reveal the Apollo 8 photograph through a word or a solid surface. Adjust the alpha to see how much of the image gets through.</p>
+          <p v-if="demo === 'navigation'">Open a field note, inspect it, then switch from columns to a stack. The preview uses the same Vue route state as the native example.</p>
+          <p v-else-if="demo === 'mask'">Reveal the Apollo 8 photograph through a word or a solid surface. Adjust the alpha to see how much of the image gets through.</p>
           <p v-else-if="demo === 'paint'">Change the finish or narrow the card to wrap its labels. The preview uses the layout and style values from the native example.</p>
           <p v-else-if="demo === 'binding'">Edit the name to update the greeting. Switch to the view tree to see which native controls receive each value.</p>
           <p v-else-if="demo === 'code'">Type or paste up to six letters and digits. The native example uses the same rule to uppercase letters and reject invalid edits.</p>
@@ -98,7 +102,8 @@ useMotion(scope => {
             </button>
           </nav>
           <div class="lab-example">
-            <MaskPlayground v-if="demo === 'mask'" />
+            <NavigationPlayground v-if="demo === 'navigation'" />
+            <MaskPlayground v-else-if="demo === 'mask'" />
             <PaintPlayground v-else-if="demo === 'paint'" />
             <MotionPlayground v-else-if="demo === 'motion'" />
             <ImagePlayground v-else-if="demo === 'image'" />
