@@ -31,7 +31,7 @@ export interface Style extends Omit<SharedStyle, 'background'> {
   boxShadow?: readonly Shadow[]
 }
 
-function color(value?: number | string) {
+export function color(value?: number | string) {
   if (value === undefined) return undefined
   const rgba = normalizeColor(value)
   if (rgba == null) throw new TypeError('Invalid native color ' + value)

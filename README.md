@@ -30,9 +30,20 @@ In a NitroUI 0.3.0 app, add the renderer and Vue runtime:
 bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
 ```
 
-The example below includes the compiler setup for `.vue` files.
+For an independent app, copy the starter and run it with the published renderer:
 
-## Run it
+```sh
+bunx degit@2.8.4 getcortexlabs/nitroui-vue/starter MyApp
+cd MyApp
+bun install --frozen-lockfile
+bun run setup
+bun run typecheck
+bun run start
+```
+
+In another terminal in `MyApp/`, run `bun run watch` to reload edits to nested Vue components. The [getting-started guide](docs/guide/getting-started.md) includes device selection and SFC type checking.
+
+## Run the workspace example
 
 Start from a clone of this repository. The example resolves `@getcortexlabs/nitroui-vue` from the local workspace. You'll need Bun and the platform tools for NitroUI 0.3.0. On Android, set `ANDROID_HOME` to your SDK directory. [NitroUI installation guide](https://nitro-ui.com/docs/installation)
 
@@ -51,17 +62,19 @@ Typing `Rafa` produced **Hello, Rafa!** on both an iPhone 17 simulator (iOS 26.2
 
 ## What you can use
 
+The table describes the current checkout. The standalone starter pins the published 0.2.0 API.
+
 | API | What it does |
 | --- | --- |
-| `View` | Groups native children. Its layout object supports width, height, padding, gap, flex growth and main-axis alignment. |
-| `Text` | Renders strings and Vue interpolations in a native label. Set `fontSize` in logical units. |
-| `TextInput` | A single-line input with a placeholder and two-way string binding via `v-model`. |
+| `View` | Groups native children with flex layout, transforms, gradients and shadows. |
+| `Text` | Renders slot text or a text prop with native typography, truncation and imported TTF/OTF faces. |
+| `TextInput` | Single-line or multiline editing with `v-model`, initial text, selection notifications and synchronous edit decisions. |
 | `registerApp(App)` | Creates a Vue app for each native window scene. |
 | `mount(App, controller)` | Mounts into an existing NitroUI controller and returns a Vue app you can unmount. |
 | `Pressable`, `ScrollView` | Handle native taps and scroll ordinary Vue children. |
 | `ListView`, `NavigationStack` | Recycle native rows and present Vue screens. |
 
-Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports on plugin-capable NitroUI revisions and the compiler path for NitroUI 0.3.0.
+Open **Typography and editing** to resize a bundled two-line title, edit a multiline draft or try a six-character code. Open **Layout and paint** in the example to try percentage widths, wrapping, gradients and shadows. The [layout and style reference](docs/reference/layout.md) lists the supported properties. The [bundler setup](docs/guide/getting-started.md#import-a-vue-file-directly) covers direct SFC imports on plugin-capable NitroUI revisions and the compiler path for NitroUI 0.3.0.
 
 The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
 

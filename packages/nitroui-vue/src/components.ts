@@ -4,6 +4,10 @@ import type { Layout } from './layout'
 import { snapshotStyle, type Style, type SharedStyle } from './style'
 import { exposeNative } from './handles'
 
+export type TextInputChange = Parameters<Parameters<NativeInput['addOnTextChangedListener']>[0]>[0]
+export type BeforeTextChange = NonNullable<Parameters<NativeInput['setOnBeforeTextChange']>[0]>
+export type TextInputEdit = Parameters<BeforeTextChange>[0]
+
 const layoutProp = Object as PropType<Layout>
 const sharedStyleProp = Object as PropType<SharedStyle>
 
@@ -22,10 +26,15 @@ export const View = defineComponent({
 
 export const Text = defineComponent({
   name: 'Text', inheritAttrs: false,
-  props: { layout: layoutProp, style: sharedStyleProp, fontSize: Number },
+  props: {
+    layout: layoutProp, style: sharedStyleProp, text: String, color: [String, Number], fontSize: Number,
+    fontWeight: String as PropType<Label['fontWeight']>, font: String, lineHeight: Number,
+    textAlign: String as PropType<Label['textAlign']>, numberOfLines: Number,
+    ellipsizeMode: String as PropType<Label['ellipsizeMode']>,
+  },
   setup(props, { slots, expose }) {
     const hostRef = exposeNative<Label>(expose)
-    return () => h('nitro-text', { ...hostProps(props), ref: hostRef }, slots.default?.())
+    return () => h('nitro-text', { ...hostProps(props), ref: hostRef }, props.text ?? slots.default?.())
   },
 })
 
@@ -42,11 +51,22 @@ export const ScrollView = defineComponent({
 
 export const TextInput = defineComponent({
   name: 'TextInput',
-  props: { style: sharedStyleProp, modelValue: String, placeholder: String, layout: layoutProp },
-  emits: ['update:modelValue'],
+  props: {
+    style: sharedStyleProp, layout: layoutProp, modelValue: String, defaultValue: String,
+    placeholder: String, multiline: Boolean,
+    onBeforeTextChange: Function as PropType<BeforeTextChange>,
+    onSelectionChanged: Function as PropType<(change: TextInputChange) => void>,
+  },
+  emits: {
+    'update:modelValue': (_text: string) => true,
+    textChanged: (_change: TextInputChange) => true,
+  },
   setup(props, { emit, expose }) {
     const hostRef = exposeNative<NativeInput>(expose)
-    const onEdit = (text: string) => emit('update:modelValue', text)
-    return () => h('nitro-input', { ...hostProps(props), ref: hostRef, onEdit })
+    function onEdit(change: TextInputChange) {
+      emit('update:modelValue', change.text)
+      emit('textChanged', change)
+    }
+    return () => h('nitro-input', { ...hostProps(props), key: Number(props.multiline), ref: hostRef, onEdit })
   },
 })

@@ -1,0 +1,8 @@
+node_modules/
+.nitro/
+src/App.generated.ts
+android/.gradle/
+android/**/build/
+android/local.properties
+**/xcuserdata/
+.DS_Store

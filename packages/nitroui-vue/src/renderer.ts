@@ -1,6 +1,7 @@
 import { createRenderer, type Component } from '@vue/runtime-core'
 import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
-import { updateStyle } from './style'
+import type { TextInputChange } from './components'
+import { color, updateStyle } from './style'
 import { sameLayout, updateLayout } from './layout'
 
 import { controllerKey } from './controller'
@@ -12,7 +13,7 @@ type Element = {
 } & (
   | { kind: 'view'; native: View }
   | { kind: 'label'; native: Label }
-  | { kind: 'input'; native: TextInput; stopObserving: () => void; onEdit?: (text: string) => void }
+  | { kind: 'input'; native: TextInput; stopObserving: () => void; onEdit?: (change: TextInputChange) => void; selection?: { remove(): void } }
 )
 
 type Marker = { kind: 'text' | 'comment'; value: string; parent: Element | null }
@@ -86,17 +87,21 @@ export function createHost(native: View, cell = false) {
         }
         case 'nitro-text': return { ...base, kind: 'label', native: new Label() }
         case 'nitro-input': {
-          const native = Application.createTextInput(false)
+          const native = Application.createTextInput(props?.multiline === true)
+          if (props?.modelValue === undefined && props?.defaultValue !== undefined) native.setText(props.defaultValue)
           const size = native.addOnLayoutInvalidatedListener(requestLayout)
           const element: Element & { kind: 'input' } = {
             ...base, kind: 'input', native,
             stopObserving() {
               size.remove()
               edits.remove()
+              element.selection?.remove()
+              element.selection = undefined
+              native.setOnBeforeTextChange(undefined)
               element.onEdit = undefined
             },
           }
-          const edits = native.addOnTextChangedListener(change => element.onEdit?.(change.text))
+          const edits = native.addOnTextChangedListener(change => element.onEdit?.(change))
           return element
         }
         default: throw new Error(`Unsupported NitroUI element: ${tag}`)
@@ -178,9 +183,39 @@ export function createHost(native: View, cell = false) {
         if (updateStyle(node.native, next ?? {}, previous ?? {}, node.paintContainer, Application.supportsShadows)) node.native.afterUpdate()
         return
       }
-      else if (key === 'fontSize' && node.kind === 'label') node.native.fontSize = next ?? 17
-      else if (key === 'modelValue' && node.kind === 'input') node.native.setText(next ?? '')
+      else if (node.kind === 'label') {
+        const label = node.native
+        switch (key) {
+          case 'color': label.color = color(next ?? undefined) ?? 0x000000ff; break
+          case 'fontSize': label.fontSize = next ?? 17; break
+          case 'fontWeight': label.fontWeight = next ?? 'regular'; break
+          case 'font': label.font = next ?? undefined; break
+          case 'lineHeight': label.lineHeight = next ?? undefined; break
+          case 'textAlign': label.textAlign = next ?? undefined; break
+          case 'numberOfLines': label.numberOfLines = next ?? 0; break
+          case 'ellipsizeMode': label.ellipsizeMode = next ?? 'tail'; break
+          default: return
+        }
+      }
+      else if (key === 'modelValue' && node.kind === 'input') {
+        if (next != null || previous != null) node.native.setText(next ?? '')
+      }
       else if (key === 'placeholder' && node.kind === 'input') node.native.placeholder = next ?? undefined
+      else if (key === 'onBeforeTextChange' && node.kind === 'input') {
+        node.native.setOnBeforeTextChange(next ?? undefined)
+        return
+      }
+      else if (key === 'onSelectionChanged' && node.kind === 'input') {
+        node.selection?.remove()
+        node.selection = undefined
+        if (next) {
+          const subscription = node.native.addOnSelectionChangedListener(change => {
+            if (node.selection === subscription) next(change)
+          })
+          node.selection = subscription
+        }
+        return
+      }
       else if (key === 'onEdit' && node.kind === 'input') {
         node.onEdit = next ?? undefined
         return

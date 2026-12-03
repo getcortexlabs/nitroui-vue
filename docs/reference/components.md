@@ -17,32 +17,60 @@ Import these components from `@getcortexlabs/nitroui-vue`. In the example this n
 
 `Text` creates a native label. Its default slot accepts strings and interpolations. Place text inside this component and keep nested native views inside a `View`.
 
-| Prop | Type | Behavior |
-| --- | --- | --- |
-| `fontSize` | `number` | Positive font size. Defaults to 17. |
-| `layout` | `Layout` | Sets the label's layout. |
+A defined `text` prop takes precedence over the default slot, including an empty string. Removing it restores the current slot content.
+
+| Prop | Native behavior |
+| --- | --- |
+| `fontSize`, `lineHeight` | Positive logical sizes. Font size defaults to 17. Omitting line height uses the font’s metrics. |
+| `color`, `fontWeight` | Named or hex color, or a packed RGBA number. Defaults to opaque black and regular. System weights include regular, medium, semibold and bold. Non-regular system weights require Android 9+. |
+| `font` | Imported TTF/OTF asset. Its face determines the weight. Omit to restore the system font. |
+| `textAlign` | Start, center, end or justify, written in lowercase. Omit for native alignment. |
+| `numberOfLines`, `ellipsizeMode` | Zero allows unlimited lines. At the limit, use `tail` (default) or `clip`. |
+| `layout`, `style` | Use a bounded width to wrap or truncate the label. |
 
 ```vue
-<Text :fontSize="24">Hello, {{ name }}!</Text>
+<script setup lang="ts">
+import { Text } from '@getcortexlabs/nitroui-vue'
+import headline from './assets/Headline.ttf'
+</script>
+
+<template>
+  <Text :font="headline" :fontSize="24" :lineHeight="30" :numberOfLines="2"
+    textAlign="center" :layout="{ width: 200 }">Field notes from the coast</Text>
+</template>
 ```
+
+Import the asset as a module so NitroUI can register it in development and package it in a Release build. Font forwarding through the stable CLI’s intermediate compiler is available in the current checkout. Open **Typography and editing** in the example to compare the bundled face with system defaults.
 
 ## TextInput
 
-`TextInput` creates a single-line editable field. Programmatic updates call the native setter. Native edits emit the full current string.
-
-| Prop or event | Type | Behavior |
-| --- | --- | --- |
-| `modelValue` | `string` | Current text. Removing the value clears the field. |
-| `update:modelValue` | `(value: string) => void` | Emitted on native edits. Use with `v-model`. |
-| `placeholder` | `string` | Hint shown while the field is empty. |
-| `layout` | `Layout` | Sets the input's dimensions and spacing. |
-
-These two forms bind the same field:
+| Prop or event | Native behavior |
+| --- | --- |
+| `modelValue`, `update:modelValue` | Bind the entire current string through `v-model`. Native edits can include provisional IME text. Programmatic writes bypass the edit callback and emit no native edit. |
+| `defaultValue` | Initial text for an uncontrolled field. A defined model value takes priority. Later default changes apply to the next field that mounts. |
+| `multiline` | Creates a native multiline editor. Changing the mode recreates the native field. A controlled model survives the change. Focus, selection and uncontrolled edits belong to the old field. A new Vue key also starts a fresh field. |
+| `onBeforeTextChange` | Synchronous function from `TextInputEdit` to string. Return `edit.proposedText` to accept, `edit.text` to reject or a replacement to transform. The SDK evaluates IME composition when it commits. |
+| `@textChanged`, `@selectionChanged` | Receive a `TextInputChange` snapshot with `text`, optional `selectedTextRange` and optional `markedTextRange`. Offsets use UTF-16, with an exclusive end. Equal endpoints represent a caret. |
+| `placeholder`, `layout`, `style` | Set the empty-field hint, editing area and surface. Give a multiline field room for several lines. |
 
 ```vue
-<TextInput v-model="name" />
-<TextInput :modelValue="name" @update:modelValue="name = $event" />
+<script setup lang="ts">
+import { ref } from '@vue/runtime-core'
+import { TextInput, type TextInputEdit } from '@getcortexlabs/nitroui-vue'
+
+const code = ref('')
+function acceptCode({ text, proposedText }: TextInputEdit) {
+  return /^[0-9a-z]{0,6}$/i.test(proposedText) ? proposedText.toUpperCase() : text
+}
+</script>
+
+<template>
+  <TextInput v-model="code" :onBeforeTextChange="acceptCode" />
+  <TextInput multiline defaultValue="Draft" :layout="{ height: 100 }" />
+</template>
 ```
+
+Pass the decision function as a prop so its return value reaches native code immediately. Read `text`, `selectedTextRange`, `markedTextRange` and `isFocused` through a [native template ref](#native-template-refs). The same handle supports `focus()` and `blur()`.
 
 ## Pressable
 

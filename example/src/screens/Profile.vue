@@ -6,8 +6,9 @@ import Detail from './Detail.vue'
 import Rows from './Rows.vue'
 import Composer from './Composer.vue'
 import StyleLab from './StyleLab.vue'
+import TextLab from './TextLab.vue'
 
-const composerOpen = ref(false)
+const activeDemo = ref<'profile' | 'composer' | 'text'>('profile')
 const name = ref('')
 const count = ref(0)
 const extra = ref(false)
@@ -15,7 +16,8 @@ const navigation = useNavigation()
 </script>
 
 <template>
-  <Composer v-if="composerOpen" @close="composerOpen = false" @openSheet="navigation.present(Composer, { sheet: true })" />
+  <Composer v-if="activeDemo === 'composer'" @close="activeDemo = 'profile'" @openSheet="navigation.present(Composer, { sheet: true })" />
+  <TextLab v-else-if="activeDemo === 'text'" @close="activeDemo = 'profile'" />
   <ScrollView v-else :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, gap: 16 }">
       <Greeting :name="name" @clear="name = ''" />
@@ -29,7 +31,8 @@ const navigation = useNavigation()
         <Pressable disabled @press="count++"><Text>Disabled</Text></Pressable>
       </View>
       <Pressable @press="navigation.present(Detail, { name })"><Text>Open details</Text></Pressable>
-      <Pressable @press="composerOpen = true"><Text>Screen and keyboard</Text></Pressable>
+      <Pressable @press="activeDemo = 'composer'"><Text>Screen and keyboard</Text></Pressable>
+      <Pressable @press="activeDemo = 'text'"><Text>Typography and editing</Text></Pressable>
       <Pressable @press="navigation.present(StyleLab)"><Text>Layout and paint</Text></Pressable>
       <Pressable @press="navigation.present(Rows)"><Text>Open 1,000 rows</Text></Pressable>
       <Pressable @press="extra = !extra"><Text>{{ extra ? 'Hide fields' : 'Show fields' }}</Text></Pressable>
