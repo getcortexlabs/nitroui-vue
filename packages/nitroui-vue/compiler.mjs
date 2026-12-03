@@ -36,19 +36,19 @@ export function compileSfc(source, path) {
 }
 
 function vuePlugin(outputDirectory) {
-  const fontFile = /\.(ttf|otf)$/i
+  const nativeAsset = /\.(ttf|otf|png|jpe?g|webp|svg)$/i
   return {
     name: 'nitroui-vue-sfc',
     setup(build) {
       // Hand the actual file import to NitroUI's platform packager. Bun keeps
       // the original specifier of an external import, so re-export from the output's directory.
-      build.onLoad({ filter: fontFile }, ({ path }) => {
+      build.onLoad({ filter: nativeAsset }, ({ path }) => {
         const asset = relative(outputDirectory, path).split(sep).join('/')
         const specifier = asset.startsWith('../') ? asset : './' + asset
         return { contents: 'export { default } from ' + JSON.stringify(specifier), loader: 'js' }
       })
-      build.onResolve({ filter: fontFile }, ({ importer, path }) => {
-        if (fontFile.test(importer)) return { path, external: true }
+      build.onResolve({ filter: nativeAsset }, ({ importer, path }) => {
+        if (nativeAsset.test(importer)) return { path, external: true }
       })
       build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
         const { code } = compileSfc(await readFile(path, 'utf8'), path)

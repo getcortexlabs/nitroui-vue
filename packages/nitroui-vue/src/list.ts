@@ -2,6 +2,7 @@ import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, wat
 import { NitroModules } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
 import { snapshotStyle, type SharedStyle } from './style'
+import type { ListDataSource } from './list-data'
 import { exposeNative } from './handles'
 import type { Layout } from './layout'
 import { createHost } from './renderer'
@@ -20,17 +21,18 @@ const Cell = defineComponent({
   setup: props => () => props.content(),
 })
 
-export const ListView = defineComponent({
-  name: 'ListView',
-  props: {
-    items: { type: Array as PropType<readonly any[]>, required: true },
-    itemKey: { type: Function as PropType<(item: any) => string>, required: true },
-    itemHeight: Number,
-    style: Object as PropType<SharedStyle>,
-    layout: Object as PropType<Layout>,
-  },
-  setup(props, { slots, expose }) {
-    const hostRef = exposeNative(expose)
+const listProps = {
+  items: Array as PropType<readonly any[]>,
+  itemKey: Function as PropType<(item: any) => string>,
+  dataSource: Object as PropType<ListDataSource<any>>,
+  renderers: Object as PropType<Record<string, (row: { item: any; index: number }) => VNodeChild>>,
+  itemHeight: Number, animated: Boolean,
+  style: Object as PropType<SharedStyle>,
+  layout: Object as PropType<Layout>,
+}
+const ListHost = defineComponent({
+  props: { ...listProps, hostRef: { type: Function as PropType<(el: unknown) => void>, required: true } },
+  setup(props, { slots }) {
     const Native = NitroModules.getHybridClass<new (queue: typeof queueMicrotask) => NativeList>('renderer.ListView')
     const view = new Native(queueMicrotask)
     view.setHorizontal(false)
@@ -39,19 +41,25 @@ export const ListView = defineComponent({
     const context: AppContext = { ...instance.appContext, provides: instance.provides }
     const cells = new Map<number, { host: ReturnType<typeof createHost>; id: string }>()
     let previous: Snapshot = new Map()
-    let pending: Snapshot | undefined
+    let pending: { entries: Snapshot; animated: boolean } | undefined
+    let displayed: Snapshot = new Map()
+    let current: Snapshot | undefined
+    let version = 0
     let applying = false
     let active = true
     function release(cell: { host: ReturnType<typeof createHost> }) {
       cell.host.stop()
       cell.host.renderer.render(null, cell.host.root)
     }
-    function apply(entries: Snapshot) {
-      if (applying) { pending = entries; return }
+    function apply(entries: Snapshot, animated: boolean) {
+      if (applying) { pending = { entries, animated }; return }
+      current = entries
       applying = true
-      view.applySnapshot(Array.from(entries.values(), entry => entry.descriptor), false, (cellId, container, id, index) => {
-        const entry = entries.get(id)
-        if (!active || !entry) return
+      view.applySnapshot(Array.from(entries.values(), entry => entry.descriptor), animated, (cellId, container, id, index) => {
+        if (!active || current !== entries) return
+        // UIKit may still request a departing item while animating the next snapshot.
+        const entry = entries.get(id) ?? displayed.get(id)
+        if (!entry) return
         let cell = cells.get(cellId)
         if (!cell || !cell.host.root.native.equals(container)) {
           if (cell) release(cell)
@@ -59,35 +67,55 @@ export const ListView = defineComponent({
           cells.set(cellId, cell)
         }
         cell.id = id
-        const node = h(Cell, { key: id, content: () => slots.default?.({ item: entry.item, index }) })
+        const node = h(Cell, { key: id, content: () => {
+          const kind = entry.descriptor.type
+          let render = slots.default
+          if (props.dataSource) {
+            const byKind = props.renderers
+            if (byKind && Object.hasOwn(byKind, kind)) return byKind[kind]({ item: entry.item, index })
+            if (Object.hasOwn(slots, kind) && typeof slots[kind] === 'function') render = slots[kind]
+          }
+          return render?.({ item: entry.item, index })
+        } })
         node.appContext = context
         cell.host.renderer.render(node, cell.host.root)
         cell.host.flushLayout()
       }, () => {
-        if (!active) return
+        if (!active || current !== entries) return
+        displayed = entries
         for (const [key, cell] of cells) {
           if (!entries.has(cell.id)) { release(cell); cells.delete(key) }
         }
         applying = false
         const next = pending
         pending = undefined
-        if (next) apply(next)
+        if (next) apply(next.entries, next.animated)
       })
     }
     onMounted(() => watchEffect(() => {
       const entries: Snapshot = new Map()
       const height = props.itemHeight
+      view.setEstimatedItemSize(height)
+      if (props.dataSource) {
+        if (props.items || props.itemKey) throw new Error('ListView accepts either dataSource or items and itemKey.')
+        const snapshot = props.dataSource.getSnapshot()
+        for (const { id, item, version } of snapshot.entries) {
+          entries.set(id, { item, index: entries.size, descriptor: { id, type: item.type, height: item.height ?? height, version } })
+        }
+        apply(entries, snapshot.animated)
+        return
+      }
+      if (!props.items || !props.itemKey) throw new Error('ListView requires items and itemKey or a dataSource.')
       for (const [index, item] of props.items.entries()) {
         const id = props.itemKey(item)
         if (typeof id !== 'string' || entries.has(id)) throw new Error('ListView itemKey must return a unique string for each row.')
         const old = previous.get(id)
         const unchanged = old && old.item === item && old.index === index && old.descriptor.height === height
-        const version = unchanged ? old.descriptor.version : (old?.descriptor.version ?? 0) + 1
-        entries.set(id, { item, index, descriptor: { id, type: 'row', version, height } })
+        const rowVersion = unchanged ? old.descriptor.version : ++version
+        entries.set(id, { item, index, descriptor: { id, type: 'row', version: rowVersion, height } })
       }
       previous = entries
-      view.setEstimatedItemSize(height)
-      apply(entries)
+      apply(entries, props.animated)
     }, { flush: 'post' }))
     onBeforeUnmount(() => {
       active = false
@@ -96,6 +124,15 @@ export const ListView = defineComponent({
       for (const cell of cells.values()) release(cell)
       cells.clear()
     })
-    return () => h('nitro-native', { view, ref: hostRef, style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
+    return () => h('nitro-native', { view, ref: props.hostRef, style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
+  },
+})
+
+export const ListView = defineComponent({
+  name: 'ListView',
+  props: listProps,
+  setup(props, { expose, slots }) {
+    const hostRef = exposeNative(expose)
+    return () => h(ListHost, { ...props, hostRef, key: props.dataSource?.identity ?? 'items' }, slots)
   },
 })

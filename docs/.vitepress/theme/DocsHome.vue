@@ -5,11 +5,12 @@ import { useMotion } from './useMotion'
 import LayerStage from './LayerStage.vue'
 import PaintPlayground from './PaintPlayground.vue'
 import CodePlayground from './CodePlayground.vue'
+import ImagePlayground from './ImagePlayground.vue'
 import InsetPlayground from './InsetPlayground.vue'
 
 const home = ref<HTMLElement>()
 const name = ref('Vue')
-const demo = ref<'paint' | 'binding' | 'insets' | 'code'>('paint')
+const demo = ref<'paint' | 'binding' | 'insets' | 'code' | 'image'>('paint')
 const tab = ref<'template' | 'tree'>('template')
 const greeting = computed(() => name.value ? `Hello, ${name.value}!` : 'Hello, Vue!')
 const tree = computed(() => [
@@ -66,10 +67,12 @@ useMotion(scope => {
           <h2 v-if="demo === 'paint'">Style a <em>view.</em></h2>
           <h2 v-else-if="demo === 'binding'">Meet <em>v-model.</em></h2>
           <h2 v-else-if="demo === 'code'">Edit a <em>code.</em></h2>
+          <h2 v-else-if="demo === 'image'">Frame a <em>photo.</em></h2>
           <h2 v-else>Make room for the <em>keyboard.</em></h2>
           <p v-if="demo === 'paint'">Change the finish or narrow the card to wrap its labels. The preview uses the layout and style values from the native example.</p>
           <p v-else-if="demo === 'binding'">Edit the name to update the greeting. Switch to the view tree to see which native controls receive each value.</p>
           <p v-else-if="demo === 'code'">Type or paste up to six letters and digits. The native example uses the same rule to uppercase letters and reject invalid edits.</p>
+          <p v-else-if="demo === 'image'">Change how a square photograph fits a wide frame. The native gallery uses the same bundled JPEG and four resize modes.</p>
           <p v-else>Toggle the keyboard to compare two screens measured in the native example. All readings are in logical units.</p>
         </div>
         <div class="demo-switch" role="group" aria-label="Playground example">
@@ -77,8 +80,10 @@ useMotion(scope => {
           <button :aria-pressed="demo === 'binding'" @click="demo = 'binding'">Text binding</button>
           <button :aria-pressed="demo === 'insets'" @click="demo = 'insets'">Screen insets</button>
           <button :aria-pressed="demo === 'code'" @click="demo = 'code'">Code input</button>
+          <button :aria-pressed="demo === 'image'" @click="demo = 'image'">Image fit</button>
         </div>
         <PaintPlayground v-if="demo === 'paint'" />
+        <ImagePlayground v-else-if="demo === 'image'" />
         <CodePlayground v-else-if="demo === 'code'" />
         <InsetPlayground v-else-if="demo === 'insets'" />
         <div v-else class="lab-panel">

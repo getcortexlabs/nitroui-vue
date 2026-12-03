@@ -80,15 +80,45 @@ Wrap content in a `Pressable` and listen for `press`. A native tap recognizer em
 <Pressable :disabled="saving" @press="save"><Text>Save</Text></Pressable>
 ```
 
-## ScrollView
+## Image
 
-A `ScrollView` owns a native scroll view and its content container. Give it available space in a parent with a bounded height, or set an explicit height. Add Vue children directly to its default slot.
+Pass a bundled asset, native `Image` or `ImageLoader` through the `image` prop. The loader requests pixels when the view becomes visible and drops the request when it disappears. Pass a stable `recyclingKey` identifying the content in a recycled cell. When the key changes the native view clears the previous pixels before displaying the next result.
 
 ```vue
-<ScrollView :layout="{ height: 320 }">
-  <Text v-for="name in names" :key="name">{{ name }}</Text>
+<script setup lang="ts">
+import { Image } from '@getcortexlabs/nitroui-vue'
+import earth from './assets/earthrise.jpg'
+</script>
+
+<template>
+  <Image :image="earth" recyclingKey="earthrise" resizeMode="contain"
+    decodeSize="view" :layout="{ width: 240, height: 120 }" />
+</template>
+```
+
+| Option | Behavior |
+| --- | --- |
+| `resizeMode` | `cover` fills and crops (default), `contain` fits the whole image, `center` displays its original size, `stretch` fills both axes. |
+| `decodeSize` | `view` targets the measured view size. `original` requests full resolution. Center mode uses original resolution. |
+| `style.tintColor` | Recolors visible pixels while preserving their alpha. Removing it restores the original colors. |
+| `style.filter` | An ordered array such as `[{ dropShadow: { offsetX: 2, offsetY: 3, standardDeviation: 2, color: '#563b31' } }]`. Each shadow acts on the previous result. Available on iOS and Android API 31+. Removing the filter clears the chain. |
+
+Import the base PNG or JPEG and place matching `@2x` and `@3x` files beside it. NitroUI selects the density at runtime. Local WebP and the SVG subset supported by the native asset compiler also use this path. Give the view explicit layout dimensions. Set `image` to `undefined` to clear it. See **Images and scroll** in the example or **Image fit** in the [playground](/#playground). The example photograph is from the Apollo 8 mission. [NASA image record](https://images.nasa.gov/details/as08-14-2383)
+
+## ScrollView
+
+Direct children occupy a single native scrolling content view. Apply `layout` and `style` to the viewport and `contentLayout` and `contentStyle` to that inner view. A `ScrollViewHandle` exposes the viewport as `native` and its inner view as `content`. Both clear on unmount.
+
+```vue
+<ScrollView :layout="{ flex: 1 }"
+  :contentLayout="{ paddingHorizontal: 16, paddingBottom: safe.bottom + 16, gap: 12 }"
+  contentInsetAdjustmentBehavior="never" isNestedScrollingEnabled>
+  <TextInput placeholder="First field" />
+  <TextInput placeholder="Last field" />
 </ScrollView>
 ```
+
+Keep fixed headers outside the viewport. Both `showsVerticalScrollIndicator` and `showsHorizontalScrollIndicator` default to true. On iOS, `contentInsetAdjustmentBehavior` accepts `automatic` (default), `scrollableAxes`, `always` and `never`. Use `never` when your content already includes safe-area padding. On Android, enable `isNestedScrollingEnabled` when a parent sheet also scrolls. Its default is false. Removing a prop restores the native default.
 
 ## ListView
 
@@ -104,6 +134,36 @@ Use a `ListView` when the native cell pool should follow the viewport. Supply an
 
 The adapter uses the NitroUI 0.3.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. A different key unmounts the previous row and releases its listeners.
 
+### Typed data and targeted updates
+
+Use `dataSource` in place of `items` and `itemKey` to share immutable typed rows. A pair of `type` and `key` identifies a row. The type selects its native reuse pool and the matching renderer or named slot. A row can provide its own `height`.
+
+```ts
+import { h } from '@vue/runtime-core'
+import { Text, createListDataSource, type ListRenderers } from '@getcortexlabs/nitroui-vue'
+
+type Row =
+  | { type: 'header'; key: string; title: string }
+  | { type: 'note'; key: string; body: string }
+
+const source = createListDataSource<Row>([
+  { type: 'header', key: 'today', title: 'Today' },
+  { type: 'note', key: 'a', body: 'First observation' },
+])
+const renderers: ListRenderers<Row> = {
+  header: ({ item }) => h(Text, { text: item.title, fontWeight: 'bold' }),
+  note: ({ item }) => h(Text, { text: item.body }),
+}
+source.updateItem(1, { type: 'note', key: 'a', body: 'Revised observation' })
+```
+
+Bind these with `<ListView :dataSource="source" :renderers="renderers" />`. In a template, `#header="{ item, index }"` and `#note="{ item, index }"` are alternatives to renderer functions. The default slot is the fallback.
+
+- `insertItem(index, item)`, `updateItem(index, item)`, `moveItem(from, to)` and `removeItem(index)` animate by default. Pass a final `false` for an immediate update. `replaceData(rows, animated = false)` commits a whole snapshot.
+- Rows use object identity for content comparison by default. Pass a second argument to `createListDataSource` to compare immutable payloads by value. Changing identity or height always updates the row. The new snapshot keeps unaffected content versions. Moved rows receive the correct index.
+- Read `itemCount` and `getItem(index)` on the source. Multiple lists may borrow it. Swapping the source resets the native viewport and its cell state. Unmounting a list stops its observation and leaves the source available to other owners.
+- During an animated update, the list retains the newest pending snapshot. A reassigned cell keeps its native container and remounts the Vue subtree when the row identity changes. Keep persistent edits in the data source. The original `items` and `itemKey` mode also accepts an `animated` prop.
+
 ## Native template refs
 
 A component ref exposes its native NitroUI instance through `handle.native`. Use Vue’s `useTemplateRef` in an SFC and pass the matching handle type. After the component mounts, its target supports the operations of the underlying control.
@@ -113,7 +173,8 @@ A component ref exposes its native NitroUI instance through `handle.native`. Use
 | `View`, `Pressable` | `ViewHandle`, `PressableHandle` | Container view, including frame measurement and native animation |
 | `Text` | `TextHandle` | Label |
 | `TextInput` | `TextInputHandle` | Text input, including focus, blur and selection |
-| `ScrollView` | `ScrollViewHandle` | Native scroll viewport |
+| `ScrollView` | `ScrollViewHandle` | Native scroll viewport and content |
+| `Image` | `ImageHandle` | Native image view |
 | `ListView`, `NavigationStack` | `ListViewHandle`, `NavigationStackHandle` | Native view operations on the list or stack |
 
 ```vue

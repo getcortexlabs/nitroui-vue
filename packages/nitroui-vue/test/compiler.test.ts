@@ -59,16 +59,21 @@ test('the public bundler plugin keeps nested SFC and asset imports in the native
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
-test('the intermediate compiler keeps nested font imports relative to its output', async () => {
+test('the intermediate compiler forwards nested fonts and native images relative to its output', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'nitroui-font-import-'))
   try {
     await mkdir(join(dir, 'screens'))
     await mkdir(join(dir, 'generated'))
     const entry = join(dir, 'screens/Title.vue')
     const output = join(dir, 'generated/App.generated.ts')
-    await writeFile(entry, '<script setup>import face from "./face.otf"</script><template>{{ face }}</template>')
-    await writeFile(join(dir, 'screens/face.otf'), 'packaged by the native bundler')
+    const assets = ['face.otf', 'ridge.png', 'earth.jpg', 'orbit.svg', 'icon.webp']
+    const imports = assets.map((asset, i) => `import a${i} from "./${asset}"`).join('\n')
+    await writeFile(entry, `<script setup>
+${imports}
+</script><template>{{ [a0,a1,a2,a3,a4] }}</template>`)
+    for (const asset of assets) await writeFile(join(dir, 'screens', asset), 'native packager fixture')
     await compileVue(entry, output)
-    expect(await readFile(output, 'utf8')).toMatch(/from ["'][^"']*\.\.\/screens\/face\.otf["']/)
+    const code = await readFile(output, 'utf8')
+    for (const asset of assets) expect(code).toContain('../screens/' + asset)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })

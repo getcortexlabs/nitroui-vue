@@ -53,7 +53,7 @@ export function snapshotStyle(style?: Style): Style | undefined {
   return copy
 }
 
-function samePaint(a: unknown, b: unknown): boolean {
+export function samePaint(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
   const left = a as Record<string, unknown>, right = b as Record<string, unknown>

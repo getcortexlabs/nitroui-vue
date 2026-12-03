@@ -11,7 +11,7 @@ type Element = {
   children: HostNode[]
   paintContainer?: ReturnType<typeof Application.createView>
 } & (
-  | { kind: 'view'; native: View }
+  | { kind: 'view'; native: View; scroll?: ScrollView }
   | { kind: 'label'; native: Label }
   | { kind: 'input'; native: TextInput; stopObserving: () => void; onEdit?: (change: TextInputChange) => void; selection?: { remove(): void } }
 )
@@ -78,7 +78,7 @@ export function createHost(native: View, cell = false) {
         case 'nitro-scroll': {
           const native = new ScrollView()
           nitroLayout.NLSetOverflow(nitroLayout.NLNodeFromHandle(native.layoutNodePtr), nitroLayout.NLOverflowScroll)
-          return { ...base, kind: 'view', native }
+          return { ...base, kind: 'view', native, scroll: native }
         }
         case 'nitro-scroll-content': return { ...base, kind: 'view', native: new ScrollViewContent() }
         case 'nitro-view': {
@@ -181,6 +181,17 @@ export function createHost(native: View, cell = false) {
       }
       else if (key === 'style') {
         if (updateStyle(node.native, next ?? {}, previous ?? {}, node.paintContainer, Application.supportsShadows)) node.native.afterUpdate()
+        return
+      }
+      else if (node.kind === 'view' && node.scroll) {
+        const scroll = node.scroll
+        switch (key) {
+          case 'showsVerticalScrollIndicator': scroll.showsVerticalScrollIndicator = next ?? true; break
+          case 'showsHorizontalScrollIndicator': scroll.showsHorizontalScrollIndicator = next ?? true; break
+          case 'contentInsetAdjustmentBehavior': scroll.contentInsetAdjustmentBehavior = next ?? 'automatic'; break
+          case 'isNestedScrollingEnabled': scroll.isNestedScrollingEnabled = next ?? false; break
+          default: return
+        }
         return
       }
       else if (node.kind === 'label') {

@@ -553,3 +553,171 @@ test('native input snapshots, decisions and creation-only props follow each fiel
   removed(marked)
   expect(selections).toHaveLength(2)
 })
+
+test('scroll props and handles target a single persistent viewport and content host', async () => {
+  const { ScrollView } = await import('../src/components')
+  const { shallowRef } = await import('@vue/runtime-core')
+  const handle = shallowRef<import('../src/handles').ScrollViewHandle | null>(null)
+  Object.assign(nitroLayout, { NLSetOverflow() {} })
+  const custom = ref(true)
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(ScrollView, {
+    ref: handle, layout: { width: 200 },
+    ...(custom.value ? { contentLayout: { width: 100 }, contentStyle: { opacity: 0.5 },
+      showsHorizontalScrollIndicator: false, showsVerticalScrollIndicator: false,
+      contentInsetAdjustmentBehavior: 'never' as const, isNestedScrollingEnabled: true } : {}),
+  }, () => h(Text, { text: 'A field' }))), controller as any)
+  await nextTick()
+  const saved = handle.value!
+  const [viewport] = controller.view.children
+  const [content] = viewport.children
+  expect(saved.native as unknown).toBe(viewport)
+  expect(saved.content as unknown).toBe(content)
+  expect(widths.get(viewport.layoutNodePtr)).toBe(200)
+  expect(widths.get(content.layoutNodePtr)).toBe(100)
+  expect(content).toMatchObject({ opacity: 0.5, children: [{ text: 'A field' }] })
+  expect(viewport).toMatchObject({ showsHorizontalScrollIndicator: false, showsVerticalScrollIndicator: false,
+    contentInsetAdjustmentBehavior: 'never', isNestedScrollingEnabled: true })
+  custom.value = false
+  await nextTick()
+  expect(viewport.children).toHaveLength(1)
+  expect(viewport.children[0]).toBe(content)
+  expect(content).toMatchObject({ opacity: 1 })
+  expect(widths.get(content.layoutNodePtr)).toBeNaN()
+  expect(viewport).toMatchObject({ showsHorizontalScrollIndicator: true, showsVerticalScrollIndicator: true,
+    contentInsetAdjustmentBehavior: 'automatic', isNestedScrollingEnabled: false })
+  app.unmount()
+  expect(handle.value).toBeNull()
+  expect(saved.content).toBeNull()
+  expect(saved.native).toBeNull()
+})
+
+test('images commit the new identity with the source and restore tint, filters and defaults', async () => {
+  class Photo extends NativeView {
+    image?: object
+    recyclingKey?: string
+    decodeSize?: string
+    resizeMode?: string
+    commits: unknown[][] = []
+    tint?: number
+    shadows: unknown[][] = []
+    afterUpdate() { this.commits.push([this.recyclingKey, this.image, this.decodeSize, this.resizeMode]) }
+    setTintColor(color?: number) { this.tint = color }
+    setDropShadows(values: unknown[]) { this.shadows.push(values) }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => Photo } }))
+  const { Application } = await import('nitro-ui-renderer/hybrids')
+  Object.assign(Application, { supportsShadows: true })
+  const { Image } = await import('../src/image')
+  const { shallowRef } = await import('@vue/runtime-core')
+  const first = {}, second = {}
+  const source = shallowRef<object | undefined>(first)
+  const key = ref('first'), options = ref(true)
+  const a = { offsetX: 1, offsetY: 2, color: 'red' }, b = { ...a, offsetX: 3 }
+  const paint = reactive({ tintColor: 'blue', filter: [{ dropShadow: a }, { dropShadow: b }] })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Image, {
+    image: source.value as any, recyclingKey: key.value,
+    ...(options.value ? { resizeMode: 'center' as const, decodeSize: 'original' as const, style: paint } : {}),
+  })), controller as any)
+  const view = controller.view.children[0] as Photo
+  expect(view.commits.at(-1)).toEqual(['first', first, 'original', 'center'])
+  expect(view.tint).toBe(0x0000ffff)
+  expect(view.shadows.at(-1)).toMatchObject([{ offsetX: 1 }, { offsetX: 3 }])
+  key.value = 'second'
+  source.value = second
+  paint.filter.reverse()
+  paint.filter[0].dropShadow.color = 'blue'
+  await nextTick()
+  expect(view.image).toBe(second)
+  expect(view.commits.at(-1)).toEqual(['second', second, 'original', 'center'])
+  expect(view.shadows.at(-1)).toMatchObject([{ offsetX: 3, color: 0x0000ffff }, { offsetX: 1 }])
+  options.value = false
+  source.value = undefined
+  await nextTick()
+  expect(view.commits.at(-1)).toEqual(['second', undefined, 'view', 'cover'])
+  expect(view.tint).toBeUndefined()
+  expect(view.shadows.at(-1)).toEqual([])
+  source.value = first
+  await nextTick()
+  app.unmount()
+  expect(view.image).toBeUndefined()
+})
+
+test('a mixed list serializes snapshots, keeps departing rows during animation and releases the old source', async () => {
+  type Descriptor = { id: string; type: string; version: number }
+  type Bind = (cell: number, container: NativeView, id: string, index: number) => void
+  class NativeList extends NativeView {
+    commits: { rows: Descriptor[]; animated: boolean; bind: Bind; done: () => void }[] = []
+    released = false
+    setHorizontal() {}
+    setEstimatedItemSize() {}
+    applySnapshot(rows: Descriptor[], animated: boolean, bind: Bind, done: () => void) {
+      this.commits.push({ rows, animated, bind, done })
+    }
+    clearDataSource() { this.released = true }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => NativeList } }))
+  const { shallowRef } = await import('@vue/runtime-core')
+  const { ListView } = await import('../src/list')
+  const { createListDataSource } = await import('../src/list-data')
+  const header = { key: 'same', type: 'header', title: 'Header' }
+  const note = { key: 'same', type: 'note', title: 'Note' }
+  const original = createListDataSource([header, note])
+  const source = shallowRef(original)
+  const handle = shallowRef<import('../src/handles').ListViewHandle | null>(null)
+  const renderers = { header: ({ item }: { item: typeof header }) => h(Text, { text: item.title }) }
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(ListView, { ref: handle, dataSource: source.value, renderers }, {
+    note: ({ item }: { item: typeof note }) => h(Text, { text: item.title }),
+  })), controller as any)
+  await nextTick()
+  const list = controller.view.children[0] as NativeList
+  expect(handle.value?.native as unknown).toBe(list)
+  const cell = Object.assign(new NativeView(), { equals(other: unknown) { return this === other } })
+  const initial = list.commits[0]
+  const [headerId, noteId] = initial.rows.map(row => row.id)
+  initial.bind(1, cell, headerId, 0)
+  expect((cell.children[0] as Label).text).toBe('Header')
+  initial.bind(1, cell, noteId, 1)
+  expect((cell.children[0] as Label).text).toBe('Note')
+  initial.done()
+  original.removeItem(1)
+  await nextTick()
+  const removal = list.commits[1]
+  expect(removal.animated).toBe(true)
+  expect(removal.rows).toEqual([initial.rows[0]])
+  removal.bind(1, cell, noteId, 1)
+  expect((cell.children[0] as Label).text).toBe('Note')
+  original.updateItem(0, { ...header, title: 'First edit' })
+  await nextTick()
+  original.updateItem(0, { ...header, title: 'Final edit' }, false)
+  await nextTick()
+  expect(list.commits).toHaveLength(2)
+  removal.done()
+  expect(cell.children).toHaveLength(0)
+  const edit = list.commits[2]
+  expect(edit.animated).toBe(false)
+  edit.bind(1, cell, headerId, 0)
+  expect((cell.children[0] as Label).text).toBe('Final edit')
+  source.value = createListDataSource([note])
+  await nextTick()
+  expect(list.released).toBe(true)
+  expect(cell.children).toHaveLength(0)
+  const replacement = controller.view.children[0] as NativeList
+  expect(handle.value?.native as unknown).toBe(replacement)
+  edit.bind(1, cell, headerId, 0)
+  edit.done()
+  original.removeItem(0)
+  await nextTick()
+  expect(cell.children).toHaveLength(0)
+  expect(replacement.commits).toHaveLength(1)
+  const last = replacement.commits[0]
+  last.bind(1, cell, noteId, 0)
+  expect((cell.children[0] as Label).text).toBe('Note')
+  app.unmount()
+  last.bind(1, cell, noteId, 0)
+  last.done()
+  expect(cell.children).toHaveLength(0)
+  expect(handle.value).toBeNull()
+})
