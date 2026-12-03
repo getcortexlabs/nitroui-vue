@@ -18,6 +18,9 @@ export default defineConfig({
       { text: 'Guide', items: [
         { text: 'Getting started', link: '/guide/getting-started' },
         { text: 'Your first screen', link: '/guide/first-screen' },
+        { text: 'Hermes and networking', link: '/guide/runtime-and-networking' },
+        { text: 'Persistent drafts', link: '/guide/persistent-drafts' },
+        { text: 'App-owned native modules', link: '/guide/native-modules' },
         { text: 'How rendering works', link: '/guide/renderer' },
         { text: 'Builds and upgrades', link: '/guide/builds-and-upgrades' },
         { text: 'Performance', link: '/guide/performance' },
