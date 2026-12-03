@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "compile": "bun compile.ts",
-    "watch": "bun --watch compile.ts",
+    "watch": "bun compile.ts --watch",
     "setup": "bun setup.ts && nitro-ui prepare",
     "start": "bun run compile && nitro-ui start",
     "ios": "bun run compile && nitro-ui ios",

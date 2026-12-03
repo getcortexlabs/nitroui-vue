@@ -1,8 +1,8 @@
 # Your first screen
 
-The example fits in a single component. Type into the native input and Vue updates a label in the same window.
+The profile screen owns the name. Its child receives it as a prop and emits a clear event back to the form. Type into the native input to see the greeting change.
 
-<<< ../../example/src/App.vue
+<<< ../../example/src/screens/Greeting.vue
 
 ## Follow one edit
 
@@ -21,7 +21,7 @@ The example imports the compiled component and registers it once. NitroUI calls 
 
 ## On iOS and Android
 
-Both captures show the example after typing **Rafa** into the native text field. The iOS app ran in Release on an iPhone 17 simulator. The Android app ran in Debug on a Pixel 7 emulator with API 36.
+Both captures show the 0.1.0 example after typing **Rafa** into the native text field. The iOS app ran in Release on an iPhone 17 simulator. The Android app ran in Debug on a Pixel 7 emulator with API 36.
 
 <div class="native-captures">
   <figure><img class="native-screen" src="/example-ios.png" width="200" alt="iPhone showing Hello, Rafa! above the active field containing Rafa." /><figcaption>iOS 26.2</figcaption></figure>

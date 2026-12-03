@@ -1,0 +1,272 @@
+[
+  {
+    "version": "v0.1.0",
+    "trial": 0,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.9185000000006767,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 0,
+    "name": "text",
+    "updates": 30,
+    "ms": 21.25604199999998,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 0,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.9529590000001917,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 0,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.7932919999993828,
+    "solves": 0,
+    "applies": 0
+  },
+  {
+    "version": "current",
+    "trial": 0,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.720790999999736,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 0,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.95049999999992,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 1,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.8127500000000509,
+    "solves": 0,
+    "applies": 0
+  },
+  {
+    "version": "current",
+    "trial": 1,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.68829099999948,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 1,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.9381249999996726,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 1,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.8616250000004584,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 1,
+    "name": "text",
+    "updates": 30,
+    "ms": 9.339375000000473,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 1,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.9289580000004207,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 2,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.9278330000006463,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 2,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.818874999999935,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 2,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.9014170000000377,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 2,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.8362499999993815,
+    "solves": 0,
+    "applies": 0
+  },
+  {
+    "version": "current",
+    "trial": 2,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.610916999999972,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 2,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.8847079999995913,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 3,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.8187499999994543,
+    "solves": 0,
+    "applies": 0
+  },
+  {
+    "version": "current",
+    "trial": 3,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.551500000000487,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 3,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.806499999999687,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 3,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.8377500000005966,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 3,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.583749999999782,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 3,
+    "name": "burst",
+    "updates": 30,
+    "ms": 4.147041000000172,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 4,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.8637079999998605,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 4,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.411417000000256,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "v0.1.0",
+    "trial": 4,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.6453749999991487,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 4,
+    "name": "equal",
+    "updates": 30,
+    "ms": 0.7424590000000535,
+    "solves": 0,
+    "applies": 0
+  },
+  {
+    "version": "current",
+    "trial": 4,
+    "name": "text",
+    "updates": 30,
+    "ms": 8.071208000000297,
+    "solves": 30,
+    "applies": 30
+  },
+  {
+    "version": "current",
+    "trial": 4,
+    "name": "burst",
+    "updates": 30,
+    "ms": 3.6601670000000013,
+    "solves": 30,
+    "applies": 30
+  }
+]

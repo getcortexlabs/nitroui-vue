@@ -1,6 +1,6 @@
 # NitroUI Vue
 
-A community Vue 3 renderer for NitroUI. Use `View`, `Text` and `TextInput` to build native iOS and Android screens.
+A community Vue 3 renderer for NitroUI. Build native iOS and Android screens with Vue components, scrollable content, recycled lists and a native navigation stack.
 
 ## Install
 
@@ -31,4 +31,4 @@ const App = defineComponent(() => {
 registerApp(App)
 ```
 
-For a Vue template with `<script setup>` and `v-model`, see the [single-file component and compiler setup](https://github.com/getcortexlabs/nitroui-vue/tree/main/example). The package uses the public NitroUI native bindings and ships TypeScript for the NitroUI bundler.
+For nested Vue templates, the Bun compiler and a native demo, see the [single-file component and compiler setup](https://github.com/getcortexlabs/nitroui-vue/tree/main/example). The package uses the public NitroUI native bindings and ships TypeScript for the NitroUI bundler.

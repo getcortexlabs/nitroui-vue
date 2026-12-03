@@ -41,7 +41,7 @@ cd example
 bun run watch
 ```
 
-Edit `example/src/App.vue`. The watcher compiles this file into `App.generated.ts`, the entry module consumed by NitroUI's bundler. For a one-off compilation, use `bun run compile`. The sample compiler handles this one single-file component with an inline template and `<script setup>`.
+Edit a component under `example/src/`, such as `screens/Greeting.vue`. The Bun compiler resolves relative imports, including nested Vue components and TypeScript, and writes `App.generated.ts` for the NitroUI bundler. Invalid templates report the source file and keep the last successful output. The next valid edit rebuilds it. The example accepts the generated module in its development entry and remounts the root component when it changes. Local state resets. For a single compilation, use `bun run compile`.
 
 ## Choose a device
 
@@ -74,3 +74,9 @@ bun run docs:dev
 ```
 
 The renderer tests exercise text edits, listener cleanup, keyed reordering and reactive layout props. To check native behavior, run the screen on the target platform.
+
+### Use the compiler in your own app
+
+The compiler and components described here ship from this checkout. Install the workspace tarball while npm's stable version is 0.1.0. Use Bun and add `@vue/compiler-sfc` as a development dependency matching your Vue runtime. In a build script, call `compileVue(entry, output)` from `@getcortexlabs/nitroui-vue/compiler`, or call `watchVue(entry, output, sourceDirectory)` to watch the source directory recursively. The native entry imports the generated module. To reload on save, accept that module in the development entry as shown below. Native styling uses layout props.
+
+<<< ../../example/src/main.ts

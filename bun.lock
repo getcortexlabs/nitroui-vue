@@ -32,11 +32,16 @@
       "name": "@getcortexlabs/nitroui-vue",
       "version": "0.1.0",
       "peerDependencies": {
+        "@vue/compiler-sfc": "^3.5.46",
         "@vue/runtime-core": "^3.5.46",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-layout": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
         "nitro-ui-runtime": "0.3.0",
       },
+      "optionalPeers": [
+        "@vue/compiler-sfc",
+      ],
     },
   },
   "packages": {

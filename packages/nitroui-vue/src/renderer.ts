@@ -1,6 +1,8 @@
-import { createRenderer, type Component } from '@vue/runtime-core'
-import { Application, Label, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
-import { updateLayout } from './layout'
+import { createRenderer, type Component, type InjectionKey } from '@vue/runtime-core'
+import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
+import { sameLayout, updateLayout } from './layout'
+
+export const controllerKey: InjectionKey<ViewController> = Symbol('ViewController')
 
 type Element = {
   parent: Element | null
@@ -47,28 +49,35 @@ function dispose(node: HostNode) {
   node.children.forEach(dispose)
 }
 
-/** Mount a Vue tree into an existing native controller. Call app.unmount() to detach it. */
-export function mount(component: Component, controller: ViewController) {
-  const root: Element = { kind: 'view', native: controller.view, parent: null, children: [] }
+export function createHost(native: View, cell = false) {
+  const root: Element = { kind: 'view', native, parent: null, children: [] }
   let queued = false
   let active = true
+  function flushLayout() {
+    if (!active || !queued) return
+    queued = false
+    const frame = cell ? undefined : native.getFrame()
+    const node = layoutNode(root)
+    nitroLayout.NLSolve(node, frame?.width ?? NaN, frame?.height ?? NaN)
+    nitroLayout.NLApplyLayout(node)
+  }
   function requestLayout() {
     if (queued || !active) return
     queued = true
-    queueMicrotask(() => {
-      queued = false
-      if (!active) return
-      const { width, height } = root.native.getFrame()
-      const node = layoutNode(root)
-      nitroLayout.NLSolve(node, width, height)
-      nitroLayout.NLApplyLayout(node)
-    })
+    queueMicrotask(flushLayout)
   }
 
   const renderer = createRenderer<HostNode, Element>({
-    createElement(tag) {
+    createElement(tag, _namespace, _is, props) {
       const base = { parent: null, children: [] }
       switch (tag) {
+        case 'nitro-native': return { ...base, kind: 'view', native: props!.view }
+        case 'nitro-scroll': {
+          const native = new ScrollView()
+          nitroLayout.NLSetOverflow(nitroLayout.NLNodeFromHandle(native.layoutNodePtr), nitroLayout.NLOverflowScroll)
+          return { ...base, kind: 'view', native }
+        }
+        case 'nitro-scroll-content': return { ...base, kind: 'view', native: new ScrollViewContent() }
         case 'nitro-view': return { ...base, kind: 'view', native: Application.createView() }
         case 'nitro-text': return { ...base, kind: 'label', native: new Label() }
         case 'nitro-input': {
@@ -107,7 +116,11 @@ export function mount(component: Component, controller: ViewController) {
       // Vue uses empty text nodes and comments as fragment and v-if anchors.
       const index = anchor ? parent.children.indexOf(anchor) : parent.children.length
       if (isElement(child)) {
-        const next = parent.children.slice(index).find(isElement)
+        let next: Element | undefined
+        for (let i = index; i < parent.children.length; i++) {
+          const candidate = parent.children[i]
+          if (isElement(candidate)) { next = candidate; break }
+        }
         if (next) {
           parent.native.insertBefore(child.native, next.native)
           nitroLayout.NLInsertBefore(layoutNode(parent), layoutNode(child), layoutNode(next))
@@ -133,6 +146,12 @@ export function mount(component: Component, controller: ViewController) {
       requestLayout()
     },
     setElementText(node, text) {
+      if (node.kind === 'label' && node.children.length === 1 && node.children[0].kind === 'text') {
+        node.children[0].value = text
+        syncLabel(node)
+        requestLayout()
+        return
+      }
       for (const child of [...node.children]) {
         detach(child)
         dispose(child)
@@ -146,7 +165,10 @@ export function mount(component: Component, controller: ViewController) {
       requestLayout()
     },
     patchProp(node, key, previous, next) {
-      if (key === 'layout') updateLayout(layoutNode(node), next ?? {}, previous ?? {})
+      if (key === 'layout') {
+        if (sameLayout(next ?? {}, previous ?? {})) return
+        updateLayout(layoutNode(node), next ?? {}, previous ?? {})
+      }
       else if (key === 'fontSize' && node.kind === 'label') node.native.fontSize = next ?? 17
       else if (key === 'modelValue' && node.kind === 'input') node.native.setText(next ?? '')
       else if (key === 'placeholder' && node.kind === 'input') node.native.placeholder = next ?? undefined
@@ -159,12 +181,19 @@ export function mount(component: Component, controller: ViewController) {
     },
   })
 
-  const app = renderer.createApp(component)
-  const size = controller.addOnSizeChangedListener(requestLayout)
+  return { renderer, root, requestLayout, flushLayout, stop() { active = false } }
+}
+
+/** Mount a Vue tree into an existing native controller. Call app.unmount() to detach it. */
+export function mount(component: Component, controller: ViewController) {
+  const host = createHost(controller.view)
+  const app = host.renderer.createApp(component)
+  app.provide(controllerKey, controller)
+  const size = controller.addOnSizeChangedListener(host.requestLayout)
   app.onUnmount(() => {
-    active = false
+    host.stop()
     size.remove()
   })
-  app.mount(root)
+  app.mount(host.root)
   return app
 }

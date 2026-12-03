@@ -1,0 +1,36 @@
+<script setup lang="ts">
+import { ref } from '@vue/runtime-core'
+import { Pressable, ScrollView, Text, TextInput, View, useNavigation } from '@getcortexlabs/nitroui-vue'
+import Greeting from './Greeting.vue'
+import Detail from './Detail.vue'
+import Rows from './Rows.vue'
+
+const name = ref('')
+const count = ref(0)
+const extra = ref(false)
+const navigation = useNavigation()
+</script>
+
+<template>
+  <ScrollView :layout="{ flexGrow: 1 }">
+    <View :layout="{ padding: 28, gap: 16 }">
+      <Greeting :name="name" @clear="name = ''" />
+      <View :layout="{ flexDirection: 'row', alignItems: 'center', margin: 4, gap: 12 }">
+        <Text>Name</Text>
+        <TextInput v-model="name" placeholder="Your name" :layout="{ flexGrow: 1, height: 48 }" />
+      </View>
+      <View :layout="{ flexDirection: 'row', alignItems: 'center', gap: 12, margin: 4 }">
+        <Pressable @press="count++"><Text>Increment</Text></Pressable>
+        <Text>Count {{ count }}</Text>
+        <Pressable disabled @press="count++"><Text>Disabled</Text></Pressable>
+      </View>
+      <Pressable @press="navigation.present(Detail, { name })"><Text>Open details</Text></Pressable>
+      <Pressable @press="navigation.present(Rows)"><Text>Open 1,000 rows</Text></Pressable>
+      <Pressable @press="extra = !extra"><Text>{{ extra ? 'Hide fields' : 'Show fields' }}</Text></Pressable>
+      <View v-if="extra" :layout="{ gap: 12 }">
+        <Text v-for="i in 30" :key="i">Field {{ i }}</Text>
+        <TextInput placeholder="Last field" :layout="{ height: 48 }" />
+      </View>
+    </View>
+  </ScrollView>
+</template>

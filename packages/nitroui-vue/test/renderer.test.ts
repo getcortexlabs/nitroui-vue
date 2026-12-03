@@ -36,6 +36,8 @@ class Input extends NativeView {
 mock.module('nitro-ui-renderer/hybrids', () => ({
   Application: { createView: () => new NativeView(), createTextInput: () => new Input() },
   Label,
+  ScrollView: NativeView,
+  ScrollViewContent: NativeView,
 }))
 
 type Node = NativeView['layoutNodePtr']
@@ -44,6 +46,7 @@ Object.assign(globalThis, {
   nitroLayout: {
     NLNodeFromHandle: (node: Node) => node,
     NLSetWidth: (node: Node, width: number) => widths.set(node, width),
+    NLSetFlexGrow() {},
     NLAppendChild: (parent: Node, child: Node) => parent.children.push(child),
     NLInsertBefore: (parent: Node, child: Node, anchor: Node) =>
       parent.children.splice(parent.children.indexOf(anchor), 0, child),
@@ -114,4 +117,173 @@ test('mutating and removing a reactive width updates the existing layout node', 
   await nextTick()
   expect(widths.get(node)).toBeNaN()
   app.unmount()
+})
+
+test('identical styles skip native work while pending layout cancels on unmount', async () => {
+  const value = ref({ width: 20 })
+  const frames: number[][] = []
+  const oldSolve = nitroLayout.NLSolve
+  let resize = () => {}
+  let removed = false
+  const controller = { view: new NativeView(), addOnSizeChangedListener(fn: () => void) {
+    resize = fn
+    return { remove() { removed = true } }
+  } }
+  nitroLayout.NLSolve = (_, w, h) => { frames.push([w, h]) }
+  try {
+    const app = mount(defineComponent(() => () => h(View, { layout: value.value })), controller as any)
+    await nextTick()
+    expect(frames).toEqual([[320, 640]])
+    value.value = { width: 20 }
+    await nextTick()
+    expect(frames).toHaveLength(1)
+    controller.view.getFrame = () => ({ width: 640, height: 320 })
+    resize(); resize()
+    await Promise.resolve()
+    expect(frames.at(-1)).toEqual([640, 320])
+    resize()
+    app.unmount()
+    await Promise.resolve()
+    expect(frames).toHaveLength(2)
+    expect(removed).toBe(true)
+  } finally { nitroLayout.NLSolve = oldSolve }
+})
+
+test('reactive row, alignment and four margins reset on the existing native view', async () => {
+  const calls: unknown[][] = []
+  Object.assign(nitroLayout, {
+    NLRow: 2, NLColumn: 1, NLAlignCenter: 3, NLAlignStretch: 4, NLPoint: 0,
+    NLLeft: 1, NLRight: 2, NLTop: 3, NLBottom: 4,
+    NLSetFlexDirection: (_: unknown, value: number) => calls.push(['direction', value]),
+    NLSetAlignItems: (_: unknown, value: number) => calls.push(['align', value]),
+    NLSetMargin: (_: unknown, edge: number, value: number) => calls.push(['margin', edge, value]),
+  })
+  const style = reactive<import('../src/layout').Layout>({})
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(View, { layout: style })), controller as any)
+  const view = controller.view.children[0]
+  Object.assign(style, { flexDirection: 'row', alignItems: 'center', margin: 7 })
+  await nextTick()
+  expect(calls).toContainEqual(['direction', 2])
+  expect(calls).toContainEqual(['align', 3])
+  for (const edge of [1, 2, 3, 4]) expect(calls).toContainEqual(['margin', edge, 7])
+  delete style.flexDirection; delete style.alignItems; delete style.margin
+  await nextTick()
+  expect(calls).toContainEqual(['direction', 1])
+  expect(calls).toContainEqual(['align', 4])
+  for (const edge of [1, 2, 3, 4]) expect(calls).toContainEqual(['margin', edge, 0])
+  expect(controller.view.children[0]).toBe(view)
+  app.unmount()
+})
+
+test('reordered keyed inputs keep their native instance and edit the correct record', async () => {
+  const keys = ref(['one', 'two', 'three'])
+  const changes: string[] = []
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Fragment, null, keys.value.map(key =>
+    h(Fragment, { key }, [h(TextInput, { 'onUpdate:modelValue': (text: string) => changes.push(key + '=' + text) })])))), controller as any)
+  const original = controller.view.children.slice()
+  keys.value.reverse()
+  await nextTick()
+  expect(controller.view.children).toEqual([...original].reverse())
+  expect(controller.view.layoutNodePtr.children).toEqual([...original].reverse().map(v => v.layoutNodePtr))
+  ;(controller.view.children[0] as Input).onEdit!({ text: 'new' })
+  expect(changes).toEqual(['three=new'])
+  app.unmount()
+})
+
+test('tap replacements, disabled state and unmount release the native callback', async () => {
+  class Tap {
+    static recent: Tap
+    isEnabled = true
+    onTap?: () => void
+    disposed = false
+    constructor() { Tap.recent = this }
+    dispose() { this.disposed = true }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => Tap } }))
+  const { Pressable } = await import('../src/pressable')
+  const events: number[] = []
+  const version = ref(1)
+  const disabled = ref(false)
+  const listeners: Tap[][] = []
+  Object.assign(NativeView.prototype, { setGestureRecognizers(gestures: Tap[]) { listeners.push(gestures) } })
+  const app = mount(defineComponent(() => () => {
+    const current = version.value
+    return h(Pressable, { disabled: disabled.value, onPress: () => events.push(current) })
+  }), makeController() as any)
+  const tap = Tap.recent
+  tap.onTap!()
+  version.value = 2
+  await nextTick()
+  tap.onTap!()
+  disabled.value = true
+  await nextTick()
+  expect(tap.isEnabled).toBe(false)
+  tap.onTap!()
+  expect(events).toEqual([1, 2])
+  app.unmount()
+  expect(listeners.at(-1)).toEqual([])
+  expect(tap.onTap).toBeUndefined()
+  expect(tap.disposed).toBe(true)
+})
+
+test('a recycled cell unmounts its old row and ignores callbacks after teardown', async () => {
+  type Item = { id: string }
+  type Bind = (cell: number, view: NativeView, id: string, index: number) => void
+  class NativeList extends NativeView {
+    static recent: NativeList
+    bind!: Bind
+    applied!: () => void
+    keys: string[] = []
+    disconnected = false
+    constructor() { super(); NativeList.recent = this }
+    setEstimatedItemSize() {}
+    setHorizontal() {}
+    applySnapshot(items: Item[], _animated: boolean, bind: Bind, done: () => void) {
+      this.keys = items.map(item => item.id)
+      this.bind = bind
+      this.applied = done
+    }
+    clearDataSource() { this.disconnected = true }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => NativeList } }))
+  const { ListView } = await import('../src/list')
+  const { inject, provide, onUnmounted } = await import('@vue/runtime-core')
+  const items = ref([{ id: 'a' }, { id: 'b' }])
+  const removed: string[] = []
+  const Row = defineComponent({
+    props: { id: { type: String, required: true } },
+    setup(props) {
+      const prefix = inject('row-prefix')
+      onUnmounted(() => removed.push(props.id))
+      return () => h(Text, null, () => prefix + props.id)
+    },
+  })
+  const app = mount(defineComponent(() => {
+    provide('row-prefix', 'item ')
+    return () => h(ListView, { items: items.value, itemKey: item => item.id }, {
+      default: ({ item }: { item: Item }) => h(Row, { id: item.id }),
+    })
+  }), makeController() as any)
+  await nextTick()
+  const native = NativeList.recent
+  const container = Object.assign(new NativeView(), { equals(other: unknown) { return other === this } })
+  native.bind(0, container, 'a', 0)
+  expect((container.children[0] as Label).text).toBe('item a')
+  native.bind(0, container, 'b', 1)
+  expect((container.children[0] as Label).text).toBe('item b')
+  expect(removed).toEqual(['a'])
+  items.value = [{ id: 'c' }]
+  await nextTick()
+  expect(native.keys).toEqual(['a', 'b'])
+  native.applied()
+  expect(native.keys).toEqual(['c'])
+  native.applied()
+  expect(removed).toEqual(['a', 'b'])
+  expect(container.children).toHaveLength(0)
+  app.unmount()
+  expect(native.disconnected).toBe(true)
+  native.bind(0, container, 'c', 0)
+  expect(container.children).toHaveLength(0)
 })

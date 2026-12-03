@@ -2,7 +2,7 @@
 
 A community Vue 3 renderer for [NitroUI](https://nitro-ui.com/). Write a screen in a Vue single-file component and mount it into a native iOS or Android window.
 
-The first three components are `View`, `Text` and `TextInput`. This example binds a native text field to a Vue ref. Typing a name updates the label above it.
+Version 0.1.0 ships `View`, `Text` and `TextInput`. This example binds a native text field to a Vue ref. Typing a name updates the label above it.
 
 ```vue
 <script setup lang="ts">
@@ -66,6 +66,7 @@ Run `bun run docs:dev` from the repository root to open the VitePress site. It i
 - [Getting started](docs/guide/getting-started.md) covers the toolchain, build and dev server.
 - [Components](docs/reference/components.md) and [layout](docs/reference/layout.md) document the supported props.
 - [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
+- [Performance](docs/guide/performance.md) compares the Vue and React renderers in native release builds.
 - [How rendering works](docs/guide/renderer.md) follows a Vue update into the native tree.
 
 ## Working on the renderer
@@ -76,6 +77,6 @@ bun run test
 bun run docs:build
 ```
 
-The host implementation is in [renderer.ts](packages/nitroui-vue/src/renderer.ts). The example compiler handles [App.vue](example/src/App.vue) with `<script setup>` and an inline template. Navigation, lists and CSS support are still open areas for the project.
+The host implementation is in [renderer.ts](packages/nitroui-vue/src/renderer.ts). The [example app](example/src/App.vue) uses nested Vue files, a native screen stack, scrollable forms, taps and a recycled 1,000-row list. These additions are available in the repository checkout. See the [component reference](docs/reference/components.md) and [navigation API](docs/reference/app.md).
 
 To publish a version, update `packages/nitroui-vue/package.json` and publish a GitHub Release with the matching tag (for example, `v0.1.0`). GitHub Actions runs the typecheck and tests, then publishes the renderer to npm. Stable releases use `latest` and prereleases use `next`.

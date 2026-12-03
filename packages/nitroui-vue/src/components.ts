@@ -23,6 +23,12 @@ export const Text: FunctionalComponent<TextProps> = (props, { slots }) =>
 View.inheritAttrs = false
 Text.inheritAttrs = false
 
+export const ScrollView: FunctionalComponent<ViewProps> = (props, { slots }) =>
+  h('nitro-scroll', { layout: { flexGrow: 1, ...props.layout } }, [
+    h('nitro-scroll-content', null, slots.default?.()),
+  ])
+ScrollView.inheritAttrs = false
+
 export const TextInput = defineComponent({
   name: 'TextInput',
   props: {

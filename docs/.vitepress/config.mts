@@ -16,6 +16,7 @@ export default defineConfig({
         { text: 'Getting started', link: '/guide/getting-started' },
         { text: 'Your first screen', link: '/guide/first-screen' },
         { text: 'How rendering works', link: '/guide/renderer' },
+        { text: 'Performance', link: '/guide/performance' },
       ] },
       { text: 'API reference', items: [
         { text: 'Components', link: '/reference/components' },
