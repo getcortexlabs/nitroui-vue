@@ -65,6 +65,8 @@ Open **Layout and paint** in the example to try percentage widths, wrapping, gra
 
 The renderer uses Vue’s `createRenderer` with NitroUI’s public `/hybrids` bindings. It keeps the native view order and layout tree in sync when Vue moves or removes children. NitroUI 0.3.0 includes React as a dependency of its native renderer package.
 
+Measure a control through a [native template ref](docs/reference/components.md#native-template-refs), or open **Screen and keyboard** to try controller size, safe area, appearance and keyboard overlap in the root and in a sheet. [Screen context](docs/reference/app.md#screen-context)
+
 ## Documentation
 
 Run `bun run docs:dev` from the repository root to open the VitePress site. It includes an interactive layout and paint playground, a text-binding inspector, native captures and a guide from installation through the first screen.

@@ -1,9 +1,9 @@
-import { createRenderer, type Component, type InjectionKey } from '@vue/runtime-core'
+import { createRenderer, type Component } from '@vue/runtime-core'
 import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
 import { updateStyle } from './style'
 import { sameLayout, updateLayout } from './layout'
 
-export const controllerKey: InjectionKey<ViewController> = Symbol('ViewController')
+import { controllerKey } from './controller'
 
 type Element = {
   parent: Element | null

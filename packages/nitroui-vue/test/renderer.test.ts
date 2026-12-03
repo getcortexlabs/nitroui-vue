@@ -351,3 +351,121 @@ test('in-place gradient and shadow edits repaint, clear and keep native identity
   expect(controller.view.children[0]).toBe(view)
   app.unmount()
 })
+
+test('template handles survive keyed moves and clear both levels on removal', async () => {
+  const { shallowRef } = await import('@vue/runtime-core')
+  type Handle = import('../src/handles').TextInputHandle
+  const handle = shallowRef<Handle | null>(null)
+  const ids = ref(['a', 'b'])
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Fragment, null, ids.value.map(key =>
+    h(TextInput, { key, ref: key === 'a' ? handle : undefined })))), controller as any)
+  await nextTick()
+  const first = handle.value!
+  expect(first.native as unknown).toBe(controller.view.children[0])
+  ids.value.reverse()
+  await nextTick()
+  expect(handle.value).toBe(first)
+  expect(first.native as unknown).toBe(controller.view.children[1])
+  ids.value = ['b']
+  await nextTick()
+  expect(handle.value).toBeNull()
+  expect(first.native).toBeNull()
+  ids.value.push('a')
+  await nextTick()
+  const replacement = handle.value!
+  expect(replacement).not.toBe(first)
+  expect(replacement.native).toBeTruthy()
+  app.unmount()
+  expect(handle.value).toBeNull()
+  expect(replacement.native).toBeNull()
+})
+
+test('nested controller observations start from native state and release with their Vue scope', async () => {
+  const { provideViewController, useViewController, useKeyboardInset, useSafeAreaInsets, useViewControllerSize } = await import('../src/controller')
+  function signal<T>(initial: T) {
+    let value = initial
+    const live = new Set<(next: T) => void>()
+    const pending = new Set<(next: T) => void>()
+    return {
+      read: () => value, live,
+      subscribe(fn: (next: T) => void) { live.add(fn); pending.add(fn); return { remove() { live.delete(fn) } } },
+      emit(next: T) { value = next; for (const listener of pending) listener(next) },
+    }
+  }
+  function screen(height: number) {
+    const size = signal({ width: 320, height })
+    const safe = signal({ top: 12, bottom: 8, left: 0, right: 0 })
+    const keyboard = signal(0)
+    const controller = {
+      view: Object.assign(new NativeView(), { getFrame: size.read }),
+      addOnSizeChangedListener: size.subscribe,
+      addOnSafeAreaInsetsChangedListener: safe.subscribe,
+      addOnKeyboardInsetChangedListener: keyboard.subscribe,
+      get keyboardInset() { return keyboard.read() },
+    }
+    Object.defineProperty(controller.view, 'safeAreaInsets', { get: safe.read })
+    return { size, safe, keyboard, controller }
+  }
+  const root = screen(640), sheet = screen(480)
+  const show = ref(true)
+  function observe() {
+    return { controller: useViewController(), size: useViewControllerSize(), safe: useSafeAreaInsets(), keyboard: useKeyboardInset() }
+  }
+  const states: ReturnType<typeof observe>[] = []
+  const Reader = defineComponent(() => { states.push(observe()); return () => h(Text) })
+  const Sheet = defineComponent(() => {
+    provideViewController(sheet.controller as any)
+    return () => h(Reader)
+  })
+  const app = mount(defineComponent(() => () => h(Fragment, null, [h(Reader), show.value && h(Sheet)])), root.controller as any)
+  expect(states.map(s => s.controller as unknown)).toEqual([root.controller, sheet.controller])
+  expect(states.map(s => [s.size.value.height, s.safe.value.top, s.keyboard.value])).toEqual([[640, 12, 0], [480, 12, 0]])
+  sheet.size.emit({ width: 640, height: 320 })
+  sheet.safe.emit({ top: 0, bottom: 20, left: 0, right: 0 })
+  sheet.keyboard.emit(160)
+  expect(states[1].size.value.width).toBe(640)
+  expect(states[1].safe.value.bottom).toBe(20)
+  expect(states[1].keyboard.value).toBe(160)
+  expect(states[0].keyboard.value).toBe(0)
+  show.value = false
+  await nextTick()
+  expect([sheet.size.live.size, sheet.safe.live.size, sheet.keyboard.live.size]).toEqual([0, 0, 0])
+  sheet.keyboard.emit(70)
+  expect(states[1].keyboard.value).toBe(160)
+  app.unmount()
+  expect([root.size.live.size, root.safe.live.size, root.keyboard.live.size]).toEqual([0, 0, 0])
+})
+
+test('appearance subscriptions and keyboard options use native services without React', async () => {
+  const { effectScope } = await import('@vue/runtime-core')
+  const schemes: string[] = []
+  const requests: unknown[] = []
+  const listeners = new Set<(scheme: 'dark' | 'light') => void>()
+  class Appearance {
+    getColorScheme() { return 'dark' }
+    setColorScheme(scheme: string) { schemes.push(scheme) }
+    addOnColorSchemeChangedListener(fn: (scheme: 'dark' | 'light') => void) {
+      listeners.add(fn)
+      return { remove: () => listeners.delete(fn) }
+    }
+  }
+  class Keyboard {
+    static dismiss(options?: unknown) { requests.push(options); return Promise.resolve() }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) =>
+    ({ 'renderer.Appearance': Appearance, 'renderer.Keyboard': Keyboard })[name] } }))
+  const { useColorScheme, setColorScheme, dismissKeyboard } = await import('../src/environment')
+  const scope = effectScope()
+  const color = scope.run(useColorScheme)!
+  expect(color.value).toBe('dark')
+  for (const listener of listeners) listener('light')
+  expect(color.value).toBe('light')
+  setColorScheme('auto')
+  expect(schemes).toEqual(['auto'])
+  await dismissKeyboard({ animated: false, keepFocus: true })
+  await dismissKeyboard()
+  expect(requests).toEqual([{ animated: false, keepFocus: true }, undefined])
+  scope.stop()
+  expect(listeners.size).toBe(0)
+})
