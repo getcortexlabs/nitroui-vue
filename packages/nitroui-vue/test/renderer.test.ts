@@ -1,6 +1,5 @@
 import { expect, mock, test } from 'bun:test'
 import { Fragment, defineComponent, h, nextTick, reactive, ref } from '@vue/runtime-core'
-import { Text, TextInput, View } from '../src/components'
 
 class NativeView {
   children: NativeView[] = []
@@ -67,6 +66,8 @@ Object.assign(globalThis, {
   },
 })
 
+mock.module('nitro-core', () => ({ NitroModules: { getHybridClass() { throw new Error('Missing test hybrid') } } }))
+const { Text, TextInput, View } = await import('../src/components')
 const { mount } = await import('../src/renderer')
 
 function makeController() {
@@ -720,4 +721,160 @@ test('a mixed list serializes snapshots, keeps departing rows during animation a
   last.done()
   expect(cell.children).toHaveLength(0)
   expect(handle.value).toBeNull()
+})
+
+test('list viewport changes preserve a released anchor and replace cells when the axis changes', async () => {
+  type Insets = { top: number; bottom: number; left: number; right: number }
+  class List extends NativeView {
+    anchors: unknown[][] = []
+    padding?: Insets
+    rows: { id: string; width?: number; height?: number }[] = []
+    horizontal = false
+    estimate?: number
+    refresh?: { run: () => void; busy: boolean; offset: number; tint?: number }
+    disconnected = false
+    setEstimatedItemSize(value?: number) { this.estimate = value }
+    setHorizontal(value: boolean) { this.horizontal = value }
+    setRefreshControl(run: () => void, busy: boolean, offset: number, tint?: number) { this.refresh = { run, busy, offset, tint } }
+    clearRefreshControl() { this.refresh = undefined }
+    setAnchorItemId(id?: string, alignment?: number) { this.anchors.push([id, alignment]) }
+    setContentPadding(value: Insets) { this.padding = value }
+    applySnapshot(rows: List['rows'], _: boolean, _bind: unknown, done: () => void) { this.rows = rows; done() }
+    clearDataSource() { this.disconnected = true }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => List } }))
+  const { ListView } = await import('../src/list')
+  const { createListDataSource } = await import('../src/list-data')
+  const source = createListDataSource([{ type: 'photo', key: 'a', width: 90 }])
+  const anchor = ref({ type: 'photo', key: 'b', alignment: 0.5 })
+  const horizontal = ref(false), enabled = ref(true), padding = reactive({ top: 5, left: 12 })
+  let pulls = 0
+  const refreshing = ref(false)
+  const onRefresh = () => { pulls++; refreshing.value = true }
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(ListView, {
+    dataSource: source, horizontal: horizontal.value, estimatedItemSize: 45,
+    contentPadding: enabled.value ? padding : undefined, anchorItem: enabled.value ? anchor.value : undefined,
+    showsVerticalScrollIndicator: enabled.value ? false : undefined, showsHorizontalScrollIndicator: enabled.value ? false : undefined,
+    refreshControl: enabled.value ? { refreshing: refreshing.value, onRefresh, tintColor: 'red', progressViewOffset: 4 } : undefined,
+  })), controller as any)
+  await nextTick()
+  const list = controller.view.children[0] as List
+  expect(list.anchors).toEqual([[JSON.stringify(['photo', 'b']), 0.5]])
+  expect(list.rows[0]).toMatchObject({ width: 90, height: undefined })
+  expect(list.padding).toEqual({ top: 5, left: 12, bottom: 0, right: 0 })
+  expect(list.estimate).toBe(45)
+  expect(list.refresh).toMatchObject({ busy: false, offset: 4, tint: 0xff0000ff })
+  const oldPull = list.refresh!.run
+  oldPull()
+  await nextTick()
+  expect(list.refresh?.busy).toBe(true)
+  oldPull()
+  expect(pulls).toBe(1)
+  anchor.value = { ...anchor.value }
+  source.insertItem(1, { type: 'photo', key: 'b', width: 120 })
+  padding.left = 20
+  await nextTick()
+  expect(list.rows[1].id).toBe(list.anchors[0][0])
+  expect(list.anchors).toHaveLength(1)
+  expect(list.padding?.left).toBe(20)
+  enabled.value = false
+  await nextTick()
+  expect(list.anchors.at(-1)).toEqual([undefined, 0])
+  expect(list.refresh).toBeUndefined()
+  expect(list.padding).toEqual({ top: 0, left: 0, right: 0, bottom: 0 })
+  expect(list).toMatchObject({ showsVerticalScrollIndicator: true, showsHorizontalScrollIndicator: true })
+  enabled.value = true
+  await nextTick()
+  const late = list.refresh!.run
+  horizontal.value = true
+  await nextTick()
+  const replacement = controller.view.children[0] as List
+  expect(list.disconnected).toBe(true)
+  expect(list.refresh).toBeUndefined()
+  expect(replacement.horizontal).toBe(true)
+  expect(replacement.refresh).toBeUndefined()
+  expect(replacement.rows).toEqual(list.rows)
+  late()
+  expect(pulls).toBe(1)
+  app.unmount()
+})
+
+test('borrowed recognizers survive replacement and scoped recognizers release their callbacks', async () => {
+  class Gesture {
+    disposed = false
+    onTap?: () => void
+    onPan?: () => void
+    dispose() { this.disposed = true; this.onTap = this.onPan = undefined }
+  }
+  const classes: string[] = []
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass(name: string) { classes.push(name); return Gesture } } }))
+  const { createGesture, useGesture } = await import('../src/gestures')
+  const calls: unknown[][] = []
+  Object.assign(NativeView.prototype, { setGestureRecognizers(next: unknown[]) { calls.push(next) } })
+  const tap = createGesture('tap', { numberOfTapsRequired: 2, onTap() {} })
+  const enabled = ref(true), renderCounter = ref(1)
+  let owned!: ReturnType<typeof useGesture<'pan'>>
+  const controller = makeController()
+  const app = mount(defineComponent(() => {
+    owned = useGesture('pan', { gestureRecognizerShouldBegin: (g, view) => g.velocity(view).x > 0, onPan() {} })
+    return () => h(View, { gestureRecognizers: enabled.value ? [tap, owned] : [owned],
+      isUserInteractionEnabled: enabled.value, layout: { width: renderCounter.value } })
+  }), controller as any)
+  expect(classes).toEqual(['renderer.TapGestureRecognizer', 'renderer.PanGestureRecognizer'])
+  expect(tap.numberOfTapsRequired).toBe(2)
+  expect(calls.at(-1)).toEqual([tap, owned])
+  renderCounter.value++
+  await nextTick()
+  expect(calls).toHaveLength(1)
+  enabled.value = false
+  await nextTick()
+  expect(calls.at(-1)).toEqual([owned])
+  expect(controller.view.children[0]).toMatchObject({ isUserInteractionEnabled: false })
+  expect(tap.onTap).toBeFunction()
+  enabled.value = true
+  await nextTick()
+  expect(calls.at(-1)).toEqual([tap, owned])
+  app.unmount()
+  expect(calls.at(-1)).toEqual([])
+  expect(owned.onPan).toBeUndefined()
+  expect(tap.onTap).toBeFunction()
+  tap.dispose()
+  expect(tap.onTap).toBeUndefined()
+})
+
+test('native animations cancel delayed work on replacement, template ref removal and scope disposal', async () => {
+  const { effectScope, shallowRef } = await import('@vue/runtime-core')
+  const { AnimationCurve, useViewAnimation } = await import('../src/animation')
+  const events: unknown[] = []
+  function capture(...args: unknown[]) {
+    events.push(args)
+    return { startAnimation(delay?: number) { events.push(['start', delay]) }, pauseAnimation() { events.push('pause') },
+      stopAnimation(withoutFinishing: boolean) { events.push(['stop', withoutFinishing]) } }
+  }
+  const view = { animate: capture, animateSpring: capture }
+  const target = shallowRef<any>({ native: view })
+  const scope = effectScope()
+  const motion = scope.run(() => useViewAnimation(target))!
+  const changes = (v: unknown) => expect(v).toBe(view)
+  motion.timing(0.2, AnimationCurve.EaseIn, changes, 0.5)
+  const callback = (events[0] as any[])[2]
+  callback()
+  expect(events[1]).toEqual(['start', 0.5])
+  expect(() => motion.spring(1, -1, changes)).toThrow()
+  expect(() => motion.timing(1, AnimationCurve.Linear, changes, Infinity)).toThrow()
+  motion.spring(0.6, 0.8, changes)
+  motion.pause()
+  motion.resume()
+  target.value = null
+  expect(events.slice(2)).toEqual([['stop', true], [0.6, 0.8, expect.any(Function)], ['start', undefined], 'pause', ['start', undefined], ['stop', true]])
+  const count = events.length
+  motion.timing(1, AnimationCurve.Linear, changes)
+  expect(events).toHaveLength(count)
+  target.value = { native: view }
+  motion.timing(1, AnimationCurve.Linear, changes, 3)
+  scope.stop()
+  expect(events.at(-1)).toEqual(['stop', true])
+  motion.resume()
+  expect(events.at(-1)).toEqual(['stop', true])
 })

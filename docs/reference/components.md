@@ -164,6 +164,89 @@ Bind these with `<ListView :dataSource="source" :renderers="renderers" />`. In a
 - Read `itemCount` and `getItem(index)` on the source. Multiple lists may borrow it. Swapping the source resets the native viewport and its cell state. Unmounting a list stops its observation and leaves the source available to other owners.
 - During an animated update, the list retains the newest pending snapshot. A reassigned cell keeps its native container and remounts the Vue subtree when the row identity changes. Keep persistent edits in the data source. The original `items` and `itemKey` mode also accepts an `animated` prop.
 
+### Axis, size and padding
+
+Set `horizontal` for a film strip. Changing the axis or replacing `dataSource` creates a new viewport, resets scrolling and releases the previous cell roots. The source retains its rows. Each row can supply a `width` and a `height`. List-wide `itemWidth` and `itemHeight` provide fixed defaults. Leave the size along the scrolling axis unset for native measurement. The cross axis fills the available space unless a row specifies its own size.
+
+`estimatedItemSize` is a positive hint in logical units for unmeasured items on iOS. `contentPadding` accepts `top`, `right`, `bottom` and `left` in logical units. Missing edges default to zero. Both scroll indicators default to visible and can be set independently.
+
+```vue
+<ListView :dataSource="photos" :renderers="cards" horizontal
+  :layout="{ height: 140 }" :estimatedItemSize="120"
+  :contentPadding="{ left: 16, right: 16 }" :showsHorizontalScrollIndicator="false"
+  :anchorItem="{ type: 'photo', key: selectedId, alignment: 0.5 }" />
+```
+
+The anchor may refer to a row that arrives in a later snapshot. Alignment runs from 0 at the leading edge to 1 at the trailing edge of the padded viewport. The scroll range limits both endpoints. For an array with `itemKey`, supply just `key` and optional `alignment`. A user drag or removal of the prop releases the anchor. Change its key or alignment to request it again.
+
+### Pull to refresh
+
+Pass a `refreshControl` to a vertical list. Set `refreshing` when the native pull fires and clear it when your operation finishes. Removing the control detaches it. The native example **List viewport** lets you complete each refresh manually.
+
+```vue
+<script setup lang="ts">
+import { ref } from '@vue/runtime-core'
+import { ListView, Text } from '@getcortexlabs/nitroui-vue'
+
+const props = defineProps<{ load: () => Promise<string[]> }>()
+const rows = ref<string[]>([])
+const refreshing = ref(false)
+async function refresh() {
+  refreshing.value = true
+  try { rows.value = await props.load() }
+  finally { refreshing.value = false }
+}
+</script>
+
+<template>
+  <ListView :items="rows" :itemKey="row => row"
+    :refreshControl="{ onRefresh: refresh, refreshing, tintColor: '#a8491d', progressViewOffset: 12 }">
+    <template #default="{ item }"><Text>{{ item }}</Text></template>
+  </ListView>
+</template>
+```
+
+## Gestures and native animations
+
+Attach an array of recognizers with `gestureRecognizers` on `View`, `Text`, `TextInput`, `Image`, `ScrollView`, `ListView` or `Pressable`. Replacing the array detaches removed recognizers. A `Pressable` also keeps its own tap recognizer for `@press`. Set `isUserInteractionEnabled` on the view to control interaction, or set `gesture.isEnabled` on an individual recognizer.
+
+`useGesture(kind, options)` creates a recognizer owned by the current Vue scope. It is disposed with that scope. `createGesture(kind, options)` gives the caller ownership. A view borrows it while mounted. Detach it before reattaching it to another view and call `dispose()` when finished. Keep recognizers created in setup in a plain variable or shallow ref. Callback arguments are the recognizer and its attached native view.
+
+| Kind | Configuration and callback |
+| --- | --- |
+| `tap` | `numberOfTapsRequired`, `numberOfTouchesRequired`, `onTap` |
+| `longPress` | `minimumPressDuration` in seconds, `allowableMovement`, touch and tap counts, `onLongPress` |
+| `pan` | Minimum and maximum touch counts, `onPan`, `translation(view)`, `velocity(view)` |
+
+All three accept a synchronous `gestureRecognizerShouldBegin(gesture, view)` predicate. For a draggable card inside a vertical scroll view, accept the pan when its initial horizontal translation exceeds its vertical translation. Use the same parent coordinate space throughout the drag.
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from '@vue/runtime-core'
+import { View, Text, AnimationCurve, GestureRecognizerState as State,
+  useGesture, useViewAnimation, type ViewHandle } from '@getcortexlabs/nitroui-vue'
+
+const card = useTemplateRef<ViewHandle>('card')
+const motion = useViewAnimation(card)
+const hold = useGesture('longPress', {
+  minimumPressDuration: 0.12,
+  onLongPress({ state }) {
+    if (state === State.Began) {
+      motion.timing(0.14, AnimationCurve.EaseOut, view => view.setScale(0.88, 0.88, 1))
+    } else if (state === State.Ended || state === State.Cancelled) {
+      motion.spring(0.45, 0.76, view => view.setScale(1, 1, 1))
+    }
+  },
+})
+</script>
+
+<template><View ref="card" :gestureRecognizers="[hold]"><Text>Hold to preview</Text></View></template>
+```
+
+`timing(duration, curve, changes, delay?)` and `spring(duration, dampingRatio, changes, delay?)` start a native animator. Times are in seconds. The timing curves are `Linear`, `EaseIn`, `EaseOut` and `EaseInOut`. The controller provides `pause()`, `resume()` and `stop()`. Starting another run cancels the previous one, including a pending delay. Clearing the template ref or disposing its Vue scope stops the animator.
+
+An imperative transform changes the drawn view and leaves its layout space intact. Vue writes a style property when its bound value changes. An unrelated render with the same style leaves the transform alone. To hand control back to Vue, stop the animator and change the bound value. **Gestures and motion** demonstrates this with **Apply style**.
+
 ## Native template refs
 
 A component ref exposes its native NitroUI instance through `handle.native`. Use Vue’s `useTemplateRef` in an SFC and pass the matching handle type. After the component mounts, its target supports the operations of the underlying control.

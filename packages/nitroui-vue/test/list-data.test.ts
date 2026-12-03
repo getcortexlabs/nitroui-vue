@@ -22,6 +22,9 @@ test('mixed rows retain versions across moves and equal replacements, including 
   const changed = versions()[0]
   source.updateItem(0, { ...source.getItem(0), height: 60 })
   expect(versions()[0]).toBeGreaterThan(changed)
+  const resized = versions()[0]
+  source.updateItem(0, { ...source.getItem(0), width: 110 })
+  expect(versions()[0]).toBeGreaterThan(resized)
   expect(versions()[1]).toBe(h)
   source.insertItem(2, { ...note, key: 'another' })
   expect(source.itemCount).toBe(3)
@@ -37,6 +40,7 @@ test('invalid edits leave the last published list and its identities intact', ()
     () => source.updateItem(0, note),
     () => source.replaceData([header, header]),
     () => source.updateItem(0, { ...header, height: NaN }),
+    () => source.updateItem(0, { ...header, width: -1 }),
     () => source.removeItem(-1),
     () => source.moveItem(0, 2),
     () => source.insertItem(0.5, note),

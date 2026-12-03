@@ -1,16 +1,16 @@
-import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, watchEffect, type AppContext, type PropType, type VNodeChild } from '@vue/runtime-core'
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, watch, watchEffect, type AppContext, type PropType, type VNodeChild } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
 import { snapshotStyle, type SharedStyle } from './style'
+import { configureViewport, viewportProps, type ListViewport } from './list-viewport'
+import { interaction, interactionProps } from './gestures'
 import type { ListDataSource } from './list-data'
 import { exposeNative } from './handles'
 import type { Layout } from './layout'
 import { createHost } from './renderer'
 
-interface Descriptor { id: string; type: string; version: number; height?: number }
-interface NativeList extends View {
-  setHorizontal(horizontal: boolean): void
-  setEstimatedItemSize(height?: number): void
+interface Descriptor { id: string; type: string; version: number; width?: number; height?: number }
+interface NativeList extends View, ListViewport {
   applySnapshot(items: Descriptor[], animated: boolean, bind: (cell: number, view: View, id: string, index: number) => void, done: () => void): void
   clearDataSource(): void
 }
@@ -22,11 +22,12 @@ const Cell = defineComponent({
 })
 
 const listProps = {
+  ...interactionProps, ...viewportProps,
   items: Array as PropType<readonly any[]>,
   itemKey: Function as PropType<(item: any) => string>,
   dataSource: Object as PropType<ListDataSource<any>>,
   renderers: Object as PropType<Record<string, (row: { item: any; index: number }) => VNodeChild>>,
-  itemHeight: Number, animated: Boolean,
+  itemWidth: Number, itemHeight: Number, animated: Boolean,
   style: Object as PropType<SharedStyle>,
   layout: Object as PropType<Layout>,
 }
@@ -35,7 +36,7 @@ const ListHost = defineComponent({
   setup(props, { slots }) {
     const Native = NitroModules.getHybridClass<new (queue: typeof queueMicrotask) => NativeList>('renderer.ListView')
     const view = new Native(queueMicrotask)
-    view.setHorizontal(false)
+    configureViewport(view, props)
     // A cell is a separate render root. Inherit the list's ancestor providers as well as app plugins.
     const instance = getCurrentInstance()! as NonNullable<ReturnType<typeof getCurrentInstance>> & Pick<AppContext, 'provides'>
     const context: AppContext = { ...instance.appContext, provides: instance.provides }
@@ -95,12 +96,12 @@ const ListHost = defineComponent({
     onMounted(() => watchEffect(() => {
       const entries: Snapshot = new Map()
       const height = props.itemHeight
-      view.setEstimatedItemSize(height)
+      const width = props.itemWidth
       if (props.dataSource) {
         if (props.items || props.itemKey) throw new Error('ListView accepts either dataSource or items and itemKey.')
         const snapshot = props.dataSource.getSnapshot()
         for (const { id, item, version } of snapshot.entries) {
-          entries.set(id, { item, index: entries.size, descriptor: { id, type: item.type, height: item.height ?? height, version } })
+          entries.set(id, { item, index: entries.size, descriptor: { id, type: item.type, width: item.width ?? width, height: item.height ?? height, version } })
         }
         apply(entries, snapshot.animated)
         return
@@ -110,9 +111,9 @@ const ListHost = defineComponent({
         const id = props.itemKey(item)
         if (typeof id !== 'string' || entries.has(id)) throw new Error('ListView itemKey must return a unique string for each row.')
         const old = previous.get(id)
-        const unchanged = old && old.item === item && old.index === index && old.descriptor.height === height
+        const unchanged = old && old.item === item && old.index === index && old.descriptor.height === height && old.descriptor.width === width
         const rowVersion = unchanged ? old.descriptor.version : ++version
-        entries.set(id, { item, index, descriptor: { id, type: 'row', version: rowVersion, height } })
+        entries.set(id, { item, index, descriptor: { id, type: 'row', version: rowVersion, width, height } })
       }
       previous = entries
       apply(entries, props.animated)
@@ -124,7 +125,7 @@ const ListHost = defineComponent({
       for (const cell of cells.values()) release(cell)
       cells.clear()
     })
-    return () => h('nitro-native', { view, ref: props.hostRef, style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
+    return () => h('nitro-native', { view, ref: props.hostRef, ...interaction(props), style: snapshotStyle(props.style), layout: { flexGrow: 1, ...props.layout } })
   },
 })
 
@@ -133,6 +134,8 @@ export const ListView = defineComponent({
   props: listProps,
   setup(props, { expose, slots }) {
     const hostRef = exposeNative(expose)
-    return () => h(ListHost, { ...props, hostRef, key: props.dataSource?.identity ?? 'items' }, slots)
+    const generation = ref(0)
+    watch([() => props.dataSource, () => props.horizontal], () => { generation.value++ })
+    return () => h(ListHost, { ...props, hostRef, key: generation.value }, slots)
   },
 })

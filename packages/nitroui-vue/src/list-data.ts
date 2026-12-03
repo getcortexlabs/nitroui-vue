@@ -3,20 +3,22 @@ import { markRaw, shallowRef, type VNodeChild } from '@vue/runtime-core'
 export interface ListItem {
   readonly key: string
   readonly type: string
+  readonly width?: number
   readonly height?: number
 }
 export type ListRenderers<T extends ListItem> = {
   [K in T['type']]: (row: { item: Extract<T, { type: K }>; index: number }) => VNodeChild
 }
 interface SourceEntry<T> { readonly id: string; readonly item: T; readonly version: number }
+export function listItemId(type: string, key: string) { return JSON.stringify([type, key]) }
 function identity(item: ListItem) {
   if (typeof item.key !== 'string' || typeof item.type !== 'string' || !item.type) {
     throw new TypeError('List items require a string key and a non-empty type.')
   }
-  if (item.height !== undefined && (!Number.isFinite(item.height) || item.height < 0)) {
-    throw new RangeError('List item height must be finite and non-negative.')
+  for (const size of [item.width, item.height]) {
+    if (size !== undefined && (!Number.isFinite(size) || size < 0)) throw new RangeError('List item dimensions must be finite and non-negative.')
   }
-  return JSON.stringify([item.type, item.key])
+  return listItemId(item.type, item.key)
 }
 
 /** A caller-owned sequence of immutable rows. Each attached Vue list observes the same commits. */
@@ -42,7 +44,7 @@ export class ListDataSource<T extends ListItem> {
     }
   }
   private entry(id: string, item: T, old?: SourceEntry<T>): SourceEntry<T> {
-    const equal = old && old.id === id && old.item.height === item.height && this.isContentEqual(old.item, item)
+    const equal = old && old.id === id && old.item.width === item.width && old.item.height === item.height && this.isContentEqual(old.item, item)
     return { id, item, version: equal ? old.version : ++this.version }
   }
   replaceData(items: readonly T[], animated = false) {

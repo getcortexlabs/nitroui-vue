@@ -1,5 +1,6 @@
 import { defineComponent, h, type PropType } from '@vue/runtime-core'
 import type { Label, ScrollView as NativeScrollView, ScrollViewContent, TextInput as NativeInput } from 'nitro-ui-renderer/hybrids'
+import { interaction, interactionProps } from './gestures'
 import type { Layout } from './layout'
 import { snapshotStyle, type Style, type SharedStyle } from './style'
 import { exposeNative, nativeTarget } from './handles'
@@ -11,13 +12,13 @@ export type TextInputEdit = Parameters<BeforeTextChange>[0]
 const layoutProp = Object as PropType<Layout>
 const sharedStyleProp = Object as PropType<SharedStyle>
 
-function hostProps(props: { layout?: Layout; style?: Style }) {
-  return { ...props, layout: props.layout && { ...props.layout }, style: snapshotStyle(props.style) }
+function hostProps(props: { layout?: Layout; style?: Style } & Parameters<typeof interaction>[0]) {
+  return { ...props, ...interaction(props), layout: props.layout && { ...props.layout }, style: snapshotStyle(props.style) }
 }
 
 export const View = defineComponent({
   name: 'View', inheritAttrs: false,
-  props: { layout: layoutProp, style: Object as PropType<Style> },
+  props: { ...interactionProps, layout: layoutProp, style: Object as PropType<Style> },
   setup(props, { slots, expose }) {
     const hostRef = exposeNative(expose)
     return () => h('nitro-view', { ...hostProps(props), ref: hostRef }, slots.default?.())
@@ -27,7 +28,7 @@ export const View = defineComponent({
 export const Text = defineComponent({
   name: 'Text', inheritAttrs: false,
   props: {
-    layout: layoutProp, style: sharedStyleProp, text: String, color: [String, Number], fontSize: Number,
+    ...interactionProps, layout: layoutProp, style: sharedStyleProp, text: String, color: [String, Number], fontSize: Number,
     fontWeight: String as PropType<Label['fontWeight']>, font: String, lineHeight: Number,
     textAlign: String as PropType<Label['textAlign']>, numberOfLines: Number,
     ellipsizeMode: String as PropType<Label['ellipsizeMode']>,
@@ -41,7 +42,7 @@ export const Text = defineComponent({
 export const ScrollView = defineComponent({
   name: 'ScrollView', inheritAttrs: false,
   props: {
-    layout: layoutProp, style: sharedStyleProp, contentLayout: layoutProp, contentStyle: sharedStyleProp,
+    ...interactionProps, layout: layoutProp, style: sharedStyleProp, contentLayout: layoutProp, contentStyle: sharedStyleProp,
     showsVerticalScrollIndicator: { type: Boolean, default: true },
     showsHorizontalScrollIndicator: { type: Boolean, default: true },
     contentInsetAdjustmentBehavior: { type: String as PropType<NativeScrollView['contentInsetAdjustmentBehavior']>, default: 'automatic' },
@@ -51,7 +52,7 @@ export const ScrollView = defineComponent({
     const viewport = nativeTarget<NativeScrollView>(), content = nativeTarget<ScrollViewContent>()
     expose({ native: viewport.target, content: content.target })
     return () => h('nitro-scroll', {
-      ref: viewport.bind, style: snapshotStyle(props.style), layout: { flexGrow: 1, overflow: 'scroll', ...props.layout },
+      ref: viewport.bind, ...interaction(props), style: snapshotStyle(props.style), layout: { flexGrow: 1, overflow: 'scroll', ...props.layout },
       showsVerticalScrollIndicator: props.showsVerticalScrollIndicator,
       showsHorizontalScrollIndicator: props.showsHorizontalScrollIndicator,
       contentInsetAdjustmentBehavior: props.contentInsetAdjustmentBehavior,
@@ -65,7 +66,7 @@ export const ScrollView = defineComponent({
 export const TextInput = defineComponent({
   name: 'TextInput',
   props: {
-    style: sharedStyleProp, layout: layoutProp, modelValue: String, defaultValue: String,
+    ...interactionProps, style: sharedStyleProp, layout: layoutProp, modelValue: String, defaultValue: String,
     placeholder: String, multiline: Boolean,
     onBeforeTextChange: Function as PropType<BeforeTextChange>,
     onSelectionChanged: Function as PropType<(change: TextInputChange) => void>,
