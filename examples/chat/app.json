@@ -1,0 +1,11 @@
+{
+  "name": "Relay",
+  "entry": "src/main.ts",
+  "modules": [],
+  "reactCompiler": false,
+  "bundler": {
+    "plugins": [
+      "@getcortexlabs/nitroui-vue/bundler"
+    ]
+  }
+}

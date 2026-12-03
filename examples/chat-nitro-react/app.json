@@ -1,0 +1,5 @@
+{
+  "name": "RelayNitro",
+  "entry": "src/main.tsx",
+  "modules": []
+}

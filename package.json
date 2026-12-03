@@ -3,7 +3,9 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "example"
+    "example",
+    "examples/chat",
+    "examples/chat-nitro-react"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",

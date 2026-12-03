@@ -1,0 +1,28 @@
+{
+  "name": "nitroui-chat-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "bun setup.ts && nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@getcortexlabs/nitroui-vue": "workspace:*",
+    "@vue/runtime-core": "3.5.46",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-layout": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-runtime": "0.3.0"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "3.5.46",
+    "nitro-ui-cli": "0.3.0",
+    "vue": "3.5.46",
+    "vue-tsc": "3.3.14",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "bun@1.4.5"
+}
