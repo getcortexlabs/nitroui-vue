@@ -1070,3 +1070,59 @@ test('named sheets apply group defaults and clear reactive native overrides with
   expect(sheet.sheetAllowedDetents).toBe(detents)
   app.unmount()
 })
+
+test('stack focus owns Back callbacks and shared IDs follow route params and reused markers', async () => {
+  const { createRouteNavigation } = await import('../src/routes')
+  const { NavigationContainer } = await import('../src/route-container')
+  const { SharedElement } = await import('../src/shared-element')
+  const { defaultBackTransition, zoomBackTransition } = await import('../src/android-back')
+  class Stack extends NativeView {
+    attachTo() {}
+    removeFromParent() {}
+    addOnPopListener() { return { remove() {} } }
+  }
+  class Screen extends NativeView {
+    viewController = makeController()
+    sharedElementId?: string
+    onAndroidBackPress?: () => void
+    androidBackTransition?: typeof defaultBackTransition
+  }
+  class Marker extends NativeView { sharedElementId?: string }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) =>
+    name.endsWith('SharedElement') ? Marker : name.endsWith('Stack') ? Stack : Screen } }))
+  Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
+  const rootHandler = () => {}, detailHandler = () => {}
+  const first = defineComponent(() => () => h(Text, { text: 'Gallery' }))
+  const detail = defineComponent({
+    props: { id: Number },
+    setup: props => () => h(SharedElement, { id: 'photo-' + props.id }, () => h(Text, { text: 'Photo' })),
+  })
+  const nav = createRouteNavigation<{ Gallery: undefined; Photo: { id: number } }>({ type: 'stack', initialRoute: 'Gallery',
+    screens: { Gallery: { component: first, onAndroidBackPress: rootHandler }, Photo: { component: detail,
+      sharedElementId: p => 'photo-' + p.id, androidBackTransition: zoomBackTransition, onAndroidBackPress: detailHandler } } })
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(NavigationContainer, { navigation: nav })), controller as any)
+  const stack = controller.view.children[0]
+  const root = stack.children[0] as Screen
+  expect(root.onAndroidBackPress).toBe(rootHandler)
+  expect(root.androidBackTransition).toBe(defaultBackTransition)
+  nav.push('Photo', { id: 2 })
+  await nextTick()
+  const screen = stack.children[1] as Screen
+  const marker = screen.children[0] as Marker
+  expect(root.onAndroidBackPress).toBeUndefined()
+  expect(screen.onAndroidBackPress).toBe(detailHandler)
+  expect(screen.androidBackTransition).toBe(zoomBackTransition)
+  expect([marker.sharedElementId, screen.sharedElementId]).toEqual(['photo-2', 'photo-2'])
+  nav.setParams('Photo', { id: 4 })
+  await nextTick()
+  expect(screen.children[0]).toBe(marker)
+  expect([marker.sharedElementId, screen.sharedElementId]).toEqual(['photo-4', 'photo-4'])
+  nav.back()
+  await nextTick()
+  expect(root.onAndroidBackPress).toBe(rootHandler)
+  expect(screen.onAndroidBackPress).toBeUndefined()
+  expect(screen.androidBackTransition).toBeUndefined()
+  app.unmount()
+  expect(root.onAndroidBackPress).toBeUndefined()
+})

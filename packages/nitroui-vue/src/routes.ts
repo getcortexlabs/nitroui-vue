@@ -1,6 +1,7 @@
 import { computed, markRaw, shallowRef, type Component } from '@vue/runtime-core'
 
 import type { Image, ImageLoader } from 'nitro-ui-renderer/hybrids'
+import type { AndroidBackTransition } from './android-back'
 import type { SplitOptions } from './split-view'
 
 type Params = Record<string, unknown>
@@ -9,7 +10,10 @@ type RouteArgs<P, K extends Names<P>> = undefined extends P[K] ? [params?: P[K],
 export interface RouteState { key: string; name: string; params?: Params; state?: NavigationState }
 export interface NavigationState { key: string; index: number; routes: RouteState[] }
 export interface NavigationTheme { background: string; text: string; primary: string }
-export interface RouteOptions {
+export interface RouteOptions<P = Params | undefined> {
+  androidBackTransition?: AndroidBackTransition
+  onAndroidBackPress?: () => void
+  sharedElementId?: string | ((params: P) => string | undefined)
   title?: string
   headerShown?: boolean
   headerTintColor?: string | number
@@ -28,7 +32,7 @@ export interface RouteOptions {
   blur?: (route: RouteState) => void
   beforeRemove?: (route: RouteState) => boolean | void
 }
-type Screen<P, K extends Names<P>> = RouteOptions & { group?: string; initialParams?: P[K] } & (
+type Screen<P, K extends Names<P>> = RouteOptions<P[K]> & { group?: string; initialParams?: P[K] } & (
   { component: Component; navigator?: never } | { navigator: RouteTree<P>; component?: never }
 )
 export interface RouteTree<P> {

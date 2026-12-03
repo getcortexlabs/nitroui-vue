@@ -11,10 +11,11 @@ import MixedList from './MixedList.vue'
 import ViewportLab from './ViewportLab.vue'
 import MotionLab from './MotionLab.vue'
 import MaskLab from './MaskLab.vue'
+import PhotoTransitions from './PhotoTransitions.vue'
 import RouteLab from './RouteLab.vue'
 import TextLab from './TextLab.vue'
 
-const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed' | 'viewport' | 'motion' | 'mask' | 'routes'>('profile')
+const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed' | 'viewport' | 'motion' | 'mask' | 'routes' | 'photos'>('profile')
 const name = ref('')
 const count = ref(0)
 const extra = ref(false)
@@ -30,11 +31,13 @@ const safe = useSafeAreaInsets()
   <ViewportLab v-else-if="activeDemo === 'viewport'" @close="activeDemo = 'profile'" />
   <MotionLab v-else-if="activeDemo === 'motion'" @close="activeDemo = 'profile'" />
   <MaskLab v-else-if="activeDemo === 'mask'" @close="activeDemo = 'profile'" />
+  <PhotoTransitions v-else-if="activeDemo === 'photos'" @close="activeDemo = 'profile'" />
   <RouteLab v-else-if="activeDemo === 'routes'" @close="activeDemo = 'profile'" />
   <ScrollView v-else contentInsetAdjustmentBehavior="never" :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, paddingTop: safe.top + 28, gap: 16 }">
       <Pressable accessibilityLabel="Masks and buttons" @press="activeDemo = 'mask'"><Text>Masks and buttons</Text></Pressable>
       <Pressable accessibilityLabel="Named routes" @press="activeDemo = 'routes'"><Text>Named routes</Text></Pressable>
+      <Pressable accessibilityLabel="Photo transitions" @press="activeDemo = 'photos'"><Text>Photo transitions</Text></Pressable>
       <Greeting :name="name" @clear="name = ''" />
       <View :layout="{ flexDirection: 'row', alignItems: 'center', margin: 4, gap: 12 }">
         <Text>Name</Text>

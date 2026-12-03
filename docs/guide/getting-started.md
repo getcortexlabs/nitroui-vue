@@ -34,6 +34,8 @@ Select **i** or **a** in the dev server, or use the device commands below from `
 
 The official `create-nitro-ui` starter includes a React entry and agent instructions for SDK package docs, native projects, migration and performance. The Vue starter supplies its own entry and SFC compiler. For platform requirements and native SDK behavior, consult the installed SDK package docs. For Vue templates, props and events, use this renderer’s [component reference](/reference/).
 
+For a standalone release build and native revision checks, follow [Builds and upgrades](./builds-and-upgrades.md).
+
 ## Work on the example
 
 To work on the renderer itself, clone this repository and run `bun install` at its root. In `example/`, run `bun run setup` and `bun run start`. In another terminal from the repository root, run:
