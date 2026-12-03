@@ -11,7 +11,7 @@
     "android": "bun run compile && nitro-ui android"
   },
   "dependencies": {
-    "@rafaelaugusto/nitroui-vue": "workspace:*",
+    "@getcortexlabs/nitroui-vue": "workspace:*",
     "@vue/runtime-core": "3.5.46",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-layout": "0.3.0",

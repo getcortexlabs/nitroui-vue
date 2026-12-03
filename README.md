@@ -7,7 +7,7 @@ The first three components are `View`, `Text` and `TextInput`. This example bind
 ```vue
 <script setup lang="ts">
 import { ref } from '@vue/runtime-core'
-import { View, Text, TextInput } from '@rafaelaugusto/nitroui-vue'
+import { View, Text, TextInput } from '@getcortexlabs/nitroui-vue'
 
 const name = ref('')
 </script>
@@ -20,9 +20,19 @@ const name = ref('')
 </template>
 ```
 
+## Install
+
+In a NitroUI 0.3.0 app, add the renderer and Vue runtime:
+
+```sh
+bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
+```
+
+The example below includes the compiler setup for `.vue` files.
+
 ## Run it
 
-Start from a clone of this repository. The example resolves `@rafaelaugusto/nitroui-vue` from the local workspace. You'll need Bun and the platform tools for NitroUI 0.3.0. On Android, set `ANDROID_HOME` to your SDK directory. [NitroUI installation guide](https://nitro-ui.com/docs/installation)
+Start from a clone of this repository. The example resolves `@getcortexlabs/nitroui-vue` from the local workspace. You'll need Bun and the platform tools for NitroUI 0.3.0. On Android, set `ANDROID_HOME` to your SDK directory. [NitroUI installation guide](https://nitro-ui.com/docs/installation)
 
 ```sh
 bun install

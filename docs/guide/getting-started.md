@@ -1,6 +1,12 @@
 # Getting started
 
-Run the example from this repository. The renderer is a local workspace package, and the example pins NitroUI 0.3.0 and Vue runtime-core 3.5.46.
+In an existing NitroUI 0.3.0 app, install the renderer and Vue runtime:
+
+```sh
+bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
+```
+
+To try a single-file component, follow the example below. It uses the renderer from this repository and includes the compiler setup for `App.vue`.
 
 ## Before you start
 

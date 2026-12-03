@@ -1,0 +1,34 @@
+# NitroUI Vue
+
+A community Vue 3 renderer for NitroUI. Use `View`, `Text` and `TextInput` to build native iOS and Android screens.
+
+## Install
+
+In a NitroUI 0.3.0 app:
+
+```sh
+bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
+```
+
+## Mount a screen
+
+```ts
+import { defineComponent, h, ref } from '@vue/runtime-core'
+import { registerApp, Text, TextInput, View } from '@getcortexlabs/nitroui-vue'
+
+const App = defineComponent(() => {
+  const name = ref('')
+  return () => h(View, { layout: { padding: 24, gap: 12 } }, () => [
+    h(Text, null, () => name.value ? `Hello, ${name.value}!` : 'Hello, Vue!'),
+    h(TextInput, {
+      placeholder: 'Your name',
+      modelValue: name.value,
+      'onUpdate:modelValue': (value: string) => { name.value = value },
+    }),
+  ])
+})
+
+registerApp(App)
+```
+
+For a Vue template with `<script setup>` and `v-model`, see the [single-file component and compiler setup](https://github.com/getcortexlabs/nitroui-vue/tree/main/example). The package uses the public NitroUI native bindings and ships TypeScript for the NitroUI bundler.

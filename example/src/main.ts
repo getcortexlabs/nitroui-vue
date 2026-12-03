@@ -1,4 +1,4 @@
-import { registerApp } from '@rafaelaugusto/nitroui-vue'
+import { registerApp } from '@getcortexlabs/nitroui-vue'
 import App from './App.generated'
 
 // NitroUI's bundler doesn't expose custom defines. Select Vue's runtime defaults for this app.
