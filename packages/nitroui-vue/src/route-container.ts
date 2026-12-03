@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, watch,
-  type Component, type ComputedRef, type InjectionKey, type PropType, type VNode } from '@vue/runtime-core'
+  type Component, type ComputedRef, type InjectionKey, type PropType, type VNodeChild, type VNode } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
 import { tabFocusKey, useViewController } from './controller'
@@ -29,17 +29,23 @@ export function useCurrentRoute() {
 const RouteContent = defineComponent({
   props: { panel: [Object, Function] as PropType<Component>, route: { type: Object as PropType<RouteState>, required: true },
     tree: { type: Object as PropType<RouteTree<any>>, required: true } },
-  setup(props): () => VNode {
+  setup(props): () => VNodeChild {
     provide(routeKey, computed(() => props.route))
+    const router = useRouteNavigation()
+    const screen = computed(() => props.tree.screens[props.route.name]!)
+    const component = computed(() => screen.value.component ?? screen.value.getComponent?.())
     if (props.tree.type === 'tabs') {
-      const router = useRouteNavigation()
       provide(tabFocusKey, computed(() => router.isFocused(props.route.key)))
     }
     return () => {
       if (props.panel) return h(props.panel, props.route.params)
-      const screen = props.tree.screens[props.route.name]!
-      if (screen.navigator) return h(Navigator, { tree: screen.navigator, node: props.route.state! })
-      return h(screen.component!, props.route.params)
+      const def = screen.value
+      const context = { route: props.route, theme: router.theme, navigation: router }
+      const children = def.navigator ? h(Navigator, { tree: def.navigator, node: props.route.state! })
+        : def.render ? def.render(context) : h(component.value!, props.route.params)
+      const group = def.group ? props.tree.groups?.[def.group] : undefined
+      const layout = def.layout ?? (typeof group === 'object' && group.screenLayout || props.tree.screenLayout)
+      return layout ? layout({ ...context, children }) : children
     }
   },
 })
@@ -56,7 +62,7 @@ const Navigator: Component = defineComponent({
     const stackScreens = new Map<number, View>()
     const visited = new Set<string>()
     const selected = computed(() => props.node.routes[props.node.index])
-    const options = (route: RouteState): RouteOptions => Object.assign({}, ...optionsFor(props.tree, route.name))
+    const options = (route: RouteState): RouteOptions => Object.assign({}, ...optionsFor(props.tree, route, router.theme, router))
     if (kind === 'split') provideSplitView(view as Host & NativeSplit, () => props.tree.split, () => !!options(selected.value).inspector)
     const subscription = kind === 'tabs'
       ? (view as Tabs).addOnTabSelectedListener(i => {
@@ -121,7 +127,8 @@ const Navigator: Component = defineComponent({
           headerShown: screenOptions.headerShown ?? true, modal: screenOptions.presentation === 'modal' },
         () => loaded ? h(RouteContent, { key: route.key, route, tree: props.tree }) : null))
       }
-      return h('nitro-native', { view, layout: { flex: 1 } }, children)
+      const host = h('nitro-native', { view, layout: { flex: 1 } }, children)
+      return props.tree.layout ? props.tree.layout({ state: props.node, navigation: router, children: host }) : host
     }
   },
 })

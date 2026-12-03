@@ -55,5 +55,5 @@ export function defineNativeView<V extends View, const P extends ComponentObject
         layout: { ...props.layout }, style: snapshotStyle(props.style),
       }, slots.default?.())
     }
-  }, { name: options.name, inheritAttrs: false, props: declarations as ComponentObjectPropsOptions<PublicProps> })
+  }, { name: options.name, props: declarations as ComponentObjectPropsOptions<PublicProps> })
 }

@@ -252,7 +252,7 @@ test('tap replacements, disabled state and unmount release the native callback',
   expect(tap.disposed).toBe(true)
 })
 
-test('a recycled cell unmounts its old row and ignores callbacks after teardown', async () => {
+test('a recycled cell retains its row instance, updates its props and ignores callbacks after teardown', async () => {
   type Item = { id: string }
   type Bind = (cell: number, view: NativeView, id: string, index: number) => void
   class NativeList extends NativeView {
@@ -274,11 +274,14 @@ test('a recycled cell unmounts its old row and ignores callbacks after teardown'
   mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => NativeList } }))
   const { ListView } = await import('../src/list')
   const { inject, provide, onUnmounted } = await import('@vue/runtime-core')
+  const keyed = ref(false)
   const items = ref([{ id: 'a' }, { id: 'b' }])
   const removed: string[] = []
+  let mounts = 0
   const Row = defineComponent({
     props: { id: { type: String, required: true } },
     setup(props) {
+      mounts++
       const prefix = inject('row-prefix')
       onUnmounted(() => removed.push(props.id))
       return () => h(Text, null, () => prefix + props.id)
@@ -287,7 +290,7 @@ test('a recycled cell unmounts its old row and ignores callbacks after teardown'
   const app = mount(defineComponent(() => {
     provide('row-prefix', 'item ')
     return () => h(ListView, { items: items.value, itemKey: item => item.id }, {
-      default: ({ item }: { item: Item }) => h(Row, { id: item.id }),
+      default: ({ item }: { item: Item }) => h(Row, { id: item.id, key: keyed.value ? item.id : undefined }),
     })
   }), makeController() as any)
   await nextTick()
@@ -297,15 +300,23 @@ test('a recycled cell unmounts its old row and ignores callbacks after teardown'
   expect((container.children[0] as Label).text).toBe('item a')
   native.bind(0, container, 'b', 1)
   expect((container.children[0] as Label).text).toBe('item b')
-  expect(removed).toEqual(['a'])
+  expect(mounts).toBe(1)
+  expect(removed).toEqual([])
   items.value = [{ id: 'c' }]
   await nextTick()
   expect(native.keys).toEqual(['a', 'b'])
   native.applied()
   expect(native.keys).toEqual(['c'])
   native.applied()
-  expect(removed).toEqual(['a', 'b'])
+  expect(removed).toEqual(['b'])
   expect(container.children).toHaveLength(0)
+  keyed.value = true
+  native.bind(0, container, 'c', 0)
+  items.value = [{ id: 'c' }, { id: 'd' }]
+  await nextTick()
+  native.bind(0, container, 'd', 1)
+  expect(mounts).toBe(3)
+  expect(removed).toEqual(['b', 'c'])
   app.unmount()
   expect(native.disconnected).toBe(true)
   native.bind(0, container, 'c', 0)
@@ -947,11 +958,11 @@ test('tabs keep native items and component instances while listening only for th
   }
   mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) => name.endsWith('Tabs') ? Tabs : Screen } }))
   Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
-  const badge = ref<number>(), mounts: string[] = []
+  const badge = ref<number>(), mounts: string[] = [], resolutions: string[] = []
   const page = (name: string) => defineComponent(() => { mounts.push(name); return () => h(Text, { text: name }) })
   const nav = createRouteNavigation<{ Notes: undefined; Archive: undefined; Settings: undefined }>({
     type: 'tabs', initialRoute: 'Notes', groups: { eager: { lazy: false } }, screens: {
-      Notes: { component: page('Notes') }, Archive: { component: page('Archive'), get tabBarBadge() { return badge.value } },
+      Notes: { component: page('Notes') }, Archive: { getComponent: () => { resolutions.push('Archive'); return page('Archive') }, options: ({ route }) => ({ tabBarBadge: route.name === 'Archive' ? badge.value : undefined }) },
       Settings: { group: 'eager', component: page('Settings') },
     },
   })
@@ -970,6 +981,7 @@ test('tabs keep native items and component instances while listening only for th
   selected(1)
   await nextTick()
   expect(mounts).toEqual(['Notes', 'Settings', 'Archive'])
+  expect(resolutions).toEqual(['Archive'])
   badge.value = undefined
   await nextTick()
   expect((host.children[1] as Screen).tabBarBadge).toBeUndefined()
@@ -1009,8 +1021,9 @@ test('a split mirrors native layout and inspector dismissals and ignores callbac
     context = useSplitView()
     return () => h(Text, { text: 'Folder' })
   })
+  const modes: string[] = []
   const nav = createRouteNavigation<{ Folder: undefined; Entry: undefined }>({
-    type: 'split', initialRoute: 'Folder', screens: { Folder: { component: page }, Entry: { component: page, inspector: page } },
+    type: 'split', initialRoute: 'Folder', split: { onDisplayModeChange: mode => modes.push(mode) }, screens: { Folder: { component: page }, Entry: { component: page, inspector: page } },
   })
   const controller = makeController()
   const app = mount(defineComponent(() => () => h(NavigationContainer, { navigation: nav })), controller as any)
@@ -1026,6 +1039,7 @@ test('a split mirrors native layout and inspector dismissals and ignores callbac
   displayMode('detailOnly')
   expect(context.isCollapsed).toBe(false)
   expect(context.displayMode).toBe('detailOnly')
+  expect(modes).toEqual(['detailOnly'])
   inspectorHidden()
   await nextTick()
   expect(context.isInspectorVisible).toBe(false)
@@ -1173,4 +1187,32 @@ test('native view definitions isolate instances, reset removed props and preserv
   expect(a.writes).toEqual([5, 7, 5])
   app.unmount()
   expect(controller.view.children).toEqual([])
+})
+
+test('explicit scroll content holds one native viewport child and forwards shared prop extensions', async () => {
+  const { ScrollView, ScrollViewContent } = await import('../src/components')
+  const { shallowRef } = await import('@vue/runtime-core')
+  const { viewPropsSetters } = await import('../src/view-props')
+  const changes: unknown[] = []
+  const setters = viewPropsSetters as Record<string, Function>
+  setters.testTag = (view: unknown, value: unknown, old: unknown) => changes.push([view, value, old])
+  const handle = shallowRef<import('../src/handles').ScrollViewHandle | null>(null)
+  const contentRef = shallowRef<import('../src/handles').NativeHandle | null>(null)
+  const tag = ref<string | undefined>('first')
+  const controller = makeController()
+  try {
+    const app = mount(defineComponent(() => () => h(ScrollView, { ref: handle }, () =>
+      h(ScrollViewContent, { ref: contentRef, testTag: tag.value }, () => h(Text, { text: 'Hello' })))), controller as any)
+    const [viewport] = controller.view.children
+    const [content] = viewport.children
+    expect(viewport.children).toHaveLength(1)
+    expect(content.children[0]).toMatchObject({ text: 'Hello' })
+    expect(contentRef.value!.native).toBe(handle.value!.content)
+    expect(contentRef.value!.native as unknown).toBe(content)
+    tag.value = undefined
+    await nextTick()
+    expect(changes).toEqual([[content, 'first', undefined], [content, undefined, 'first']])
+    app.unmount()
+    expect(contentRef.value).toBeNull()
+  } finally { delete setters.testTag }
 })

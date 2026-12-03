@@ -10,5 +10,5 @@
     "types": [],
     "verbatimModuleSyntax": true
   },
-  "include": ["packages/*/src", "packages/nitroui-vue/test/native-view.types.ts"]
+  "include": ["packages/*/src", "packages/nitroui-vue/test/*.types.ts"]
 }

@@ -12,3 +12,13 @@ Direct children occupy a single native scrolling content view. Apply `layout` an
 ```
 
 Keep fixed headers outside the viewport. Both `showsVerticalScrollIndicator` and `showsHorizontalScrollIndicator` default to true. On iOS, `contentInsetAdjustmentBehavior` accepts `automatic` (default), `scrollableAxes`, `always` and `never`. Use `never` when your content already includes safe-area padding. On Android, enable `isNestedScrollingEnabled` when a parent sheet also scrolls. Its default is false. Removing a prop restores the native default.
+
+For a separate content ref or a gesture recognizer on the scrollable content, use a single explicit `ScrollViewContent` child. Its native view is also available through the enclosing scroll handle’s `content` property.
+
+```vue
+<ScrollView>
+  <ScrollViewContent ref="content" :layout="{ padding: 16 }" :gestureRecognizers="[pan]">
+    <Text>Drag this content</Text>
+  </ScrollViewContent>
+</ScrollView>
+```

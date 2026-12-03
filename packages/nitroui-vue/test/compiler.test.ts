@@ -77,3 +77,30 @@ ${imports}
     for (const asset of assets) expect(code).toContain('../screens/' + asset)
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
+
+test('release SFCs omit dev prop metadata and preserve explicit feature flag overrides', async () => {
+  const plugin = (await import('@getcortexlabs/nitroui-vue/bundler')).default
+  const { compileSfc } = await import('../compiler.mjs')
+  const source = '<script setup lang="ts">defineProps<{ title: string }>()</script><template>{{ title }}</template>'
+  expect(compileSfc(source, 'Title.vue', false).code).toContain('required: true')
+  expect(compileSfc(source, 'Title.vue', true).code).not.toContain('required: true')
+  expect(plugin().options({}).transform.define.__VUE_OPTIONS_API__).toBe('true')
+  expect(plugin(null, { optionsApi: false }).options({}).transform.define.__VUE_OPTIONS_API__).toBe('false')
+  expect(plugin().options({ transform: { define: { __VUE_OPTIONS_API__: 'false', __DEV__: 'true' } } }).transform.define)
+    .toMatchObject({ __VUE_OPTIONS_API__: 'false', __DEV__: 'true' })
+})
+
+test('Static Hermes can include Vue while keeping application modules in bytecode', async () => {
+  const plugin = (await import('@getcortexlabs/nitroui-vue/bundler')).default
+  const original = { name: 'framework', test: (id: string) => id === 'native-core', includeDependenciesRecursively: true }
+  const input = { codeSplitting: { groups: [original] } }
+  const context = { mode: 'production' }
+  expect(plugin(context).outputOptions(input)).toBeUndefined()
+  const configured = plugin(context, { staticFramework: true }).outputOptions(input)!
+  const group = configured.codeSplitting.groups[0]
+  expect(group.test('native-core')).toBe(true)
+  expect(group.test(import.meta.resolve('../src/list.ts').replace('file://', ''))).toBe(true)
+  expect(group.test('/app/node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js')).toBe(true)
+  expect(group.test('/app/src/screens/Inbox.vue')).toBe(false)
+  expect(original.test('other')).toBe(false)
+})

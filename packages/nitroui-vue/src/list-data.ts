@@ -1,15 +1,29 @@
 import { markRaw, shallowRef, type VNodeChild } from '@vue/runtime-core'
 
-export interface ListItem {
+interface RowIdentity {
   readonly key: string
   readonly type: string
   readonly width?: number
   readonly height?: number
 }
-export type ListRenderers<T extends ListItem> = {
-  [K in T['type']]: (row: { item: Extract<T, { type: K }>; index: number }) => VNodeChild
+/** Use a payload map for typed data, or supply a flat discriminated row to a source directly. */
+export type ListItem<Types = never, K extends keyof Types & string = keyof Types & string> =
+  [Types] extends [never] ? RowIdentity : {
+    [Kind in K]: RowIdentity & { readonly type: Kind; readonly data: Types[Kind] }
+  }[K]
+type SourceRow<T> = [T] extends [RowIdentity] ? T : ListItem<T>
+type ByKind<T, K> = T extends { type: infer Kind } ? K extends Kind ? T : never : never
+type RenderersFor<T extends RowIdentity> = {
+  [K in T['type']]: (row: { item: ByKind<T, K>; index: number }) => VNodeChild
 }
+export type ListRenderers<T> = RenderersFor<SourceRow<T>>
 interface SourceEntry<T> { readonly id: string; readonly item: T; readonly version: number }
+export interface ListSnapshot<T> { readonly entries: readonly SourceEntry<T>[]; readonly animated: boolean }
+type Compare<T> = (old: T, next: T) => boolean
+type ConfigFor<T extends RowIdentity> = {
+  isContentEqualByType?: { [K in T['type']]?: Compare<ByKind<T, K>> }
+}
+export type ListDataSourceConfig<T> = ConfigFor<SourceRow<T>>
 export function listItemId(type: string, key: string) { return JSON.stringify([type, key]) }
 function identity(item: ListItem) {
   if (typeof item.key !== 'string' || typeof item.type !== 'string' || !item.type) {
@@ -22,14 +36,52 @@ function identity(item: ListItem) {
 }
 
 /** A caller-owned sequence of immutable rows. Each attached Vue list observes the same commits. */
-export class ListDataSource<T extends ListItem> {
+class RowSource<T extends RowIdentity> {
   /** @internal Replacing the source creates a new viewport and cell pool. */
   readonly identity = Symbol('ListDataSource')
-  private readonly state = shallowRef<{ entries: readonly SourceEntry<T>[]; animated: boolean }>({ entries: [], animated: false })
+  private readonly state = shallowRef<ListSnapshot<T>>({ entries: [], animated: false })
   private version = 0
-  constructor(items: readonly T[] = [], private readonly isContentEqual: (old: T, next: T) => boolean = Object.is) {
+  private released = false
+  private readonly listeners = new Set<(snapshot: ListSnapshot<T>) => void>()
+  private compare?: Compare<T>
+  constructor(itemsOrConfig: readonly T[] | ConfigFor<T> = [], compare: Compare<T> = Object.is) {
     markRaw(this)
-    this.replaceData(items)
+    if (Array.isArray(itemsOrConfig)) {
+      this.compare = compare
+      if (itemsOrConfig.length) this.replaceData(itemsOrConfig)
+    } else {
+      const config = itemsOrConfig as ConfigFor<T>
+      this.compare = (old, next) => {
+        const predicates = config.isContentEqualByType
+        if (!predicates || !Object.hasOwn(predicates, next.type)) return false
+        const predicate = predicates[next.type as T['type']] as Compare<T> | undefined
+        return predicate?.(old, next) ?? false
+      }
+    }
+  }
+  private ensureActive() {
+    if (this.released) throw new Error('ListDataSource has been released.')
+  }
+  subscribe(listener: (snapshot: ListSnapshot<T>) => void) {
+    this.ensureActive()
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
+  private publish(entries: readonly SourceEntry<T>[], animated: boolean) {
+    const snapshot = { entries, animated }
+    const listeners = [...this.listeners]
+    if (this.released) this.listeners.clear()
+    this.state.value = snapshot
+    for (const listener of listeners) {
+      if (this.state.value !== snapshot) break
+      if (this.released || this.listeners.has(listener)) listener(snapshot)
+    }
+  }
+  release() {
+    if (this.released) return
+    this.released = true
+    this.compare = undefined
+    this.publish([], false)
   }
   get itemCount() { return this.state.value.entries.length }
   /** @internal Read and track the current immutable snapshot. */
@@ -39,16 +91,19 @@ export class ListDataSource<T extends ListItem> {
     return this.state.value.entries[index].item
   }
   private checkIndex(index: number, forInsert = false) {
+    this.ensureActive()
     if (!Number.isInteger(index) || index < 0 || index >= this.itemCount + Number(forInsert)) {
       throw new RangeError('List item index is out of bounds: ' + index)
     }
   }
   private entry(id: string, item: T, old?: SourceEntry<T>): SourceEntry<T> {
-    const equal = old && old.id === id && old.item.width === item.width && old.item.height === item.height && this.isContentEqual(old.item, item)
+    const equal = old && old.id === id && old.item.width === item.width && old.item.height === item.height && this.compare!(old.item, item)
     return { id, item, version: equal ? old.version : ++this.version }
   }
   replaceData(items: readonly T[], animated = false) {
-    const previous = new Map(this.state.value.entries.map(entry => [entry.id, entry]))
+    this.ensureActive()
+    const previous = new Map<string, SourceEntry<T>>()
+    for (const entry of this.state.value.entries) previous.set(entry.id, entry)
     const seen = new Set<string>()
     const entries = items.map(item => {
       const id = identity(item)
@@ -56,7 +111,7 @@ export class ListDataSource<T extends ListItem> {
       seen.add(id)
       return this.entry(id, item, previous.get(id))
     })
-    this.state.value = { entries, animated }
+    this.publish(entries, animated)
   }
   private writeItem(index: number, item: T, insert: boolean, animated: boolean) {
     this.checkIndex(index, insert)
@@ -64,7 +119,7 @@ export class ListDataSource<T extends ListItem> {
     const entries = this.state.value.entries.slice()
     if (entries.some((entry, i) => entry.id === id && (insert || i !== index))) throw new Error('Duplicate list identity: ' + id)
     entries.splice(index, insert ? 0 : 1, this.entry(id, item, insert ? undefined : entries[index]))
-    this.state.value = { entries, animated }
+    this.publish(entries, animated)
   }
   insertItem(index: number, item: T, animated = true) { this.writeItem(index, item, true, animated) }
   updateItem(index: number, item: T, animated = true) { this.writeItem(index, item, false, animated) }
@@ -75,16 +130,24 @@ export class ListDataSource<T extends ListItem> {
     const entries = this.state.value.entries.slice()
     const [row] = entries.splice(from, 1)
     entries.splice(to, 0, row)
-    this.state.value = { entries, animated }
+    this.publish(entries, animated)
   }
   removeItem(index: number, animated = true) {
     this.checkIndex(index)
     const entries = this.state.value.entries.slice()
     entries.splice(index, 1)
-    this.state.value = { entries, animated }
+    this.publish(entries, animated)
   }
 }
 
-export function createListDataSource<T extends ListItem>(items: readonly T[] = [], isContentEqual?: (old: T, next: T) => boolean) {
-  return new ListDataSource(items, isContentEqual)
+export type ListDataSource<T = ListItem> = RowSource<SourceRow<T>>
+export const ListDataSource: {
+  new<T extends ListItem>(items: readonly T[], compare?: Compare<T>): RowSource<T>
+  new<T = ListItem>(config?: ListDataSourceConfig<T>): ListDataSource<T>
+} = RowSource
+
+export function createListDataSource<T extends ListItem>(items: readonly T[], compare?: Compare<T>): RowSource<T>
+export function createListDataSource<T = ListItem>(config?: ListDataSourceConfig<T>): ListDataSource<T>
+export function createListDataSource<T extends ListItem>(itemsOrConfig: readonly T[] | ConfigFor<T> = [], compare?: Compare<T>) {
+  return new RowSource(itemsOrConfig, compare)
 }

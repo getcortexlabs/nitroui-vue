@@ -56,13 +56,15 @@ export const RouteScreen = defineComponent({
       let detents = options?.sheetAllowedDetents?.slice()
       if (detents && previous?.sheetAllowedDetents?.length === detents.length &&
           detents.every((height, i) => height === previous!.sheetAllowedDetents![i])) detents = previous.sheetAllowedDetents
+      const icon = options?.tabBarIcon
       const next: ScreenProperties = {
         sharedElementId: props.sharedElementId, androidBackTransition: props.androidBackTransition, onAndroidBackPress: props.onAndroidBackPress,
         title: props.title, presentation: props.modal ? 'modal' : 'card', headerShown: props.headerShown,
         headerTintColor: color(options?.headerTintColor), sheetAllowedDetents: detents,
         sheetInitialDetentIndex: options?.sheetInitialDetentIndex === 'last' ? -1 : options?.sheetInitialDetentIndex,
         sheetCornerRadius: options?.sheetCornerRadius, sheetGrabberVisible: options?.sheetGrabberVisible,
-        tabBarImage: toRaw(options?.tabBarImage), tabBarSFSymbol: options?.tabBarSFSymbol,
+        tabBarImage: toRaw(icon === undefined ? options?.tabBarImage : 'sfSymbol' in icon ? undefined : icon),
+        tabBarSFSymbol: icon === undefined ? options?.tabBarSFSymbol : 'sfSymbol' in icon ? icon.sfSymbol : undefined,
         tabBarBadge: options?.tabBarBadge?.toString(),
       }
       // Native sheet and icon setters stage changes until afterUpdate. Keep the

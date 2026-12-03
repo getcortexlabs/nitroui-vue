@@ -10,7 +10,7 @@ Use a `ListView` when the native cell pool should follow the viewport. Supply an
 </ListView>
 ```
 
-The adapter uses the NitroUI 0.3.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. A different key unmounts the previous row and releases its listeners.
+The adapter uses the NitroUI 0.3.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. Rebinding the same native cell updates the row component in place. Removing its root releases its listeners.
 
 ### Typed data and targeted updates
 
@@ -38,9 +38,26 @@ source.updateItem(1, { type: 'note', key: 'a', body: 'Revised observation' })
 Bind these with `<ListView :dataSource="source" :renderers="renderers" />`. In a template, `#header="{ item, index }"` and `#note="{ item, index }"` are alternatives to renderer functions. The default slot is the fallback.
 
 - `insertItem(index, item)`, `updateItem(index, item)`, `moveItem(from, to)` and `removeItem(index)` animate by default. Pass a final `false` for an immediate update. `replaceData(rows, animated = false)` commits a whole snapshot.
-- Rows use object identity for content comparison by default. Pass a second argument to `createListDataSource` to compare immutable payloads by value. Changing identity or height always updates the row. The new snapshot keeps unaffected content versions. Moved rows receive the correct index.
+- Sources created from an array use object identity for content comparison by default. Pass a second argument to `createListDataSource` to compare immutable payloads by value. Changing identity or height always updates the row. The new snapshot keeps unaffected content versions. Moved rows receive the correct index.
 - Read `itemCount` and `getItem(index)` on the source. Multiple lists may borrow it. Swapping the source resets the native viewport and its cell state. Unmounting a list stops its observation and leaves the source available to other owners.
-- During an animated update, the list retains the newest pending snapshot. A reassigned cell keeps its native container and remounts the Vue subtree when the row identity changes. Keep persistent edits in the data source. The original `items` and `itemKey` mode also accepts an `animated` prop.
+- During an animated update, the list retains the newest pending snapshot. When a native cell is reused for another row, Vue updates the existing row component’s props. Local component state therefore follows the cell. Store per-item edits under the item key in the data source. Bind an explicit Vue key to the row component, such as `<Editor :key="item.key" :item="item" />`, when it needs a fresh instance for each item. The original `items` and `itemKey` mode also accepts an `animated` prop.
+
+### Share a source outside a component
+
+Use a map of payload types to work with NitroUI's `{ type, key, data }` format. A configured comparator skips content updates for its own row type when the dimensions also match. Types without a comparator update on replacement.
+
+```ts
+type Feed = { message: { body: string }; day: string }
+const feed = createListDataSource<Feed>({
+  isContentEqualByType: { message: (a, b) => a.data.body === b.data.body },
+})
+const stop = feed.subscribe(snapshot => console.log(snapshot.entries.length))
+feed.replaceData([{ type: 'message', key: '1', data: { body: 'Hello' } }])
+stop()
+feed.release()
+```
+
+`release()` empties attached lists and sends observers one final empty snapshot. It is safe to call repeatedly. Subsequent edits and new subscriptions throw. A source shared by several screens should be released by its owner.
 
 ### Axis, size and padding
 

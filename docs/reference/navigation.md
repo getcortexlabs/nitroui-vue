@@ -34,7 +34,7 @@ A screen receives route parameters as Vue props. Inside a screen, `useRouteNavig
 | `popTo(name, params?, { merge?, target? }?)` | Return to the nearest matching route in the stack and keep its key. If the screen is configured but absent from history, replace the current route with it. |
 | `popToTop(navigatorKey?)` | Remove every route above the first in the selected stack. |
 | `setParams(name, values, routeKey?)` | Merge values into the active named route or a specific route instance. |
-| `back(navigatorKey?, count?)` | Remove screens from the selected stack or split view. |
+| `back(navigatorKey?, count?)` | Remove screens from a stack or split, or follow the focused tab navigator’s back behavior. |
 | `getState()` / `restore(state)` | Copy or restore the tree, including nested stacks, tab selection, route keys and parameters. |
 
 For `popTo`, supplied parameters replace the destination's existing parameters, with `initialParams` supplying defaults. Use `{ merge: true }` to keep existing fields and overwrite only the ones supplied. A navigator key targets a specific nested stack. An unknown screen or an inapplicable action returns `false` and emits `unhandled`. A removal guard can cancel the entire change before focus moves.
@@ -51,4 +51,25 @@ Each navigator has `defaults`. Screens can select a named `group` from `groups` 
 
 For a detail-on-demand layout, set the navigator type to `split` and supply its initial screen and detail screens. **Named routes** in the example combines tabs, a stack and a split view with a removal guard and saved state. Existing apps can continue using [NavigationStack and useNavigation](/reference/navigation-stack).
 
-The container implements this Vue route schema directly on NitroUI navigation hosts. React Navigation descriptors, React hooks, linking configuration and experimental navigator options belong to the upstream React integration. Use the options listed above when defining a Vue tree.
+### Route identity, loading and layout
+
+Supply `getId: ({ params }) => params?.id` to identify a stack screen by its parameters. Pushing the same ID brings that route back to the top with its existing key. Tabs replace their route instance when its ID changes. A reactive `navigationKey` on a screen or group resets the affected entries when its value changes.
+
+A screen may supply `getComponent: () => Detail` to resolve a Vue component on its first render or `render: ({ route }) => h(Detail, route.params)` to create its contents. Screen `options`, group options and navigator `defaults` accept callbacks with `route`, `theme` and `navigation`. Use a screen's `layout` or a group or navigator's `screenLayout` to wrap a screen. The most specific layout wins. A navigator's own `layout` wraps the native navigator.
+
+A screen's `listeners` and its navigator's `screenListeners` accept `focus`, `blur`, `beforeRemove` and `state` callbacks. `navigationInChildEnabled` in the navigation constructor options enables a name lookup in background branches after the focused navigators have been searched.
+
+### Tab Back history
+
+| `backBehavior` | Destination |
+| --- | --- |
+| `firstRoute` (default) | First declared tab. |
+| `initialRoute` | Configured initial tab. |
+| `order` | Previous tab in declaration order. |
+| `history` | Previously visited tab, with one entry per tab. |
+| `fullHistory` | Previous visit, including its route parameters and repeated visits. |
+| `none` | Delegate Back to the enclosing navigator. |
+
+Tab visits are included in saved state. Snapshots created before tab history was added remain valid. A native tab icon accepts a NitroUI image or `{ sfSymbol: 'folder' }` through `tabBarIcon`. In a split, `split.onDisplayModeChange(mode)` observes changes to the actual arrangement.
+
+React Navigation's reconciler descriptors and experimental router override callbacks use its own state and action types. The Vue container uses the route state documented here.

@@ -50,3 +50,26 @@ test('invalid edits leave the last published list and its identities intact', ()
     expect(source.getSnapshot()).toBe(original)
   }
 })
+
+test('payload maps compare by type and dimensions, and notify subscribers of the newest committed state', () => {
+  const source = createListDataSource<{ note: string; header: number }>({
+    isContentEqualByType: { note: (a, b) => a.data === b.data },
+  })
+  const rows = [{ type: 'note', key: 'a', data: 'First' }, { type: 'header', key: 'a', data: 1 }] as const
+  source.replaceData(rows)
+  const [first, second] = source.getSnapshot().entries
+  source.replaceData([...rows])
+  expect(source.getSnapshot().entries[0].version).toBe(first.version)
+  expect(source.getSnapshot().entries[1].version).toBeGreaterThan(second.version)
+  const seen: number[] = []
+  source.subscribe(snapshot => { if (snapshot.entries.length === 1) source.release() })
+  const off = source.subscribe(snapshot => seen.push(snapshot.entries.length))
+  source.removeItem(1)
+  expect(seen).toEqual([0])
+  source.release()
+  off()
+  expect(source.itemCount).toBe(0)
+  expect(() => source.getItem(0)).toThrow('released')
+  expect(() => source.replaceData(rows)).toThrow('released')
+  expect(() => source.subscribe(() => {})).toThrow('released')
+})
