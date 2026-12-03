@@ -36,11 +36,13 @@ A screen receives route parameters as Vue props. Inside a screen, `useRouteNavig
 
 Read the live tree through the immutable `nav.state`. Use `getState()` for an independent, editable snapshot. Keep parameters JSON-serializable. Pass a saved snapshot as `{ initialState }` to restore before mounting. Restoring checks route structure, keys and tab order against the current configuration. Update or discard persisted snapshots when renaming screens.
 
+The [stack](./navigation-stack.md), [bottom tabs](./bottom-tabs.md) and [adaptive split](./adaptive-split.md) references cover their presentation options. Use `push(name, params?, navigatorKey?)` to create a new stack or split entry and `showDetail(name, params?, navigatorKey?)` to replace a split's detail history.
+
 ## Options and events
 
 Each navigator has `defaults`. Screens can select a named `group` from `groups` and override `title`, `headerShown` or `presentation` (`card` or `modal`). Focus and blur listeners run in default, group and screen order. Return `false` from `beforeRemove` to keep a route, for example while editing unsaved text.
 
-`nav.subscribe(listener)` returns an unsubscribe function. Events are `ready`, `state`, `focus`, `blur` and `unhandled`. Read `isReady` on the root handle. Supply `{ theme: { background, text, primary } }` or call `setTheme()` to expose reactive colors to screens. A container template ref also exposes its `navigation` handle.
+`nav.subscribe(listener)` returns an unsubscribe function. Events are `ready`, `state`, `focus`, `blur` and `unhandled`. Read `isReady` on the root handle and call `isFocused(routeKey)` to check whether a route is on the focused branch. Supply `{ theme: { background, text, primary } }` or call `setTheme()` to expose reactive colors to screens. A container template ref also exposes its `navigation` handle.
 
 For a detail-on-demand layout, set the navigator type to `split` and supply its initial screen and detail screens. **Named routes** in the example combines tabs, a stack and a split view with a removal guard and saved state. Existing apps can continue using [NavigationStack and useNavigation](/reference/navigation-stack).
 

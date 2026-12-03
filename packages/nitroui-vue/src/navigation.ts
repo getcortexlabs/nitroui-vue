@@ -1,8 +1,10 @@
-import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, watchEffect, type Component, type InjectionKey } from '@vue/runtime-core'
+import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, toRaw, watchEffect, type Component, type InjectionKey, type PropType } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
 import { provideViewController, useViewController, useViewControllerSize } from './controller'
 import { exposeNative } from './handles'
+import { color } from './style'
+import type { RouteOptions } from './routes'
 
 interface NativeStack extends View {
   attachTo(controller: ViewController): void
@@ -10,12 +12,20 @@ interface NativeStack extends View {
   addOnPopListener(callback: (count: number) => void): { remove(): void }
 }
 
-interface NativeScreen extends View {
-  viewController: ViewController
+interface ScreenProperties {
   presentation: 'card' | 'modal'
   headerShown: boolean
-  title?: string
+  title: string | undefined
+  headerTintColor: number | undefined
+  sheetAllowedDetents: number[] | undefined
+  sheetInitialDetentIndex: number | undefined
+  sheetGrabberVisible: boolean | undefined
+  sheetCornerRadius: number | undefined
+  tabBarImage: RouteOptions['tabBarImage']
+  tabBarSFSymbol: string | undefined
+  tabBarBadge: string | undefined
 }
+interface NativeScreen extends View, ScreenProperties { viewController: ViewController }
 
 interface Navigation {
   present(component: Component, props?: Record<string, unknown>): void
@@ -30,12 +40,35 @@ export function useNavigation(): Navigation {
 }
 
 export const RouteScreen = defineComponent({
-  props: { modal: Boolean, title: String, headerShown: Boolean },
+  props: { modal: Boolean, title: String, headerShown: Boolean, options: Object as PropType<RouteOptions> },
   setup(props, { slots, expose }) {
     const ScreenClass = NitroModules.getHybridClass<new () => NativeScreen>('navigation.NavigationScreen')
     const view = new ScreenClass()
     expose({ native: view })
-    watchEffect(() => { view.headerShown = props.headerShown; view.title = props.title; view.presentation = props.modal ? 'modal' : 'card' })
+    const properties: ScreenProperties = view
+    let previous: ScreenProperties | undefined
+    watchEffect(() => {
+      const options = props.options
+      let detents = options?.sheetAllowedDetents?.slice()
+      if (detents && previous?.sheetAllowedDetents?.length === detents.length &&
+          detents.every((height, i) => height === previous!.sheetAllowedDetents![i])) detents = previous.sheetAllowedDetents
+      const next: ScreenProperties = {
+        title: props.title, presentation: props.modal ? 'modal' : 'card', headerShown: props.headerShown,
+        headerTintColor: color(options?.headerTintColor), sheetAllowedDetents: detents,
+        sheetInitialDetentIndex: options?.sheetInitialDetentIndex === 'last' ? -1 : options?.sheetInitialDetentIndex,
+        sheetCornerRadius: options?.sheetCornerRadius, sheetGrabberVisible: options?.sheetGrabberVisible,
+        tabBarImage: toRaw(options?.tabBarImage), tabBarSFSymbol: options?.tabBarSFSymbol,
+        tabBarBadge: options?.tabBarBadge?.toString(),
+      }
+      // Native sheet and icon setters stage changes until afterUpdate. Keep the
+      // current sheet detent when an unrelated route option changes.
+      function apply<K extends keyof ScreenProperties>(key: K) {
+        if (next[key] !== previous?.[key]) properties[key] = next[key]
+      }
+      for (const key of Object.keys(next) as (keyof ScreenProperties)[]) apply(key)
+      previous = next
+      view.afterUpdate()
+    })
     provideViewController(view.viewController)
     const frame = useViewControllerSize(view.viewController)
     const node = nitroLayout.NLNodeFromHandle(view.layoutNodePtr)

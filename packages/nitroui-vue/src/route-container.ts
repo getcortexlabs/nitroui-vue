@@ -1,10 +1,11 @@
-import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect,
+import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, watch,
   type Component, type ComputedRef, type InjectionKey, type PropType, type VNode } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
-import { useViewController } from './controller'
+import { tabFocusKey, useViewController } from './controller'
 import { RouteScreen } from './navigation'
-import { optionsFor, type NavigationState, type RouteNavigation, type RouteState, type RouteTree } from './routes'
+import { provideSplitView, type NativeSplit } from './split-view'
+import { optionsFor, type NavigationState, type RouteNavigation, type RouteState, type RouteOptions, type RouteTree } from './routes'
 
 interface Host extends View { attachTo(parent: ViewController): void; removeFromParent(): void }
 interface BackHost extends Host { addOnPopListener(fn: (count: number) => void): { remove(): void } }
@@ -25,11 +26,16 @@ export function useCurrentRoute() {
   return route
 }
 const RouteContent = defineComponent({
-  props: { route: { type: Object as PropType<RouteState>, required: true },
+  props: { panel: [Object, Function] as PropType<Component>, route: { type: Object as PropType<RouteState>, required: true },
     tree: { type: Object as PropType<RouteTree<any>>, required: true } },
   setup(props): () => VNode {
     provide(routeKey, computed(() => props.route))
+    if (props.tree.type === 'tabs') {
+      const router = useRouteNavigation()
+      provide(tabFocusKey, computed(() => router.isFocused(props.route.key)))
+    }
     return () => {
+      if (props.panel) return h(props.panel, props.route.params)
       const screen = props.tree.screens[props.route.name]!
       if (screen.navigator) return h(Navigator, { tree: screen.navigator, node: props.route.state! })
       return h(screen.component!, props.route.params)
@@ -47,6 +53,10 @@ const Navigator: Component = defineComponent({
     const view = new Native()
     let active = true
     const screens = new Map<string, View>()
+    const visited = new Set<string>()
+    const selected = computed(() => props.node.routes[props.node.index])
+    const options = (route: RouteState): RouteOptions => Object.assign({}, ...optionsFor(props.tree, route.name))
+    if (kind === 'split') provideSplitView(view as Host & NativeSplit, () => props.tree.split, () => !!options(selected.value).inspector)
     const subscription = kind === 'tabs'
       ? (view as Tabs).addOnTabSelectedListener(i => {
         const route = props.node.routes[i]
@@ -56,7 +66,7 @@ const Navigator: Component = defineComponent({
         if (!active || count < 1) return
         if (!router.back(props.node.key, count)) {
           // Native Back has already removed these screens. Reattach their existing controllers.
-          if (kind === 'split') (view as BackHost & { restoreScreens(): void }).restoreScreens()
+          if (kind === 'split') (view as Host & NativeSplit).restoreScreens()
           else {
             const removed = props.node.routes.slice(-count)
             queueMicrotask(() => {
@@ -69,25 +79,39 @@ const Navigator: Component = defineComponent({
           }
         }
       })
-    if (kind === 'tabs') watchEffect(() => { (view as Tabs).selectedIndex = props.node.index })
+    if (kind === 'tabs') watch(() => props.node.index, index => { (view as Tabs).selectedIndex = index }, { immediate: true })
     onMounted(() => view.attachTo(parent))
     onBeforeUnmount(() => { active = false; subscription.remove(); view.removeFromParent() })
     return () => {
       const children: VNode[] = []
       if (kind === 'split') {
-        children.push(h(RouteScreen, { key: 'split-placeholder' }), h(RouteScreen, { key: 'split-inspector' }))
+        const sidebar = props.node.routes[0], focused = selected.value
+        const sidebarOptions = options(sidebar), focusedOptions = options(focused)
+        const panel = (component: Component | undefined, route: RouteState) => component
+          ? h(RouteContent, { key: route.key, route, tree: props.tree, panel: component }) : null
+        children.push(
+          h(RouteScreen, { key: 'split-placeholder', title: '', headerShown: sidebarOptions.headerShown ?? true,
+            options: { headerTintColor: sidebarOptions.headerTintColor } }, () => panel(props.tree.split?.placeholder, sidebar)),
+          h(RouteScreen, { key: 'split-inspector', modal: true, headerShown: true, title: focusedOptions.inspectorTitle ?? '',
+            options: { headerTintColor: focusedOptions.headerTintColor } }, () => panel(focusedOptions.inspector, focused)),
+        )
+      }
+      if (kind === 'tabs') {
+        for (const key of visited) if (!props.node.routes.some(route => route.key === key)) visited.delete(key)
       }
       for (const route of props.node.routes) {
-        const options = Object.assign({}, ...optionsFor(props.tree, route.name))
+        const screenOptions = options(route)
+        const loaded = kind !== 'tabs' || route.key === selected.value.key || screenOptions.lazy === false || visited.has(route.key)
+        if (kind === 'tabs' && loaded) visited.add(route.key)
         children.push(h(RouteScreen, { key: route.key,
           ref: instance => {
             const screen = (instance as { native: View } | null)?.native
             if (screen) screens.set(route.key, screen)
             else screens.delete(route.key)
           },
-          title: options.title ?? route.name,
-          headerShown: options.headerShown ?? true, modal: options.presentation === 'modal' },
-        () => h(RouteContent, { route, tree: props.tree })))
+          options: screenOptions, title: screenOptions.title ?? route.name,
+          headerShown: screenOptions.headerShown ?? true, modal: screenOptions.presentation === 'modal' },
+        () => loaded ? h(RouteContent, { route, tree: props.tree }) : null))
       }
       return h('nitro-native', { view, layout: { flex: 1 } }, children)
     }
