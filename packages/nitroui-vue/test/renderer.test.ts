@@ -477,8 +477,14 @@ test('appearance subscriptions and keyboard options use native services without 
   class Keyboard {
     static dismiss(options?: unknown) { requests.push(options); return Promise.resolve() }
   }
-  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) =>
-    ({ 'renderer.Appearance': Appearance, 'renderer.Keyboard': Keyboard })[name] } }))
+  let dialogAvailable = false
+  class DialogKeyboard {
+    static dismiss(animated: boolean, keepFocus: boolean) { requests.push([animated, keepFocus]); return Promise.resolve() }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: {
+    hasHybridClass: (name: string) => dialogAvailable && name === 'vue.DialogKeyboard',
+    getHybridClass: (name: string) => ({ 'renderer.Appearance': Appearance, 'renderer.Keyboard': Keyboard, 'vue.DialogKeyboard': DialogKeyboard })[name],
+  } }))
   const { useColorScheme, setColorScheme, dismissKeyboard } = await import('../src/environment')
   const scope = effectScope()
   const color = scope.run(useColorScheme)!
@@ -489,7 +495,10 @@ test('appearance subscriptions and keyboard options use native services without 
   expect(schemes).toEqual(['auto'])
   await dismissKeyboard({ animated: false, keepFocus: true })
   await dismissKeyboard()
-  expect(requests).toEqual([{ animated: false, keepFocus: true }, undefined])
+  dialogAvailable = true
+  await dismissKeyboard()
+  await dismissKeyboard({ animated: false, keepFocus: true })
+  expect(requests).toEqual([{ animated: false, keepFocus: true }, undefined, [true, false], [false, true]])
   scope.stop()
   expect(listeners.size).toBe(0)
 })

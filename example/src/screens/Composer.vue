@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from '@vue/runtime-core'
-import { Platform } from 'nitro-ui-core'
 import {
   dismissKeyboard, Pressable, ScrollView, setColorScheme, Text, TextInput, useColorScheme,
   useKeyboardInset, useNavigation, useSafeAreaInsets, useViewControllerSize, View,
@@ -19,7 +18,6 @@ const anchor = useTemplateRef<TextHandle>('anchor')
 const draft = ref('')
 const measurement = ref('Measure the anchor before and after scrolling.')
 const dismissal = ref('')
-const androidSheet = props.sheet && Platform.OS === 'android'
 
 function measure() {
   const view = anchor.value?.native
@@ -28,8 +26,7 @@ function measure() {
   measurement.value = `Local ${Math.round(local.x)},${Math.round(local.y)} · Window ${Math.round(window.x)},${Math.round(window.y)}`
 }
 async function hide(keepFocus: boolean) {
-  if (androidSheet) field.value?.native?.blur()
-  else await dismissKeyboard({ keepFocus, animated: !keepFocus })
+  await dismissKeyboard({ keepFocus, animated: !keepFocus })
   dismissal.value = field.value?.native?.isFocused ? 'Focus kept' : 'Focus released'
 }
 function close() {
@@ -65,10 +62,9 @@ function close() {
       :style="{ background: '#ffffff', cornerRadius: 6, borderColor: '#99775a' }" />
     <View :layout="{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }">
       <Pressable @press="field?.native?.focus()"><Text>Focus</Text></Pressable>
-      <Pressable v-if="!androidSheet" @press="hide(true)"><Text>Keep focus</Text></Pressable>
+      <Pressable @press="hide(true)"><Text>Keep focus</Text></Pressable>
       <Pressable @press="hide(false)"><Text>Hide keyboard</Text></Pressable>
     </View>
-    <Text v-if="androidSheet" :fontSize="13">Use system Back to hide the keyboard and keep editing.</Text>
     <Text :layout="{ minHeight: 18 }" :fontSize="13">{{ dismissal }}</Text>
   </View>
 </template>
