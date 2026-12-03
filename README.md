@@ -7,6 +7,7 @@
 <p align="center"><strong>Build native iOS and Android apps with Vue 3.</strong></p>
 
 <p align="center">
+  <a href="https://nitroui-vue.getcortexlabs.com/">Documentation</a> ·
   <a href="#start-an-app">Quick start</a> ·
   <a href="docs/reference/components.md">Component reference</a> ·
   <a href="#explore-the-example-app">Example app</a> ·
