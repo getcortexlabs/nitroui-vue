@@ -94,6 +94,7 @@ Run `bun run docs:dev` from the repository root to open the VitePress site. Expl
 - [Field notes](examples/field-notes/README.md) runs a live HTTP and WebSocket feed, an MMKV draft and a Swift or Kotlin module in a standalone app with the published renderer.
 - [Component references](docs/reference/components.md), [masked views](docs/reference/masked-view.md) and [named navigation](docs/reference/navigation.md) describe the Vue APIs.
 - [App lifecycle](docs/reference/app.md) covers windows, controllers and unmounting.
+- The development branch includes [custom native views](docs/reference/native-view.md), [Liquid Glass](docs/reference/liquid-glass.md) and [native Vue component tests](docs/guide/native-tests.md).
 - [Builds and upgrades](docs/guide/builds-and-upgrades.md) covers offline release builds and native project migrations.
 - [Performance](docs/guide/performance.md) profiles 1,000-row lists on a physical iPhone and Android phone and includes the Vue/React simulator baseline.
 - [Layout engines](docs/guide/layout-engines.md) shows how to switch between Starlight and Yoga and compares their native frames on both phones.

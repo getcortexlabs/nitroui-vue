@@ -23,6 +23,7 @@ export default defineConfig({
         { text: 'App-owned native modules', link: '/guide/native-modules' },
         { text: 'How rendering works', link: '/guide/renderer' },
         { text: 'Layout engines', link: '/guide/layout-engines' },
+        { text: 'Native component tests', link: '/guide/native-tests' },
         { text: 'Builds and upgrades', link: '/guide/builds-and-upgrades' },
         { text: 'Performance', link: '/guide/performance' },
       ] },

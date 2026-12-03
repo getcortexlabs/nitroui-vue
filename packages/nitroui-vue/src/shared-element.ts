@@ -1,21 +1,15 @@
-import { defineComponent, h, watchEffect, type PropType } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
-import { exposeNative } from './handles'
-import { interaction, interactionProps } from './gestures'
-import type { Layout } from './layout'
-import { snapshotStyle, type SharedStyle } from './style'
+import { defineNativeView } from './native-view'
 
 interface Marker extends View { sharedElementId: string | undefined }
 
-export const SharedElement = defineComponent({
+export const SharedElement = defineNativeView({
   name: 'SharedElement',
-  props: { ...interactionProps, id: { type: String, required: true }, layout: Object as PropType<Layout>, style: Object as PropType<SharedStyle> },
-  setup(props, { slots, expose }) {
+  create() {
     const Host = NitroModules.getHybridClass<new () => Marker>('navigation.NavigationSharedElement')
-    const view = new Host()
-    const ref = exposeNative<Marker>(expose)
-    watchEffect(() => { view.sharedElementId = props.id })
-    return () => h('nitro-native', { view, ref, ...interaction(props), layout: { ...props.layout }, style: snapshotStyle(props.style) }, slots.default?.())
+    return new Host()
   },
+  props: { id: { type: String, required: true } },
+  setters: { id: (view, id) => { view.sharedElementId = id } },
 })

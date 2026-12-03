@@ -8,6 +8,7 @@ export interface ApiEntry {
 export const catalog: { title: string; entries: ApiEntry[] }[] = [
   { title: 'Views & layout', entries: [
     { name: 'View', slug: 'view', detail: 'Group children in a native container.' },
+    { name: 'Native view components', slug: 'native-view', detail: 'Expose a native control as a typed Vue component.', status: 'New' },
     { name: 'Layout', slug: 'layout', detail: 'Size, space and position native views.' },
     { name: 'ScrollView', slug: 'scroll-view', detail: 'Arrange content inside a scrollable viewport.' },
     { name: 'ListView', slug: 'list-view', detail: 'Recycle rows in large, typed collections.' },
@@ -19,6 +20,7 @@ export const catalog: { title: string; entries: ApiEntry[] }[] = [
   ] },
   { title: 'Images & motion', entries: [
     { name: 'Image', slug: 'image', detail: 'Bundle assets and fit images to a frame.' },
+    { name: 'Liquid Glass', slug: 'liquid-glass', detail: 'Group native glass materials with a plain-view fallback.', status: 'New' },
     { name: 'MaskedView', slug: 'masked-view', detail: 'Reveal content with the alpha of another view.' },
     { name: 'Gestures & animations', slug: 'motion', detail: 'Recognize gestures and animate native properties.' },
   ] },
