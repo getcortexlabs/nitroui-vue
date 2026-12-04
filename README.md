@@ -53,10 +53,10 @@ const name = ref('')
 
 ## Start an app
 
-The standalone starter pairs NitroUI Vue **0.3.0** with NitroUI **0.3.0** and Vue **3.5.46**. Use **Bun 1.4.5** to install its SDK patches. For iOS, set up Xcode and a simulator on an Apple Silicon Mac. For Android, install the JDK and Android SDK, set `ANDROID_HOME` and put `adb` on your path. [Platform requirements](docs/guide/getting-started.md#before-you-start)
+The standalone starter pairs NitroUI Vue **0.4.0** with NitroUI **0.3.0** and Vue **3.5.46**. Use **Bun 1.4.5** to install its SDK patches. For iOS, set up Xcode and a simulator on an Apple Silicon Mac. For Android, install the JDK and Android SDK, set `ANDROID_HOME` and put `adb` on your path. [Platform requirements](docs/guide/getting-started.md#before-you-start)
 
 ```sh
-bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
+bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.4.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
 # To use your own app identifiers, edit setup.ts before the next step.

@@ -31,6 +31,6 @@ const App = defineComponent(() => {
 registerApp(App)
 ```
 
-The [0.3.0 starter](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/starter) imports Vue single-file components directly in the dev server, release builds and native harness. Install with Bun 1.4.5 to apply the included SDK patches. For device selection and migration from a generated entry, see the [getting-started guide](https://github.com/getcortexlabs/nitroui-vue/blob/v0.3.0/docs/guide/getting-started.md).
+The [0.4.0 starter](https://github.com/getcortexlabs/nitroui-vue/tree/v0.4.0/starter) imports Vue single-file components directly in the dev server, release builds and native harness. Install with Bun 1.4.5 to apply the included SDK patches. For device selection and migration from a generated entry, see the [getting-started guide](https://github.com/getcortexlabs/nitroui-vue/blob/v0.4.0/docs/guide/getting-started.md).
 
-Named stacks support `replace`, `popTo` and `popToTop`. This release also includes shared elements, Android predictive Back transitions and dialog keyboard dismissal, custom native views, optional Liquid Glass components and native component tests. [API reference](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/docs/reference)
+Version 0.4.0 reuses Vue row components when a native list cell is rebound. Use the optional `@getcortexlabs/nitroui-vue/react` entry to mount a Vue screen inside an existing NitroUI React navigator. [ListView](https://github.com/getcortexlabs/nitroui-vue/blob/v0.4.0/docs/reference/list-view.md) · [Navigation](https://github.com/getcortexlabs/nitroui-vue/blob/v0.4.0/docs/reference/navigation.md)

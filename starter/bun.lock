@@ -5,7 +5,7 @@
     "": {
       "name": "my-nitro-vue-app",
       "dependencies": {
-        "@getcortexlabs/nitroui-vue": "0.3.0",
+        "@getcortexlabs/nitroui-vue": "0.4.0",
         "@vue/runtime-core": "3.5.46",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-layout": "0.3.0",
@@ -38,7 +38,7 @@
 
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
-    "@getcortexlabs/nitroui-vue": ["@getcortexlabs/nitroui-vue@0.3.0", "", { "dependencies": { "@react-native/normalize-colors": "0.88.1" }, "peerDependencies": { "@vue/compiler-sfc": "^3.5.46", "@vue/runtime-core": "^3.5.46", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-glass": "0.3.0", "nitro-ui-harness": "0.3.0", "nitro-ui-layout": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0", "react": "19.3.0" }, "optionalPeers": ["@vue/compiler-sfc", "nitro-ui-glass", "nitro-ui-harness", "react"] }, "sha512-gcKP61dpDYUsBUhiVgIKhAtebPozg4RNY87yLBIuK3BpYhMiYeZGExNpnVL2meTRULvVXYy6Yt5k5Zm4523mfA=="],
+    "@getcortexlabs/nitroui-vue": ["@getcortexlabs/nitroui-vue@0.4.0", "", { "dependencies": { "@react-native/normalize-colors": "0.88.1" }, "peerDependencies": { "@vue/compiler-sfc": "^3.5.46", "@vue/runtime-core": "^3.5.46", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-glass": "0.3.0", "nitro-ui-harness": "0.3.0", "nitro-ui-layout": "0.3.0", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0", "react": "19.3.0" }, "optionalPeers": ["@vue/compiler-sfc", "nitro-ui-glass", "nitro-ui-harness", "react"] }, "sha512-0DSRXKezU2kqJfHWbudZoNckuX03YM3qPsaA8LevRcZVYdUnV5ncR++5BCyzxJgJbqfuBRon+jt8aPHN84NfnA=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 

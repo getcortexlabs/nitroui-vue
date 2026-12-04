@@ -1,6 +1,6 @@
 # Getting started
 
-Create an independent app from the Vue starter. It uses community renderer 0.3.0, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0.
+Create an independent app from the Vue starter. It uses community renderer 0.4.0, Vue runtime and compiler 3.5.46, and NitroUI CLI 0.3.0.
 
 Use Bun 1.4.5 to install the SDK patches included with this starter.
 
@@ -18,7 +18,7 @@ The NitroUI installation guide covers platform setup. [Upstream installation gui
 From a directory where you keep projects, run:
 
 ```sh
-bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
+bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.4.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
 bun run setup
@@ -90,7 +90,7 @@ The starter and workspace both configure the Vue Rolldown plugin in `app.json`. 
 
 ### Migrate an app using generated modules
 
-1. Install renderer 0.3.0, Vue runtime and compiler 3.5.46. Copy the [starter’s SDK patches](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/starter/patches) and the matching `patchedDependencies` from its manifest. Install with Bun 1.4.5 and commit the updated lockfile.
+1. Install renderer 0.4.0, Vue runtime and compiler 3.5.46. Copy the [starter’s SDK patches](https://github.com/getcortexlabs/nitroui-vue/tree/v0.4.0/starter/patches) and the matching `patchedDependencies` from its manifest. Install with Bun 1.4.5 and commit the updated lockfile.
 2. Add the plugin configuration above. Change both the entry import and its hot-accept dependency from `./App.generated` to `./App.vue`. Update native harness tests to import their SFCs directly.
 3. Remove the generated-file build and watch steps. Run `bunx nitro-ui prepare`, rebuild the hosts and start the dev server. Relative asset imports stay in the SFC that owns them. Use `vue-tsc --noEmit` to check component props and emits.
 
