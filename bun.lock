@@ -34,7 +34,7 @@
     "examples/chat": {
       "name": "nitroui-chat-demo",
       "dependencies": {
-        "@getcortexlabs/nitroui-vue": "workspace:*",
+        "@getcortexlabs/nitroui-vue": "0.4.0",
         "@vue/runtime-core": "3.5.46",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-layout": "0.3.0",
@@ -67,7 +67,7 @@
     },
     "packages/nitroui-vue": {
       "name": "@getcortexlabs/nitroui-vue",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@react-native/normalize-colors": "0.88.1",
       },

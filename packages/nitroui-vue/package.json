@@ -1,6 +1,6 @@
 {
   "name": "@getcortexlabs/nitroui-vue",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Experimental Vue 3 renderer for NitroUI.",
   "type": "module",
   "exports": {

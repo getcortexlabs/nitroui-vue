@@ -5,16 +5,16 @@ The standalone starter builds an iOS simulator app and an Android APK from the r
 ## Build from the published starter
 
 ```sh
-bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.3.0' MyApp
+bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.4.0' MyApp
 cd MyApp
 bun install --frozen-lockfile
 bun run setup
 bun run typecheck
 ```
 
-The starter pins Bun **1.4.5**, renderer **0.3.0**, Vue runtime and SFC compiler **3.5.46**, and NitroUI CLI, core, renderer, layout and runtime **0.3.0**. The renderer peers on the SDK's exact `nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8`. Keep the native packages aligned when upgrading. For Android, the build below used JDK 21, Android SDK 36 and NDK 29.0.14206865. [Platform setup](./getting-started.md#before-you-start)
+The starter pins Bun **1.4.5**, renderer **0.4.0**, Vue runtime and SFC compiler **3.5.46**, and NitroUI CLI, core, renderer, layout and runtime **0.3.0**. The renderer peers on the SDK's exact `nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8`. Keep the native packages aligned when upgrading. For Android, the build below used JDK 21, Android SDK 36 and NDK 29.0.14206865. [Platform setup](./getting-started.md#before-you-start)
 
-Both configurations start at `src/main.ts`, the `entry` in `app.json`. The starter sets `reactCompiler` to `false`. The Vue Rolldown plugin compiles SFCs directly for the CLI, Xcode and Gradle. The starter includes the [upstream patches](https://github.com/getcortexlabs/nitroui-vue/tree/v0.3.0/starter/patches) needed by the pinned SDK.
+Both configurations start at `src/main.ts`, the `entry` in `app.json`. The starter sets `reactCompiler` to `false`. The Vue Rolldown plugin compiles SFCs directly for the CLI, Xcode and Gradle. The starter includes the [upstream patches](https://github.com/getcortexlabs/nitroui-vue/tree/v0.4.0/starter/patches) needed by the pinned SDK.
 
 | Configuration | What the host loads |
 | --- | --- |
@@ -107,7 +107,7 @@ Use `--platform ios` for an iOS migration. The completion flag updates the revis
 
 ## Adopt the current starter patches in an existing host
 
-The repository starter contains seven upstream changes against NitroUI 0.3.0. Copy its `patches/` directory and `patchedDependencies` into your app together, run `bun install` with Bun 1.4.5, and rebuild the native targets. The published v0.3.0 tag contains the first three changes. [Current starter patches and upstream commits](https://github.com/getcortexlabs/nitroui-vue/tree/main/starter/patches)
+The 0.4.0 starter contains seven upstream changes against NitroUI 0.3.0. Copy its `patches/` directory and `patchedDependencies` into your app together, run `bun install` with Bun 1.4.5, and rebuild the native targets. Apps upgrading from the 0.3.0 starter already have the first three changes. [Starter patches and upstream commits](https://github.com/getcortexlabs/nitroui-vue/tree/v0.4.0/starter/patches)
 
 New iOS hosts include the ProMotion setting. For an existing iPhone target, add the following entry to the top-level dictionary of its Info.plist and rebuild. iOS chooses the active refresh rate according to the device and system conditions.
 
@@ -116,7 +116,7 @@ New iOS hosts include the ProMotion setting. For an existing iPhone target, add 
 <true/>
 ```
 
-The workspace Vue bundler plugin also supports `["@getcortexlabs/nitroui-vue/bundler", { "optionsApi": false }]` in `bundler.plugins` for apps whose components all use the Composition API. The default includes the Options API. Production builds compile single-file components with Vue's production settings.
+The Vue bundler plugin supports `["@getcortexlabs/nitroui-vue/bundler", { "optionsApi": false }]` in `bundler.plugins` for apps whose components all use the Composition API. The default includes the Options API. Production builds compile single-file components with Vue's production settings.
 
 To compile the Vue runtime and renderer into the native Static Hermes framework, pass `"staticFramework": true` alongside the plugin options and rebuild both native targets. The default keeps Vue in application bytecode. The two choices affect app bytecode size, native binary size and launch time differently.
 
