@@ -4,16 +4,16 @@ Run three Vue screens in a standalone NitroUI app. **Live observations** talks t
 
 ## Create the app
 
-Start in the root of this repository. The commands create a sibling directory named `FieldNotes` using the v0.2.1 starter. It installs the published renderer from npm. The module generator supplies the native scaffolding, and `app/` contains the files specific to this example.
+Start in the root of this repository. The commands create a sibling directory named `FieldNotes` using the starter in this checkout and the matching local renderer package. The module generator supplies the native scaffolding, and `app/` contains the files specific to this example.
 
 ```sh
 sample_dir="$PWD/examples/field-notes"
-cd ..
-bunx degit@2.8.4 'getcortexlabs/nitroui-vue/starter#v0.2.1' FieldNotes
-cd FieldNotes
-bun install --frozen-lockfile
+cp -R starter ../FieldNotes
+npm pack ./packages/nitroui-vue --pack-destination ../FieldNotes --ignore-scripts
+cd ../FieldNotes
+bun add --exact ./getcortexlabs-nitroui-vue-0.5.0.tgz
 bunx nitro-ui module FieldLabel
-bun add --exact nitro-networking@0.3.0 nitro-mmkv@0.3.0
+bun add --exact nitro-networking@0.4.0 nitro-mmkv@0.4.0
 cp -R "$sample_dir/app/." .
 ```
 

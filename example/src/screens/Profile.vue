@@ -14,6 +14,7 @@ import MaskLab from './MaskLab.vue'
 import GlassLab from './GlassLab.vue'
 import PhotoTransitions from './PhotoTransitions.vue'
 import RouteLab from './RouteLab.vue'
+import Draft from '../../../examples/field-notes/app/src/Draft.vue'
 import TextLab from './TextLab.vue'
 
 const activeDemo = ref<'profile' | 'composer' | 'text' | 'gallery' | 'mixed' | 'viewport' | 'motion' | 'mask' | 'routes' | 'photos' | 'glass'>('profile')
@@ -37,6 +38,7 @@ const safe = useSafeAreaInsets()
   <RouteLab v-else-if="activeDemo === 'routes'" @close="activeDemo = 'profile'" />
   <ScrollView v-else contentInsetAdjustmentBehavior="never" :layout="{ flexGrow: 1 }">
     <View :layout="{ padding: 28, paddingTop: safe.top + 28, gap: 16 }">
+      <Pressable accessibilityLabel="Storage and drafts" @press="navigation.present(Draft)"><Text>Storage and drafts</Text></Pressable>
       <Pressable accessibilityLabel="Liquid Glass" @press="activeDemo = 'glass'"><Text>Liquid Glass</Text></Pressable>
       <Pressable accessibilityLabel="Masks and buttons" @press="activeDemo = 'mask'"><Text>Masks and buttons</Text></Pressable>
       <Pressable accessibilityLabel="Named routes" @press="activeDemo = 'routes'"><Text>Named routes</Text></Pressable>

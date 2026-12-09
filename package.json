@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test packages",
+    "test": "bun test packages examples/chat/tests",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
@@ -24,12 +24,10 @@
     "vue": "3.5.46"
   },
   "patchedDependencies": {
-    "nitro-ui-bundler@0.3.0": "starter/patches/nitro-ui-bundler@0.3.0.patch",
-    "nitro-ui-cli@0.3.0": "starter/patches/nitro-ui-cli@0.3.0.patch",
-    "nitro-ui-dev@0.3.0": "starter/patches/nitro-ui-dev@0.3.0.patch",
-    "nitro-ui-harness@0.3.0": "starter/patches/nitro-ui-harness@0.3.0.patch",
-    "nitro-ui-renderer@0.3.0": "starter/patches/nitro-ui-renderer@0.3.0.patch",
-    "nitro-ui-runtime@0.3.0": "starter/patches/nitro-ui-runtime@0.3.0.patch"
+    "nitro-ui-cli@0.4.0": "starter/patches/nitro-ui-cli@0.4.0.patch",
+    "nitro-ui-navigation@0.4.0": "starter/patches/nitro-ui-navigation@0.4.0.patch",
+    "nitro-ui-renderer@0.4.0": "starter/patches/nitro-ui-renderer@0.4.0.patch",
+    "nitro-ui-runtime@0.4.0": "starter/patches/nitro-ui-runtime@0.4.0.patch"
   },
   "packageManager": "bun@1.4.5"
 }

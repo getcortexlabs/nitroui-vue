@@ -3,7 +3,7 @@ import { computed, ref } from '@vue/runtime-core'
 import { dismissKeyboard, Image, ListView, Pressable, Text, TextInput, View, useCurrentRoute, useRouteNavigation, useSafeAreaInsets } from '@getcortexlabs/nitroui-vue'
 import ContactRow from './ContactRow.vue'
 import Icon from './Icon.vue'
-import { featuredId, formatCount, type Conversation, type Routes } from './data'
+import { archivedCount, featuredId, formatCount, type Routes } from './data'
 import { useInbox } from './store'
 import { photos } from './photos'
 
@@ -13,25 +13,26 @@ const search = ref(''), filter = ref('All'), tab = ref('Chats'), menu = ref(fals
 const tabs = [{ name: 'Updates', icon: 'status' }, { name: 'Calls', icon: 'phone' }, { name: 'Communities', icon: 'people' }, { name: 'Chats', icon: 'chat' }, { name: 'You', icon: 'star' }] as const
 const filters = ['All', 'Unread', 'Favorites', 'Groups']
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const archivedCount = computed(() => inbox.chats.filter(c => c.archived).length)
-const unreadCount = computed(() => inbox.chats.filter(c => !c.archived && c.unread).length)
+const unreadCount = computed(() => inbox.unreadCount)
 const list = computed(() => {
-  const rows = inbox.chats
   const term = fold(search.value.trim())
-  if (picker) return term ? rows.filter(chat => fold(chat.name).includes(term)) : rows
   const showArchived = archived.value
   const mode = filter.value
   const groupsOnly = tab.value === 'Communities' || mode === 'Groups'
-  return rows.filter(chat =>
-    !!chat.archived === showArchived &&
-    (!groupsOnly || chat.group) &&
-    (mode !== 'Unread' || chat.unread > 0) &&
-    (mode !== 'Favorites' || chat.favorite) &&
-    (!term || fold(chat.name).includes(term)))
+  const rows = picker || showArchived ? inbox.order : inbox.active
+  if (!term && (picker || (!showArchived && !groupsOnly && mode === 'All'))) return rows
+  return rows.filter(index => {
+    const chat = inbox.chatAt(index)
+    return (picker || !!chat.archived === showArchived) &&
+      (!groupsOnly || chat.group) &&
+      (mode !== 'Unread' || chat.unread > 0) &&
+      (mode !== 'Favorites' || chat.favorite) &&
+      (!term || fold(chat.name).includes(term))
+  })
 })
 const showsList = computed(() => !media.value && (picker || tab.value === 'Chats' || tab.value === 'Communities'))
 const title = computed(() => picker ? 'New chat' : media.value ? 'Media' : archived.value ? 'Archived' : tab.value)
-const rowKey = (c: Conversation) => c.id
+const rowKey = (index: number) => String(index)
 const circle = { width: 43, height: 43, alignItems: 'center', justifyContent: 'center' } as const
 function open(id: string) {
   void dismissKeyboard()
@@ -78,7 +79,7 @@ function showArchive() { selectTab('Chats'); archived.value = true }
       <Text :fontSize="13" color="#999999">{{ archivedCount }}</Text>
     </Pressable>
     <ListView v-if="showsList && list.length" :items="list" :itemKey="rowKey" :itemHeight="74" :contentPadding="{ bottom: picker ? safe.bottom + 10 : safe.bottom + 86 }" :layout="{ flex: 1, overflow: 'hidden' }" :style="{ background: '#0b0b0b' }">
-      <template #default="{ item }"><ContactRow :chat="item" :picker="picker" @open="open" /></template>
+      <template #default="{ item }"><ContactRow :chat="inbox.chatAt(item)" :picker="picker" @open="open" /></template>
     </ListView>
     <Text v-else-if="showsList" :layout="{ padding: 20 }" color="#a9a9a9">No chats found.</Text>
     <View v-else-if="media || tab === 'Updates'" :layout="{ padding: 16, gap: 10 }">
@@ -91,7 +92,7 @@ function showArchive() { selectTab('Chats'); archived.value = true }
     <View v-else-if="tab === 'You'" :layout="{ padding: 20, gap: 12 }">
       <Image :image="photos[11]" :layout="{ width: 76, height: 76, overflow: 'hidden' }" :style="{ cornerRadius: 38 }" />
       <Text :fontSize="22" fontWeight="bold" color="#fff">Riley</Text>
-      <Text :fontSize="15" color="#a8a8a8">{{ formatCount(inbox.chats.length) }} local chats · 10,000 messages per chat</Text>
+      <Text :fontSize="15" color="#a8a8a8">{{ formatCount(inbox.order.length) }} local chats · 10,000 messages per chat</Text>
     </View>
     <View v-else :layout="{ padding: 20, gap: 10 }"><Text :fontSize="18" fontWeight="semibold" color="#efefef">No recent calls</Text></View>
     <View v-if="!picker" :layout="{ position: 'absolute', left: 13, right: 13, bottom: Math.max(7, safe.bottom - 12), height: 62, flexDirection: 'row', padding: 4, borderWidth: 1 }" :style="{ cornerRadius: 32, background: '#272727', borderColor: '#424242' }">

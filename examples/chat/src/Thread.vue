@@ -3,12 +3,12 @@ import { computed, h, nextTick, onBeforeUnmount, ref } from '@vue/runtime-core'
 import { createListDataSource, dismissKeyboard, Image, ListView, Pressable, Text, TextInput, View, useKeyboardInset, useRouteNavigation, useSafeAreaInsets, type ListRenderers } from '@getcortexlabs/nitroui-vue'
 import Icon from './Icon.vue'
 import MessageBubble from './MessageBubble.vue'
-import { conversations, formatCount, makeHistory, type HistoryRow, type Routes } from './data'
+import { conversationAt, indexForId, formatCount, makeHistory, type HistoryRow, type Routes } from './data'
 import { photos } from './photos'
 import { useInbox } from './store'
 const props = defineProps<{ id: string }>()
 const nav = useRouteNavigation<Routes>(), inbox = useInbox(), safe = useSafeAreaInsets(), keyboard = useKeyboardInset()
-const chat = conversations.find(c => c.id === props.id)!
+const chat = conversationAt(indexForId(props.id))
 const source = createListDataSource(makeHistory(chat, inbox.messages(chat.id)))
 const count = computed(() => chat.count + inbox.messages(chat.id).length)
 const draft = ref(inbox.drafts.get(chat.id) ?? '')

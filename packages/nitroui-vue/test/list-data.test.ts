@@ -73,3 +73,15 @@ test('payload maps compare by type and dimensions, and notify subscribers of the
   expect(() => source.replaceData(rows)).toThrow('released')
   expect(() => source.subscribe(() => {})).toThrow('released')
 })
+
+test('the default SDK configuration refreshes rows while the array overload retains identical objects', () => {
+  const row = { type: 'note', key: 'one', data: 'First' } as const
+  const configured = createListDataSource<{ note: string }>()
+  const array = createListDataSource([row])
+  configured.replaceData([row])
+  for (const [source, retains] of [[configured, false], [array, true]] as const) {
+    const previous = source.getSnapshot().entries[0].version
+    source.replaceData([row])
+    expect(source.getSnapshot().entries[0].version === previous).toBe(retains)
+  }
+})

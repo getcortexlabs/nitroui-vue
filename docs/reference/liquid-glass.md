@@ -3,7 +3,7 @@
 Import `LiquidGlassView`, `LiquidGlassContainerView` and `isLiquidGlassSupported` from `@getcortexlabs/nitroui-vue/glass`. They use the optional native NitroUI Glass module. Install it as a direct app dependency, prepare the app, then rebuild the iOS or Android host.
 
 ```sh
-bun add nitro-ui-glass@0.3.0
+bun add nitro-ui-glass@0.4.0
 bun run setup
 ```
 
@@ -38,4 +38,4 @@ import { LiquidGlassContainerView, LiquidGlassView, isLiquidGlassSupported } fro
 | `animationDuration` | Duration in milliseconds. Omit for UIKit's duration. |
 | `spacing` (container) | Distance at which adjacent materials merge. Defaults to zero. Use layout `gap` to position the children. |
 
-Open **Liquid Glass** in the example app to switch the effect and container spacing. [Official Glass module](https://github.com/margelo/nitro-ui/tree/v0.3.0/packages/nitro-ui-glass)
+Open **Liquid Glass** in the example app to switch the effect and container spacing. [Official Glass module](https://github.com/margelo/nitro-ui/tree/v0.4.0/packages/nitro-ui-glass)

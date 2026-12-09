@@ -33,9 +33,3 @@ for (const folder of ['values', 'values-night']) {
     .replace(/(windowLight(?:Status|Navigation)Bar">)true/g, '$1false')
   if (dark !== original) await Bun.write(theme, dark)
 }
-// SDK 0.3.0's Gradle input list omits Vue files. Track SFC edits in incremental Release builds.
-const build = Bun.file(join(root, 'android/app/build.gradle.kts'))
-const gradle = await build.text()
-if (!gradle.includes('**/*.vue')) {
-  await Bun.write(build, gradle + '\nproject(":runtime").tasks.matching { it.name == "bundleReleaseJavaScript" }.configureEach {\n  inputs.files(rootProject.fileTree("../src") { include("**/*.vue") })\n}\n')
-}

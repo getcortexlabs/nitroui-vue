@@ -4,10 +4,10 @@ A community Vue 3 renderer for NitroUI. Build native iOS and Android screens wit
 
 ## Install
 
-In a NitroUI 0.3.0 app:
+Renderer 0.5.0 targets NitroUI 0.4.0. For installs from a registry containing this version, use the matching package.
 
 ```sh
-bun add @getcortexlabs/nitroui-vue @vue/runtime-core@3.5.46
+bun add @getcortexlabs/nitroui-vue@0.5.0 @vue/runtime-core@3.5.46
 ```
 
 ## Mount a screen
@@ -31,6 +31,6 @@ const App = defineComponent(() => {
 registerApp(App)
 ```
 
-The [0.4.0 starter](https://github.com/getcortexlabs/nitroui-vue/tree/v0.4.0/starter) imports Vue single-file components directly in the dev server, release builds and native harness. Install with Bun 1.4.5 to apply the included SDK patches. For device selection and migration from a generated entry, see the [getting-started guide](https://github.com/getcortexlabs/nitroui-vue/blob/v0.4.0/docs/guide/getting-started.md).
+The matching starter compiles single-file components in development, Release and native tests. From a source checkout, pack this package locally and install the archive in the standalone app. [Getting started](https://github.com/getcortexlabs/nitroui-vue/blob/main/docs/guide/getting-started.md)
 
-Version 0.4.0 reuses Vue row components when a native list cell is rebound. Use the optional `@getcortexlabs/nitroui-vue/react` entry to mount a Vue screen inside an existing NitroUI React navigator. [ListView](https://github.com/getcortexlabs/nitroui-vue/blob/v0.4.0/docs/reference/list-view.md) · [Navigation](https://github.com/getcortexlabs/nitroui-vue/blob/v0.4.0/docs/reference/navigation.md)
+Version 0.5.0 adds SDK 0.4 scroll events, Core Text labels, Android image and shadow options, original list data source subscriptions and split route identity. Use the optional `/storage` entry with `nitro-mmkv@0.4.0` for persistence. Use `/react` for Vue screens in a NitroUI React navigator. [Upstream release](https://github.com/margelo/nitro-ui/releases/tag/v0.4.0)

@@ -1,0 +1,11 @@
+diff --git a/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt b/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
+--- a/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
++++ b/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
+@@ -108,6 +108,7 @@
+         task.inputs.property("applicationRoot", applicationRoot.absolutePath)
+         val appSources = project.fileTree(applicationRoot) { tree ->
+           tree.include("**/*.ts", "**/*.tsx", "**/*.js", "**/*.cjs", "**/*.mjs", "**/*.json", "**/*.css", "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg")
++          tree.include("**/*.vue", "**/*.jsx", "**/*.mts", "**/*.cts", "**/*.webp")
+           tree.include(fontSource)
+           tree.exclude("node_modules/**", ".nitro/**", "android/**", "ios/**", ".git/**")
+         }

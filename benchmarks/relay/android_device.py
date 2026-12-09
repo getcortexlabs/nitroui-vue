@@ -6,8 +6,9 @@ import xml.etree.ElementTree as ET
 
 
 class Phone:
-    def __init__(self, serial):
+    def __init__(self, serial, *, measure_android_display=True):
         self.adb = ['adb', '-s', serial]
+        self.measure_android_display = measure_android_display
 
     def shell(self, *args, check=True):
         return subprocess.run(self.adb + ['shell', *map(str, args)], check=check,
@@ -30,22 +31,30 @@ class Phone:
         self.shell('am', 'force-stop', pkg)
         if self.shell('pidof', pkg, check=False):
             raise RuntimeError('Process survived force-stop')
-        # Always start from the launcher, regardless of the previous app/order.
-        self.shell('input', 'keyevent', 'KEYCODE_HOME')
+        if self.measure_android_display:
+            self.shell('input', 'keyevent', 'KEYCODE_HOME')
+        else:
+            self.shell('input', 'keyevent', 'KEYCODE_WAKEUP')
+            self.shell('wm', 'dismiss-keyguard')
         time.sleep(.45)
-        start = self.shell('am', 'start', '-W', '-n', pkg+'/.MainActivity')
-        if 'LaunchState: COLD' not in start or 'Status: ok' not in start:
-            raise RuntimeError(start)
-        pid = self.shell('pidof', pkg)
+        timings = {}
+        if self.measure_android_display:
+            start = self.shell('am', 'start', '-W', '-n', pkg+'/.MainActivity')
+            if 'LaunchState: COLD' not in start or 'Status: ok' not in start:
+                raise RuntimeError(start)
+            timings['android_ttid_ms'] = int(re.search(r'TotalTime: (\d+)', start)[1])
+        else:
+            self.shell('am', 'start', '-n', pkg+'/.MainActivity')
         deadline = time.monotonic()+8
         while time.monotonic() < deadline:
-            message = self.shell('logcat', '-d', '--pid='+pid, '-s', 'RelayInboxFrame:I', '*:S')
-            marker = re.search(r'process_to_inbox_ms=(\d+)', message)
-            if marker:
-                return dict(android_ttid_ms=int(re.search(r'TotalTime: (\d+)',start)[1]),
-                            process_to_inbox_ms=int(marker[1]))
+            pid = self.shell('pidof', pkg, check=False)
+            if pid:
+                message = self.shell('logcat', '-d', '--pid='+pid, '-s', 'RelayInboxFrame:I', '*:S')
+                marker = re.search(r'process_to_inbox_ms=(\d+)', message)
+                if marker:
+                    return {**timings, 'process_to_inbox_ms': int(marker[1])}
             time.sleep(.10)
-        raise RuntimeError(f'{pkg} never committed a frame containing the first chat row')
+        raise RuntimeError(f'No first-chat frame marker observed for {pkg}')
 
     def scroll(self, pkg, width, height):
         self.cold(pkg)

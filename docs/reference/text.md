@@ -11,6 +11,7 @@ A defined `text` prop takes precedence over the default slot, including an empty
 | `font` | Imported TTF/OTF asset. Its face determines the weight. Omit to restore the system font. |
 | `textAlign` | Start, center, end or justify, written in lowercase. Omit for native alignment. |
 | `numberOfLines`, `ellipsizeMode` | Zero allows unlimited lines. At the limit, use `tail` (default) or `clip`. |
+| `iosRenderer` | Defaults to `label`. Use `iosRenderer="core-text" :numberOfLines="1"` for single-line iOS labels such as list titles. Give the component a new key to switch renderers. Android uses its native text implementation. |
 | `layout`, `style` | Use a bounded width to wrap or truncate the label. |
 
 ```vue
@@ -26,3 +27,5 @@ import headline from './assets/Headline.ttf'
 ```
 
 Import the asset as a module so NitroUI can register it in development and package it in a Release build. The starter resolves relative font imports from the authored SFC. Open **Typography and editing** in the example to compare the bundled face with system defaults.
+
+After layout, `textHandle.native.lineCount` reports the measured lines up to the limit. On iOS it is available in Debug and returns zero in Release. Core Text works for a single line.

@@ -22,3 +22,19 @@ For a separate content ref or a gesture recognizer on the scrollable content, us
   </ScrollViewContent>
 </ScrollView>
 ```
+
+### Scroll events
+
+Both `ScrollView` and `ListView` accept an `onScroll` prop or Vue's `@scroll` binding. The native event contains `contentOffset.x` and `contentOffset.y` in logical units, including overscroll where supported. Removing the handler detaches the listener.
+
+```vue
+<script setup lang="ts">
+import { ScrollView, Text, type ScrollEvent } from '@getcortexlabs/nitroui-vue'
+let position = 0
+function onScroll(event: ScrollEvent) { position = event.contentOffset.y }
+</script>
+
+<template>
+  <ScrollView @scroll="onScroll"><Text v-for="n in 100" :key="n">Row {{ n }}</Text></ScrollView>
+</template>
+```

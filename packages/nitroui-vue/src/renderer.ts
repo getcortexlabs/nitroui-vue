@@ -1,4 +1,4 @@
-import { createRenderer, type Component } from '@vue/runtime-core'
+import { createRenderer, queuePostFlushCb, type Component } from '@vue/runtime-core'
 import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
 import type { TextInputChange } from './components'
 import { color, updateStyle } from './style'
@@ -17,7 +17,7 @@ type Element = {
   paintContainer?: ReturnType<typeof Application.createView>
 } & (
   | { kind: 'view'; native: View; scroll?: ScrollView }
-  | { kind: 'label'; native: Label }
+  | { kind: 'label'; native: Label; text: string }
   | { kind: 'input'; native: TextInput; stopObserving: () => void; onEdit?: (change: TextInputChange) => void; selection?: { remove(): void } }
 )
 
@@ -32,16 +32,32 @@ function layoutNode(element: Element) {
   return element.layoutNode ??= getViewLayoutNode(element.native)
 }
 
-// Initial props and text are applied before insertion. Finish the native update once
-// before the parent can measure the view. Mounted controls still commit synchronously.
+// A Vue update may change several properties of the same native control.
+// Commit once before layout, including when a recycled cell is measured synchronously.
+const pendingCommits = new Set<Element>()
+function flushCommits() {
+  for (const element of pendingCommits) {
+    pendingCommits.delete(element)
+    if (element.parent && element.needsCommit) {
+      element.needsCommit = false
+      element.native.afterUpdate()
+    }
+  }
+}
 function commitNative(element: Element) {
-  if (element.parent) element.native.afterUpdate()
-  else element.needsCommit = true
+  if (element.needsCommit) return
+  element.needsCommit = true
+  if (element.parent) {
+    pendingCommits.add(element)
+    queuePostFlushCb(flushCommits)
+  }
 }
 
 function syncLabel(parent: Element) {
   if (parent.kind === 'label') {
-    parent.native.text = parent.children.map(child => child.kind === 'text' ? child.value : '').join('')
+    const text = parent.children.map(child => child.kind === 'text' ? child.value : '').join('')
+    if (text === parent.text) return
+    parent.native.text = parent.text = text
     commitNative(parent)
   }
 }
@@ -60,6 +76,7 @@ function detach(child: HostNode) {
 
 function dispose(node: HostNode) {
   if (!isElement(node)) return
+  pendingCommits.delete(node)
   if (node.gestures?.length) node.native.setGestureRecognizers([])
   if (node.kind === 'input') node.stopObserving()
   node.children.forEach(dispose)
@@ -88,7 +105,7 @@ function makeRenderer() {
           const view = Application.createView()
           return { ...base, kind: 'view', native: view, paintContainer: view }
         }
-        case 'nitro-text': return { ...base, kind: 'label', native: new Label() }
+        case 'nitro-text': return { ...base, kind: 'label', native: new Label(props?.iosRenderer), text: '' }
         case 'nitro-input': {
           const native = Application.createTextInput(props?.multiline === true)
           if (props?.modelValue === undefined && props?.defaultValue !== undefined) native.setText(props.defaultValue)
@@ -130,6 +147,7 @@ function makeRenderer() {
       const index = anchor ? parent.children.indexOf(anchor) : parent.children.length
       if (isElement(child)) {
         if (child.needsCommit) {
+          pendingCommits.delete(child)
           child.needsCommit = false
           child.native.afterUpdate()
         }
@@ -183,6 +201,7 @@ function makeRenderer() {
       invalidate(node)
     },
     patchProp(node, key, previous, next) {
+      if (Object.is(previous, next)) return
       const extension = extendedSetter(key)
       if (extension) {
         extension(node.native, next ?? undefined, previous ?? undefined)
@@ -228,6 +247,9 @@ function makeRenderer() {
       else if (node.kind === 'label') {
         const label = node.native
         switch (key) {
+          case 'iosRenderer':
+            if ((next ?? 'label') !== label.iosRenderer) throw new Error('Change the Text key to change iosRenderer after mounting.')
+            return
           case 'color': label.color = color(next ?? undefined) ?? 0x000000ff; break
           case 'fontSize': label.fontSize = next ?? 17; break
           case 'fontWeight': label.fontWeight = next ?? 'regular'; break
@@ -276,6 +298,7 @@ export function createHost(native: View, cell = false) {
   let active = true
   function flushLayout() {
     if (!active || !queued) return
+    flushCommits()
     queued = false
     const frame = cell ? undefined : native.getFrame()
     const node = layoutNode(root)

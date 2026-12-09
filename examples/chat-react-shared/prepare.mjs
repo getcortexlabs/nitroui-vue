@@ -12,7 +12,7 @@ const shared = join(root, 'chat-react-shared')
 mkdirSync(join(out, 'assets'), { recursive: true })
 for (const name of readdirSync(shared).filter((name) => /\.tsx?$/.test(name)))
   cpSync(join(shared, name), join(out, name))
-for (const name of ['data.ts', 'photos.ts']) cpSync(join(original, name), join(out, name))
+for (const name of ['data.ts', 'conversations.ts', 'photos.ts']) cpSync(join(original, name), join(out, name))
 const icons = []
 for (const file of readdirSync(join(original, 'assets'))) {
   const src = join(original, 'assets', file)

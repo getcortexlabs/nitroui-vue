@@ -4,7 +4,7 @@ import { Platform } from 'nitro-ui-core'
 import { expect, it, render, waitFor } from 'nitro-ui-harness'
 import { createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { Text, type TextHandle } from '@getcortexlabs/nitroui-vue'
-import { asReactScreen } from '@getcortexlabs/nitroui-vue/react'
+import { asReactScreen, useReactScreenProps } from '@getcortexlabs/nitroui-vue/react'
 
 it('runs Vue screens under the original stack router, including its experimental action override', async () => {
   type Routes = { Home: undefined; Detail: { title: string } }
@@ -24,13 +24,12 @@ it('runs Vue screens under the original stack router, including its experimental
   const Detail = asReactScreen(defineComponent({
     props: { title: { type: String, required: true } },
     setup(props) {
+      const original = useReactScreenProps<{ navigation: { goBack(): void } }>()
+      goBack = () => original.value.navigation.goBack()
       onUnmounted(() => { removals++ })
       return () => h(Text, { ref: label, text: props.title })
     },
-  }), ({ route, navigation }: { route: { params: Routes['Detail'] }; navigation: { goBack(): void } }) => {
-    goBack = () => navigation.goBack()
-    return route.params
-  })
+  }), ({ route }: { route: { params: Routes['Detail'] } }) => route.params)
   const tree = createElement(NavigationContainer, { onReady: () => { ready = true }, children: createElement(Stack.Navigator, {
     initialRouteName: 'Home', UNSTABLE_router: base => ({
       getStateForAction(state, action, options) {

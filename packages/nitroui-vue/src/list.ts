@@ -1,10 +1,10 @@
-import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, watch, watchEffect, type AppContext, type PropType, type VNodeChild } from '@vue/runtime-core'
+import { defineComponent, getCurrentInstance, h, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch, watchEffect, type AppContext, type PropType, type VNodeChild } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
 import { snapshotStyle, type SharedStyle } from './style'
 import { configureViewport, viewportProps, type ListViewport } from './list-viewport'
 import { interaction, interactionProps } from './gestures'
-import type { ListDataSource } from './list-data'
+import type { ListItem, ReadableListSource, SourceEntry } from './list-data'
 import { exposeNative } from './handles'
 import type { Layout } from './layout'
 import { createHost } from './renderer'
@@ -14,9 +14,35 @@ interface NativeList extends View, ListViewport {
   applySnapshot(items: Descriptor[], animated: boolean, bind: (cell: number, view: View, id: string, index: number) => void, done: () => void): void
   clearDataSource(): void
 }
-type Entry = { item: unknown; index: number; descriptor: Descriptor }
-type Snapshot = Map<string, Entry>
-type Update = { entries: Snapshot; descriptors: Descriptor[]; animated: boolean }
+type Snapshot = {
+  rows: readonly SourceEntry<any>[]
+  typed: boolean
+  animated: boolean
+  width?: number
+  height?: number
+  indices?: Map<string, number>
+  descriptors?: Descriptor[]
+}
+
+function indexOf(snapshot: Snapshot | undefined, id: string, index: number) {
+  if (!snapshot) return -1
+  if (snapshot.rows[index]?.id === id) return index
+  if (!snapshot.indices) {
+    snapshot.indices = new Map()
+    for (let i = 0; i < snapshot.rows.length; i++) snapshot.indices.set(snapshot.rows[i].id, i)
+  }
+  return snapshot.indices.get(id) ?? -1
+}
+
+function equivalent(previous: Snapshot, next: Snapshot) {
+  if (previous.width !== next.width || previous.height !== next.height || previous.rows.length !== next.rows.length) return false
+  if (previous.rows === next.rows) return true
+  for (let i = 0; i < next.rows.length; i++) {
+    const row = next.rows[i], old = previous.rows[i]
+    if (row.id !== old.id || row.version !== old.version) return false
+  }
+  return true
+}
 const Cell = defineComponent({
   props: { content: { type: Function as PropType<() => VNodeChild>, required: true } },
   setup: props => () => props.content(),
@@ -26,7 +52,7 @@ const listProps = {
   ...interactionProps, ...viewportProps,
   items: Array as PropType<readonly any[]>,
   itemKey: Function as PropType<(item: any) => string>,
-  dataSource: Object as PropType<ListDataSource<any>>,
+  dataSource: Object as PropType<ReadableListSource<ListItem>>,
   renderers: Object as PropType<Record<string, (row: { item: any; index: number }) => VNodeChild>>,
   itemWidth: Number, itemHeight: Number, animated: Boolean,
   style: Object as PropType<SharedStyle>,
@@ -41,39 +67,62 @@ const ListHost = defineComponent({
     // A cell is a separate render root. Inherit the list's ancestor providers as well as app plugins.
     const instance = getCurrentInstance()! as NonNullable<ReturnType<typeof getCurrentInstance>> & Pick<AppContext, 'provides'>
     const context: AppContext = { ...instance.appContext, provides: instance.provides }
-    const cells = new Map<number, { host: ReturnType<typeof createHost>; id: string }>()
-    let previous: Snapshot = new Map()
-    let pending: Update | undefined
-    let displayed: Snapshot = new Map()
+    const cells = new Map<number, { host: ReturnType<typeof createHost>; id: string; index: number }>()
+    const slowTypes = typeof __DEV__ !== 'undefined' && __DEV__ ? new Set<string>() : undefined
+    let pending: Snapshot | undefined
     let current: Snapshot | undefined
+    let unsubscribe: (() => void) | undefined
+    let generation = 0
     let version = 0
+    let nativeVersion = 0
     let applying = false
     let active = true
     function release(cell: { host: ReturnType<typeof createHost> }) {
       cell.host.stop()
       cell.host.renderer.render(null, cell.host.root)
     }
-    function apply(update: Update) {
+    function apply(update: Snapshot) {
+      if (current && equivalent(current, update)) {
+        // Future binds must see the latest payload even when native has the same versions.
+        update.descriptors = current.descriptors
+        current = update
+        pending = undefined
+        return
+      }
       if (applying) { pending = update; return }
-      const { entries, descriptors, animated } = update
-      current = entries
+      let outgoing = current
+      current = update
+      const revision = ++generation
       applying = true
-      view.applySnapshot(descriptors, animated, (cellId, container, id, index) => {
-        if (!active || current !== entries) return
-        // UIKit may still request a departing item while animating the next snapshot.
-        const entry = entries.get(id) ?? displayed.get(id)
+      const descriptors = update.rows.map(({ id, version, item }, index) => {
+        const type = update.typed ? item.type : 'row'
+        const width = (update.typed ? item.width : undefined) ?? update.width
+        const height = (update.typed ? item.height : undefined) ?? update.height
+        const oldIndex = indexOf(outgoing, id, index)
+        const old = outgoing?.descriptors?.[oldIndex]
+        if (old && outgoing!.rows[oldIndex].version === version && old.width === width && old.height === height && old.type === type) return old
+        // Native diffs use this version to decide whether to remeasure a cell.
+        return { id, type, width, height, version: ++nativeVersion }
+      })
+      update.descriptors = descriptors
+      view.applySnapshot(descriptors, update.animated, (cellId, container, id, index) => {
+        if (!active || generation !== revision) return
+        const entry = current!.rows[indexOf(current, id, index)] ?? outgoing?.rows[indexOf(outgoing, id, index)]
         if (!entry) return
+        const kind = update.typed ? entry.item.type : 'row'
+        const start = slowTypes && !slowTypes.has(kind) ? performance.now() : undefined
         let cell = cells.get(cellId)
         if (!cell || !cell.host.root.native.equals(container)) {
           if (cell) release(cell)
-          cell = { host: createHost(container, true), id }
+          cell = { host: createHost(container, true), id, index }
           cells.set(cellId, cell)
         }
         cell.id = id
+        cell.index = index
         const node = h(Cell, { content: () => {
-          const kind = entry.descriptor.type
           let render = slots.default
           if (props.dataSource) {
+            const kind = entry.item.type
             const byKind = props.renderers
             if (byKind && Object.hasOwn(byKind, kind)) return byKind[kind]({ item: entry.item, index })
             if (Object.hasOwn(slots, kind) && typeof slots[kind] === 'function') render = slots[kind]
@@ -83,11 +132,18 @@ const ListHost = defineComponent({
         node.appContext = context
         cell.host.renderer.render(node, cell.host.root)
         cell.host.flushLayout()
+        if (start !== undefined && slowTypes) {
+          const elapsed = performance.now() - start
+          if (elapsed > 1000 / 120) {
+            slowTypes.add(kind)
+            console.warn(`[ListView] Binding row type "${kind}" at index ${index} took ${elapsed.toFixed(1)} ms. A 120 Hz frame lasts 8.3 ms. Profile this row in Release.`)
+          }
+        }
       }, () => {
-        if (!active || current !== entries) return
-        displayed = entries
+        if (!active || generation !== revision) return
+        outgoing = undefined
         for (const [key, cell] of cells) {
-          if (!entries.has(cell.id)) { release(cell); cells.delete(key) }
+          if (indexOf(current, cell.id, cell.index) < 0) { release(cell); cells.delete(key) }
         }
         applying = false
         const next = pending
@@ -95,39 +151,37 @@ const ListHost = defineComponent({
         if (next) apply(next)
       })
     }
-    onMounted(() => watchEffect(() => {
-      const entries: Snapshot = new Map()
-      const descriptors: Descriptor[] = []
-      const height = props.itemHeight
-      const width = props.itemWidth
-      if (props.dataSource) {
-        if (props.items || props.itemKey) throw new Error('ListView accepts either dataSource or items and itemKey.')
-        const snapshot = props.dataSource.getSnapshot()
-        for (const { id, item, version } of snapshot.entries) {
-          const descriptor = { id, type: item.type, width: item.width ?? width, height: item.height ?? height, version }
-          entries.set(id, { item, index: entries.size, descriptor })
-          descriptors.push(descriptor)
-        }
-        apply({ entries, descriptors, animated: snapshot.animated })
+    onMounted(() => {
+      const source = toRaw(props.dataSource)
+      if (source) {
+        const snapshot = shallowRef(source.getSnapshot())
+        unsubscribe = source.subscribe(next => { snapshot.value = next })
+        watchEffect(() => {
+          if (props.items || props.itemKey) throw new Error('ListView accepts either dataSource or items and itemKey.')
+          const { entries, animated } = snapshot.value
+          apply({ rows: entries, animated, typed: true, width: props.itemWidth, height: props.itemHeight })
+        }, { flush: 'post' })
         return
       }
-      const { items, itemKey } = props
-      if (!items || !itemKey) throw new Error('ListView requires items and itemKey or a dataSource.')
-      for (const item of items) {
-        const index = entries.size
-        const id = itemKey(item)
-        if (typeof id !== 'string' || entries.has(id)) throw new Error('ListView itemKey must return a unique string for each row.')
-        const old = previous.get(id)
-        const unchanged = old && old.item === item && old.index === index && old.descriptor.height === height && old.descriptor.width === width
-        const entry = unchanged ? old : { item, index, descriptor: { id, type: 'row', version: ++version, width, height } }
-        entries.set(id, entry)
-        descriptors.push(entry.descriptor)
-      }
-      previous = entries
-      apply({ entries, descriptors, animated: props.animated })
-    }, { flush: 'post' }))
+      let previous: readonly SourceEntry<any>[] = []
+      watchEffect(() => {
+        const { items, itemKey } = props
+        if (!items || !itemKey) throw new Error('ListView requires items and itemKey or a dataSource.')
+        const seen = new Set<string>()
+        const rows = items.map((item, index) => {
+          const id = itemKey(item)
+          if (typeof id !== 'string' || seen.has(id)) throw new Error('ListView itemKey must return a unique string for each row.')
+          seen.add(id)
+          const old = previous[index]
+          return old && old.id === id && old.item === item ? old : { id, item, version: ++version }
+        })
+        previous = rows
+        apply({ rows, animated: props.animated, typed: false, width: props.itemWidth, height: props.itemHeight })
+      }, { flush: 'post' })
+    })
     onBeforeUnmount(() => {
       active = false
+      unsubscribe?.()
       pending = undefined
       view.clearDataSource()
       for (const cell of cells.values()) release(cell)

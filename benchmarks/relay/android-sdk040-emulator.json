@@ -1,0 +1,525 @@
+{
+  "versions": {
+    "Vue before": {
+      "renderer": "0.4.0",
+      "sdk": "0.3.0",
+      "git": "d04da7d"
+    },
+    "Vue after": {
+      "renderer": "0.5.0",
+      "sdk": "0.4.0"
+    }
+  },
+  "method": {
+    "platform": "ARM64 Android 15 emulator, 720 x 1280, SwiftShader, Release APKs. Native builds finished before the main comparison.",
+    "orders": [
+      [
+        "Vue before",
+        "Vue after"
+      ],
+      [
+        "Vue after",
+        "Vue before"
+      ],
+      [
+        "Vue before",
+        "Vue after"
+      ],
+      [
+        "Vue after",
+        "Vue before"
+      ]
+    ],
+    "warmups_per_install": 1,
+    "cold_attempts_per_install": 2,
+    "scroll_runs_per_build": 2,
+    "cold_metric": "Android process start to a submitted frame with the first inbox row. No frame marker within 8 seconds is discarded.",
+    "scroll_metric": "Ten swipes in a 10,000-message conversation. Native p95 is Android gfxinfo; JS p95 is the app frame-interval probe.",
+    "additional_runs": "splash_regression_check measured twelve consecutive candidate launches. previous_experiments retains the initial splash implementation and a repeat during a native host build; their samples are separate from the main comparison."
+  },
+  "model": "sdk_gphone64_arm64",
+  "android": "15",
+  "screen_px": [
+    720,
+    1280
+  ],
+  "refresh_hz": 60.000004,
+  "apk_sha256": {
+    "Vue before": "557d8a4bb69fa020ab1a9f74272d95e845b232f0abfcdbd0cc463eec25c39066",
+    "Vue after": "fda9f8a62476e848fa2519e487e785369d621be8a2fe7bdbf952f018df0e0da4"
+  },
+  "cold": [
+    {
+      "block": 1,
+      "app": "Vue before",
+      "process_to_inbox_ms": 1195
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "process_to_inbox_ms": 1223
+    },
+    {
+      "block": 1,
+      "app": "Vue after",
+      "process_to_inbox_ms": 1128
+    },
+    {
+      "block": 2,
+      "app": "Vue after",
+      "process_to_inbox_ms": 1439
+    },
+    {
+      "block": 2,
+      "app": "Vue after",
+      "process_to_inbox_ms": 1430
+    },
+    {
+      "block": 3,
+      "app": "Vue before",
+      "process_to_inbox_ms": 977
+    },
+    {
+      "block": 3,
+      "app": "Vue after",
+      "process_to_inbox_ms": 868
+    },
+    {
+      "block": 3,
+      "app": "Vue after",
+      "process_to_inbox_ms": 1055
+    },
+    {
+      "block": 4,
+      "app": "Vue after",
+      "process_to_inbox_ms": 1410
+    },
+    {
+      "block": 4,
+      "app": "Vue after",
+      "process_to_inbox_ms": 947
+    },
+    {
+      "block": 4,
+      "app": "Vue before",
+      "process_to_inbox_ms": 1078
+    },
+    {
+      "block": 4,
+      "app": "Vue before",
+      "process_to_inbox_ms": 1170
+    }
+  ],
+  "scroll": [
+    {
+      "block": 2,
+      "app": "Vue after",
+      "frames": 90,
+      "janky": 79,
+      "native_p95_ms": 150,
+      "js_p95_ms": 50.0,
+      "peak_bubbles": 11,
+      "bubble_bindings": 5
+    },
+    {
+      "block": 4,
+      "app": "Vue after",
+      "frames": 94,
+      "janky": 72,
+      "native_p95_ms": 109,
+      "js_p95_ms": 33.3,
+      "peak_bubbles": 11,
+      "bubble_bindings": 5
+    },
+    {
+      "block": 4,
+      "app": "Vue before",
+      "frames": 176,
+      "janky": 42,
+      "native_p95_ms": 65,
+      "js_p95_ms": 33.3,
+      "peak_bubbles": 10,
+      "bubble_bindings": 4
+    }
+  ],
+  "discarded": [
+    {
+      "block": 1,
+      "app": "Vue before",
+      "metric": "cold",
+      "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+    },
+    {
+      "block": 2,
+      "app": "Vue before",
+      "metric": "cold",
+      "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+    },
+    {
+      "block": 2,
+      "app": "Vue before",
+      "metric": "cold",
+      "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+    },
+    {
+      "block": 2,
+      "app": "Vue before",
+      "metric": "scroll",
+      "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+    },
+    {
+      "block": 3,
+      "app": "Vue before",
+      "metric": "cold",
+      "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+    }
+  ],
+  "splash_regression_check": {
+    "apk_sha256": "fda9f8a62476e848fa2519e487e785369d621be8a2fe7bdbf952f018df0e0da4",
+    "cold": [
+      {
+        "process_to_inbox_ms": 1292
+      },
+      {
+        "process_to_inbox_ms": 1593
+      },
+      {
+        "process_to_inbox_ms": 2139
+      },
+      {
+        "process_to_inbox_ms": 1867
+      },
+      {
+        "process_to_inbox_ms": 1735
+      },
+      {
+        "process_to_inbox_ms": 1665
+      },
+      {
+        "process_to_inbox_ms": 1850
+      },
+      {
+        "process_to_inbox_ms": 1894
+      },
+      {
+        "process_to_inbox_ms": 1592
+      },
+      {
+        "process_to_inbox_ms": 1584
+      },
+      {
+        "process_to_inbox_ms": 1554
+      },
+      {
+        "process_to_inbox_ms": 1565
+      }
+    ]
+  },
+  "previous_experiments": [
+    {
+      "description": "Before bounding the automatic splash wait. A separate timeout reproduced the launch splash in a screenshot while the first chat title was already present in the Android view hierarchy.",
+      "model": "sdk_gphone64_arm64",
+      "android": "15",
+      "screen_px": [
+        720,
+        1280
+      ],
+      "refresh_hz": 60.000004,
+      "apk_sha256": {
+        "Vue before": "557d8a4bb69fa020ab1a9f74272d95e845b232f0abfcdbd0cc463eec25c39066",
+        "Vue after": "184a715bc148e7658b2d39eab316ca3f9b3db585149ab1c7640b3f9cbb5d67b4"
+      },
+      "cold": [
+        {
+          "block": 1,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1719
+        },
+        {
+          "block": 1,
+          "app": "Vue before",
+          "process_to_inbox_ms": 2285
+        },
+        {
+          "block": 1,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1853
+        },
+        {
+          "block": 2,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1534
+        },
+        {
+          "block": 2,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1088
+        },
+        {
+          "block": 2,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1167
+        },
+        {
+          "block": 3,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1767
+        },
+        {
+          "block": 3,
+          "app": "Vue before",
+          "process_to_inbox_ms": 915
+        },
+        {
+          "block": 3,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1126
+        },
+        {
+          "block": 3,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1760
+        },
+        {
+          "block": 4,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1015
+        },
+        {
+          "block": 4,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1023
+        },
+        {
+          "block": 4,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1359
+        },
+        {
+          "block": 4,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1332
+        }
+      ],
+      "scroll": [
+        {
+          "block": 2,
+          "app": "Vue after",
+          "frames": 61,
+          "janky": 55,
+          "native_p95_ms": 250,
+          "js_p95_ms": 83.3,
+          "peak_bubbles": 11,
+          "bubble_bindings": 5
+        },
+        {
+          "block": 2,
+          "app": "Vue before",
+          "frames": 67,
+          "janky": 63,
+          "native_p95_ms": 250,
+          "js_p95_ms": 100.0,
+          "peak_bubbles": 11,
+          "bubble_bindings": 5
+        },
+        {
+          "block": 4,
+          "app": "Vue after",
+          "frames": 101,
+          "janky": 72,
+          "native_p95_ms": 129,
+          "js_p95_ms": 66.7,
+          "peak_bubbles": 11,
+          "bubble_bindings": 5
+        },
+        {
+          "block": 4,
+          "app": "Vue before",
+          "frames": 67,
+          "janky": 61,
+          "native_p95_ms": 150,
+          "js_p95_ms": 83.3,
+          "peak_bubbles": 11,
+          "bubble_bindings": 5
+        }
+      ],
+      "discarded": [
+        {
+          "block": 1,
+          "app": "Vue before",
+          "metric": "warmup",
+          "reason": "com.getcortexlabs.papo never committed a frame containing the first chat row"
+        },
+        {
+          "block": 1,
+          "app": "Vue after",
+          "metric": "cold",
+          "reason": "com.getcortexlabs.papo never committed a frame containing the first chat row"
+        },
+        {
+          "block": 2,
+          "app": "Vue after",
+          "metric": "warmup",
+          "reason": "com.getcortexlabs.papo never committed a frame containing the first chat row"
+        },
+        {
+          "block": 2,
+          "app": "Vue after",
+          "metric": "cold",
+          "reason": "com.getcortexlabs.papo never committed a frame containing the first chat row"
+        },
+        {
+          "block": 2,
+          "app": "Vue before",
+          "metric": "warmup",
+          "reason": "com.getcortexlabs.papo never committed a frame containing the first chat row"
+        }
+      ]
+    },
+    {
+      "description": "After the splash fix, with overlapping host compilation.",
+      "model": "sdk_gphone64_arm64",
+      "android": "15",
+      "screen_px": [
+        720,
+        1280
+      ],
+      "refresh_hz": 60.000004,
+      "apk_sha256": {
+        "Vue before": "557d8a4bb69fa020ab1a9f74272d95e845b232f0abfcdbd0cc463eec25c39066",
+        "Vue after": "fda9f8a62476e848fa2519e487e785369d621be8a2fe7bdbf952f018df0e0da4"
+      },
+      "cold": [
+        {
+          "block": 1,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1439
+        },
+        {
+          "block": 1,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1360
+        },
+        {
+          "block": 1,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1615
+        },
+        {
+          "block": 1,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1470
+        },
+        {
+          "block": 2,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1778
+        },
+        {
+          "block": 2,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1870
+        },
+        {
+          "block": 2,
+          "app": "Vue before",
+          "process_to_inbox_ms": 1098
+        },
+        {
+          "block": 3,
+          "app": "Vue after",
+          "process_to_inbox_ms": 930
+        },
+        {
+          "block": 3,
+          "app": "Vue after",
+          "process_to_inbox_ms": 781
+        },
+        {
+          "block": 4,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1000
+        },
+        {
+          "block": 4,
+          "app": "Vue after",
+          "process_to_inbox_ms": 1148
+        }
+      ],
+      "scroll": [
+        {
+          "block": 2,
+          "app": "Vue after",
+          "frames": 68,
+          "janky": 63,
+          "native_p95_ms": 200,
+          "js_p95_ms": 66.7,
+          "peak_bubbles": 10,
+          "bubble_bindings": 4
+        },
+        {
+          "block": 2,
+          "app": "Vue before",
+          "frames": 67,
+          "janky": 61,
+          "native_p95_ms": 200,
+          "js_p95_ms": 100.0,
+          "peak_bubbles": 11,
+          "bubble_bindings": 5
+        },
+        {
+          "block": 4,
+          "app": "Vue after",
+          "frames": 88,
+          "janky": 70,
+          "native_p95_ms": 150,
+          "js_p95_ms": 50.0,
+          "peak_bubbles": 10,
+          "bubble_bindings": 4
+        },
+        {
+          "block": 4,
+          "app": "Vue before",
+          "frames": 117,
+          "janky": 79,
+          "native_p95_ms": 97,
+          "js_p95_ms": 50.0,
+          "peak_bubbles": 10,
+          "bubble_bindings": 4
+        }
+      ],
+      "discarded": [
+        {
+          "block": 2,
+          "app": "Vue before",
+          "metric": "cold",
+          "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+        },
+        {
+          "block": 3,
+          "app": "Vue before",
+          "metric": "cold",
+          "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+        },
+        {
+          "block": 3,
+          "app": "Vue before",
+          "metric": "cold",
+          "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+        },
+        {
+          "block": 4,
+          "app": "Vue before",
+          "metric": "cold",
+          "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+        },
+        {
+          "block": 4,
+          "app": "Vue before",
+          "metric": "cold",
+          "reason": "No first-chat frame marker observed for com.getcortexlabs.papo"
+        }
+      ]
+    }
+  ]
+}

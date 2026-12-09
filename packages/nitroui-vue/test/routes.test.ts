@@ -108,7 +108,13 @@ test('showDetail replaces the complete detail history atomically and respects re
   expect(nav.state.routes[0].key).toBe(sidebar)
   expect(nav.state.routes[1].params).toEqual({ title: 'Three' })
   expect(nav.back()).toBe(true)
-  expect(nav.showDetail('Home')).toBe(false)
+  expect(nav.showDetail('Home')).toBe(true)
+  expect(nav.state.routes.map(r => r.name)).toEqual(['Home', 'Home'])
+  expect(nav.popToTop()).toBe(true)
+  expect(nav.replace('Note', { title: 'Detail from sidebar' })).toBe(true)
+  expect(nav.state.routes.map(r => r.name)).toEqual(['Home', 'Note'])
+  expect(nav.state.routes[0].key).toBe(sidebar)
+  expect(nav.popTo('Home')).toBe(true)
   expect(nav.state.routes).toHaveLength(1)
 })
 
@@ -232,4 +238,33 @@ test('changing a shared screen group key removes its old stack entries', async (
   await nextTick()
   expect(nav.state.routes.map(r => r.name)).toEqual(['Home'])
   nav.detach()
+})
+
+test('a split can start on a detail, preserve a matching route and repair legacy saved keys', () => {
+  const tree: RouteTree<Pages> = {
+    type: 'split', initialRoute: 'Note', screens: {
+      Home: { component: {} },
+      Note: { initialParams: { title: 'A' }, getId: ({ params }) => params?.title,
+        navigator: { type: 'stack', initialRoute: 'Library', screens: { Library: { component: {} }, Settings: { component: {} } } } },
+    },
+  }
+  const nav = createRouteNavigation(tree)
+  expect(nav.state.routes.map(r => r.name)).toEqual(['Home', 'Note'])
+  expect(nav.state.index).toBe(1)
+  nav.navigate('Settings')
+  const detail = nav.getState().routes[1]
+  nav.push('Note', { title: 'B' })
+  nav.showDetail('Note', { title: 'A' })
+  expect(nav.state.routes[1]).toEqual(detail)
+  expect(nav.state.routes).toHaveLength(2)
+  const saved = nav.getState()
+  const previous = { ...saved, routes: [detail], index: 0 }
+  const restored = createRouteNavigation(tree, { initialState: previous })
+  expect(restored.state.routes[0].name).toBe('Home')
+  expect(restored.state.routes[1]).toEqual(detail)
+  expect(restored.state.index).toBe(1)
+  expect(new Set([restored.state.routes[0].key, detail.key, detail.state!.key]).size).toBe(3)
+  expect(restored.back(detail.state!.key)).toBe(true)
+  expect(restored.back()).toBe(true)
+  expect(restored.state.routes.map(r => r.name)).toEqual(['Home'])
 })

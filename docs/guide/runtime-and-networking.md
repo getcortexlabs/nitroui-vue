@@ -3,7 +3,7 @@
 Importing `@getcortexlabs/nitroui-vue` initializes `nitro-ui-runtime` before the starter registers its first screen. Inside a Vue SFC, `fetch`, `AbortController` and `URL` are already available. For WebSockets, add the SDK's networking package directly to the app and rebuild both native targets.
 
 ```sh
-bun add --exact nitro-networking@0.3.0
+bun add --exact nitro-networking@0.4.0
 bunx nitro-ui prepare
 ```
 

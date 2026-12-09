@@ -30,9 +30,9 @@ A screen receives route parameters as Vue props. Inside a screen, `useRouteNavig
 | Action | Behavior |
 | --- | --- |
 | `navigate(name, params?, navigatorKey?)` | Search the focused branch, starting at its deepest navigator. Supply a navigator key to target another branch. Tabs select an existing screen. Stacks and split views open a screen. |
-| `replace(name, params?, navigatorKey?)` | Replace the top route of a stack, even its root. The replacement gets a new route key and its screen defaults plus the supplied parameters. |
+| `replace(name, params?, navigatorKey?)` | Replace the top route of a stack, even its root. A split preserves its sidebar beneath a replacement detail. The replacement gets a new route key and its screen defaults plus the supplied parameters. |
 | `popTo(name, params?, { merge?, target? }?)` | Return to the nearest matching route in the stack and keep its key. If the screen is configured but absent from history, replace the current route with it. |
-| `popToTop(navigatorKey?)` | Remove every route above the first in the selected stack. |
+| `popToTop(navigatorKey?)` | Remove every route above the first in the selected stack or split. |
 | `setParams(name, values, routeKey?)` | Merge values into the active named route or a specific route instance. |
 | `back(navigatorKey?, count?)` | Remove screens from a stack or split, or follow the focused tab navigator’s back behavior. |
 | `getState()` / `restore(state)` | Copy or restore the tree, including nested stacks, tab selection, route keys and parameters. |
@@ -72,7 +72,7 @@ A screen's `listeners` and its navigator's `screenListeners` accept `focus`, `bl
 
 Tab visits are included in saved state. Snapshots created before tab history was added remain valid. A native tab icon accepts a NitroUI image or `{ sfSymbol: 'folder' }` through `tabBarIcon`. In a split, `split.onDisplayModeChange(mode)` observes changes to the actual arrangement.
 
-React Navigation's reconciler descriptors and experimental router override callbacks use its own state and action types. The Vue container uses the route state documented here.
+A Vue navigator’s `layout` receives `state`, `navigation`, `children` and `descriptors`. Look up `descriptors[state.routes[state.index].key]` to read the focused route and its merged options. Each descriptor also exposes `navigation` and `render()` for a custom layout. Return `children` to retain the native navigator.
 
 ## Use a Vue screen with the original React navigator
 
@@ -98,3 +98,5 @@ registerApp(App)
 ```
 
 Define the adapter once outside render. Omit the mapper to forward the original screen props directly. This entry requires the SDK's matching React version. The Vue-only application entry and Relay benchmark use the Vue navigator.
+
+Inside a wrapped Vue component, `useReactScreenProps<P>()` from the optional React entry returns a shallow readonly ref to the original screen props. For example, `useReactScreenProps<{ navigation: { goBack(): void } }>().value.navigation.goBack()` dispatches through the original navigator, including its plugins and `UNSTABLE_router`. It works from nested Vue components and also when the wrapper maps incoming props.

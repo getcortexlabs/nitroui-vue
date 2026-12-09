@@ -6,7 +6,7 @@ import { tabFocusKey, useViewController } from './controller'
 import { defaultBackTransition } from './android-back'
 import { RouteScreen } from './navigation'
 import { provideSplitView, type NativeSplit } from './split-view'
-import { optionsFor, type NavigationState, type RouteNavigation, type RouteState, type RouteOptions, type RouteTree } from './routes'
+import { optionsFor, type NavigationState, type RouteDescriptor, type RouteNavigation, type RouteState, type RouteOptions, type RouteTree } from './routes'
 
 interface Host extends View { attachTo(parent: ViewController): void; removeFromParent(): void }
 interface BackHost extends Host { addOnPopListener(fn: (count: number) => void): { remove(): void } }
@@ -91,6 +91,8 @@ const Navigator: Component = defineComponent({
     onBeforeUnmount(() => { active = false; subscription.remove(); view.removeFromParent() })
     return () => {
       const children: VNode[] = []
+      const layout = props.tree.layout
+      const descriptors: Record<string, RouteDescriptor> | undefined = layout && Object.create(null)
       if (kind === 'split') {
         const sidebar = props.node.routes[0], focused = selected.value
         const sidebarOptions = options(sidebar), focusedOptions = options(focused)
@@ -110,6 +112,8 @@ const Navigator: Component = defineComponent({
         const screenOptions = options(route)
         const loaded = kind !== 'tabs' || route.key === selected.value.key || screenOptions.lazy === false || visited.has(route.key)
         if (kind === 'tabs' && loaded) visited.add(route.key)
+        const render = () => h(RouteContent, { key: route.key, route, tree: props.tree })
+        if (descriptors) descriptors[route.key] = { route, navigation: router, options: screenOptions, render }
         const marker = screenOptions.sharedElementId
         // Replacing a card at the same depth must not briefly pop its UIKit controller.
         // The keyed content below still unmounts the replaced Vue route.
@@ -125,10 +129,10 @@ const Navigator: Component = defineComponent({
           },
           options: screenOptions, title: screenOptions.title ?? route.name,
           headerShown: screenOptions.headerShown ?? true, modal: screenOptions.presentation === 'modal' },
-        () => loaded ? h(RouteContent, { key: route.key, route, tree: props.tree }) : null))
+        () => loaded ? render() : null))
       }
       const host = h('nitro-native', { view, layout: { flex: 1 } }, children)
-      return props.tree.layout ? props.tree.layout({ state: props.node, navigation: router, children: host }) : host
+      return layout && descriptors ? layout({ state: props.node, navigation: router, descriptors, children: host }) : host
     }
   },
 })

@@ -17,8 +17,10 @@ export default defineConfig({
     sidebar: [
       { text: 'Guide', items: [
         { text: 'Getting started', link: '/guide/getting-started' },
+        { text: 'From React Native or Expo', link: '/guide/migrating-from-react-native' },
         { text: 'Your first screen', link: '/guide/first-screen' },
         { text: 'Hermes and networking', link: '/guide/runtime-and-networking' },
+        { text: 'Storage with MMKV', link: '/guide/storage' },
         { text: 'Persistent drafts', link: '/guide/persistent-drafts' },
         { text: 'App-owned native modules', link: '/guide/native-modules' },
         { text: 'How rendering works', link: '/guide/renderer' },

@@ -1,0 +1,77 @@
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+@@ -13,6 +13,7 @@
+   private val controller: HybridViewController,
+ ) : HybridWindowSpec() {
+   private var isSplashScreenHeld = false
++  private var waitedForContentLayout = false
+   private val showOnStart = LifecycleEventObserver { _, event ->
+     if (event == Lifecycle.Event.ON_START) makeKeyAndVisible()
+   }
+@@ -26,18 +27,24 @@
+ 
+   override fun hideSplashScreen() {
+     isSplashScreenHeld = false
++    controller.rootState.view.postInvalidateOnAnimation()
+   }
+ 
+   fun shouldKeepSplashScreen(): Boolean {
+     if (isSplashScreenHeld) return true
+     val view = controller.rootState.view
+     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
+-    return hasPendingLayout(view)
++    // A recycling list can request layout on every traversal. Once the root is
++    // laid out, allow one extra frame for pending work before drawing content.
++    if (waitedForContentLayout || !hasPendingLayout(view)) return false
++    waitedForContentLayout = true
++    view.postInvalidateOnAnimation()
++    return true
+   }
+ 
+   private fun hasPendingLayout(view: View): Boolean {
+-    if (view.visibility == View.GONE) return false
+-    if (view.isLayoutRequested) return true
++    if (view.visibility != View.VISIBLE) return false
++    if (view.isLayoutRequested && !view.isLaidOut) return true
+     if (view is NitroViewGroup && view.hasPendingLayout) return true
+     if (view is ViewGroup) {
+       for (index in 0 until view.childCount) {
+@@ -57,6 +64,7 @@
+       return
+     }
+     activity.lifecycle.removeObserver(showOnStart)
++    waitedForContentLayout = false
+     val root = AndroidHost.rootContainer
+     val transaction = activity.supportFragmentManager.beginTransaction()
+     transaction.replace(root.id, controller.fragment)
+@@ -78,6 +86,7 @@
+     container.post {
+       val current = if (observer.isAlive) observer else container.viewTreeObserver
+       current.removeOnPreDrawListener(keep)
++      container.postInvalidateOnAnimation()
+     }
+   }
+ 
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+@@ -390,7 +390,7 @@
+       val viewType = viewTypes.getOrPut(descriptor.type) { viewTypes.size }
+       CellItem(descriptor, stableId, viewType)
+     }
+-    val difference = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
++    val difference = if (previous.isEmpty()) null else DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+       override fun getOldListSize(): Int = previous.size
+       override fun getNewListSize(): Int = next.size
+ 
+@@ -414,7 +414,8 @@
+     updateAnchorPosition()
+     cellRenderer = snapshot.renderer
+     snapshotCompletion = snapshot.onApplied
+-    difference.dispatchUpdatesTo(adapter)
++    if (difference != null) difference.dispatchUpdatesTo(adapter)
++    else if (next.isNotEmpty()) adapter.notifyItemRangeInserted(0, next.size)
+   }
+ 
+   private fun completeSnapshot(generation: Long) {
