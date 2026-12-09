@@ -5,6 +5,9 @@ import { interaction, interactionProps } from './gestures'
 import type { Layout } from './layout'
 import { snapshotStyle, type Style, type SharedStyle } from './style'
 import { exposeNative, nativeTarget } from './handles'
+import { useScrollListener, type ScrollHandler } from './scroll'
+
+export type IOSTextRenderer = Label['iosRenderer']
 
 export type TextInputChange = Parameters<Parameters<NativeInput['addOnTextChangedListener']>[0]>[0]
 export type BeforeTextChange = NonNullable<Parameters<NativeInput['setOnBeforeTextChange']>[0]>
@@ -26,22 +29,32 @@ export const View = defineComponent({
   },
 })
 
-export const Text = defineComponent({
+const NativeText = defineComponent({
   name: 'Text',
   props: {
     ...interactionProps, layout: layoutProp, style: sharedStyleProp, text: String, color: [String, Number], fontSize: Number,
     fontWeight: String as PropType<Label['fontWeight']>, font: String, lineHeight: Number,
-    textAlign: String as PropType<Label['textAlign']>, numberOfLines: Number,
+    textAlign: String as PropType<Label['textAlign']>, numberOfLines: Number, iosRenderer: String as PropType<IOSTextRenderer>,
     ellipsizeMode: String as PropType<Label['ellipsizeMode']>,
   },
   setup(props, { slots, expose }) {
     const hostRef = exposeNative<Label>(expose)
-    return () => h('nitro-text', { ...hostProps(props), ref: hostRef,
-      color: props.color, fontSize: props.fontSize, fontWeight: props.fontWeight, font: props.font, lineHeight: props.lineHeight,
-      textAlign: props.textAlign, numberOfLines: props.numberOfLines, ellipsizeMode: props.ellipsizeMode,
-    }, props.text ?? slots.default?.())
+    return () => {
+      if (props.iosRenderer === 'core-text' && props.numberOfLines !== 1) throw new RangeError('Core Text requires numberOfLines=1.')
+      return h('nitro-text', { ...hostProps(props), ref: hostRef, iosRenderer: props.iosRenderer,
+        color: props.color, fontSize: props.fontSize, fontWeight: props.fontWeight, font: props.font, lineHeight: props.lineHeight,
+        textAlign: props.textAlign, numberOfLines: props.numberOfLines, ellipsizeMode: props.ellipsizeMode,
+      }, props.text ?? slots.default?.())
+    }
   },
 })
+
+type TextInstance = InstanceType<typeof NativeText>
+type TextProps = Omit<TextInstance['$props'], 'iosRenderer' | 'numberOfLines'> & (
+  { iosRenderer?: 'label'; numberOfLines?: number } | { iosRenderer: 'core-text'; numberOfLines: 1 }
+)
+export const Text = NativeText as { [K in keyof typeof NativeText]: typeof NativeText[K] } &
+  (new () => Omit<TextInstance, '$props'> & { $props: TextProps })
 
 export const ScrollViewContent = defineComponent({
   name: 'ScrollViewContent',
@@ -69,10 +82,11 @@ export const ScrollView = defineComponent({
     showsVerticalScrollIndicator: { type: Boolean, default: true },
     showsHorizontalScrollIndicator: { type: Boolean, default: true },
     contentInsetAdjustmentBehavior: { type: String as PropType<NativeScrollView['contentInsetAdjustmentBehavior']>, default: 'automatic' },
-    isNestedScrollingEnabled: Boolean,
+    isNestedScrollingEnabled: Boolean, onScroll: Function as PropType<ScrollHandler>,
   },
   setup(props, { slots, expose }) {
     const viewport = nativeTarget<NativeScrollView>(), content = nativeTarget<NativeContent>()
+    useScrollListener(() => viewport.target.value, () => props.onScroll)
     expose({ native: viewport.target, content: content.target })
     return () => {
       const children = slots.default?.() ?? []

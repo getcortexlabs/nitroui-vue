@@ -1,0 +1,258 @@
+{
+  "runtime": "1.4.5",
+  "system": "Darwin",
+  "architecture": "arm64",
+  "method": "Five fresh Bun processes per version in alternating AB/BA order. Each size runs one warmup and five measured repetitions per process. Elapsed times include 20 logically equal replacements and one real edit, with an in-process native adapter.",
+  "runs": [
+    {
+      "run": 1,
+      "renderer": "0.4.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 44000,
+          "medianMs": 8.02
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 220000,
+          "medianMs": 33.56
+        },
+        {
+          "labelUpdates": 3
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "renderer": "0.5.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 4000,
+          "medianMs": 5.08
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 20000,
+          "medianMs": 22.03
+        },
+        {
+          "labelUpdates": 1
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "renderer": "0.5.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 4000,
+          "medianMs": 10.12
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 20000,
+          "medianMs": 36.19
+        },
+        {
+          "labelUpdates": 1
+        }
+      ]
+    },
+    {
+      "run": 4,
+      "renderer": "0.4.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 44000,
+          "medianMs": 26.75
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 220000,
+          "medianMs": 65.54
+        },
+        {
+          "labelUpdates": 3
+        }
+      ]
+    },
+    {
+      "run": 5,
+      "renderer": "0.4.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 44000,
+          "medianMs": 14.41
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 220000,
+          "medianMs": 48.85
+        },
+        {
+          "labelUpdates": 3
+        }
+      ]
+    },
+    {
+      "run": 6,
+      "renderer": "0.5.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 4000,
+          "medianMs": 7.03
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 20000,
+          "medianMs": 25.44
+        },
+        {
+          "labelUpdates": 1
+        }
+      ]
+    },
+    {
+      "run": 7,
+      "renderer": "0.5.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 4000,
+          "medianMs": 6.22
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 20000,
+          "medianMs": 24.93
+        },
+        {
+          "labelUpdates": 1
+        }
+      ]
+    },
+    {
+      "run": 8,
+      "renderer": "0.4.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 44000,
+          "medianMs": 10.03
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 220000,
+          "medianMs": 41.83
+        },
+        {
+          "labelUpdates": 3
+        }
+      ]
+    },
+    {
+      "run": 9,
+      "renderer": "0.4.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 44000,
+          "medianMs": 10.52
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 22,
+          "descriptors": 220000,
+          "medianMs": 42.36
+        },
+        {
+          "labelUpdates": 3
+        }
+      ]
+    },
+    {
+      "run": 10,
+      "renderer": "0.5.0",
+      "measurements": [
+        {
+          "size": 2000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 4000,
+          "medianMs": 5.64
+        },
+        {
+          "size": 10000,
+          "replacements": 20,
+          "edits": 1,
+          "snapshots": 2,
+          "descriptors": 20000,
+          "medianMs": 24.73
+        },
+        {
+          "labelUpdates": 1
+        }
+      ]
+    }
+  ]
+}

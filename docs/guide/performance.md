@@ -1,8 +1,38 @@
 <script setup>
 import relayPoster from '../../benchmarks/relay/relay-comparison.jpg'
+import sdk040Samples from '../../benchmarks/relay/android-sdk040-emulator.json?url'
+import listUpdateSamples from '../../benchmarks/list-updates-results.json?url'
 </script>
 
 # Renderer performance
+
+## List and label updates in 0.5.0
+
+This fixture mounts a Vue list, replaces its rows 20 times with equal content, then edits one row. The in-process native adapter counts calls and descriptors. The fixture also prints local JavaScript timings in Bun 1.4.5. The counts below measure the work sent across the native boundary.
+
+| Rows | Native snapshots, 0.4.0 → 0.5.0 | Row descriptors, 0.4.0 → 0.5.0 | JS update time, 0.4.0 → 0.5.0 |
+| ---: | ---: | ---: | ---: |
+| 2,000 | 22 → 2 | 44,000 → 4,000 | 10.52 → 6.22 ms |
+| 10,000 | 22 → 2 | 220,000 → 20,000 | 42.36 → 24.93 ms |
+
+The snapshot counts include the initial mount. Timing starts after the mount and ends after the edit. Each version ran in five fresh Bun processes on ARM64 macOS, alternating their order, after the emulator stopped. The table gives the median of the five per-process medians. Changing a label’s text, size and color in one Vue update also reduced its native `afterUpdate()` calls from three to one. <a :href="listUpdateSamples" download="list-updates-results.json">Per-run counts and timings</a>
+
+Run `bun test ./benchmarks/list-updates.bench.ts` from the workspace root. For the baseline, copy that same fixture into a checkout of the 0.4.0 renderer and run it there. The handset measurements below use earlier releases.
+
+### Paired Release APKs on Android 15
+
+We alternated two Release APKs on a 720 × 1280 ARM64 Android 15 emulator at 60 Hz with SwiftShader, after the native builds finished. Each cold launch starts a new process. The timer stops on the first submitted frame containing “Saturday Hike” in the 2,000-chat inbox.
+
+| Metric | Vue 0.4.0 with SDK 0.3.0 | Vue 0.5.0 with SDK 0.4.0 |
+| --- | ---: | ---: |
+| First chat row, median | 1,124 ms (4 of 8 launches) | 1,175.5 ms (8 of 8 launches) |
+| Android frame p95 for completed scroll runs (ms) | 65 | 150 / 109 |
+| JS frame interval p95 for completed scroll runs (ms) | 33.3 | 50.0 / 33.3 |
+| Peak mounted bubbles per completed run | 10 | 11 / 11 |
+
+The runner attempted two scrolls per build. It records a discard when the first frame or a required scroll observation is missing. The startup medians include successful launches only. The sample sizes and software GPU limit comparisons of startup and frame times.
+
+An earlier candidate could leave the system splash on screen after the first chat was already present in the Android view hierarchy. The patched starter bounds its automatic wait after the root has been laid out. The final APK presented the first chat on all 12 consecutive cold launches in a separate check. <a :href="sdk040Samples" download="android-sdk040-emulator.json">Raw observations, discarded attempts and APK hashes</a>
 
 ## Relay on Android
 

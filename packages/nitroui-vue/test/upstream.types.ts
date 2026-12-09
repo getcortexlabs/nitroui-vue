@@ -29,3 +29,13 @@ type ScreenOptions = Covered<
   Missing<Nav.SplitNavigationOptions, Vue.RouteOptions> |
   Missing<Nav.SplitView, Vue.SplitView>
 >
+
+type TextProps = Props<typeof Vue.Text>
+const compact: TextProps = { iosRenderer: 'core-text', numberOfLines: 1 }
+// @ts-expect-error the Core Text implementation draws one line
+const multiline: TextProps = { iosRenderer: 'core-text', numberOfLines: 2 }
+// @ts-expect-error a Core Text label requires an explicit line limit
+const unlimited: TextProps = { iosRenderer: 'core-text' }
+declare const source: Original.ListDataSource<{ note: string }>
+const compatibleSource: Props<typeof Vue.ListView>['dataSource'] = source
+const onScroll: NonNullable<Props<typeof Vue.ScrollView>['onScroll']> = event => { const offset: number = event.contentOffset.y }

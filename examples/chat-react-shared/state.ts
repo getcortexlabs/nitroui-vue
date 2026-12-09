@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { clock, conversations, type Message } from './data'
+import { clock, type Message } from './data'
+import { conversations } from './conversations'
 
 let chats = conversations.map((chat) => ({ ...chat }))
 const listeners = new Set<() => void>()

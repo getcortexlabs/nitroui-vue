@@ -45,6 +45,12 @@ export interface NavigationActions {
   isFocused(key: string): boolean
 }
 export interface RouteContext { route: RouteState; theme: Readonly<NavigationTheme>; navigation: NavigationActions }
+export interface RouteDescriptor {
+  route: RouteState
+  navigation: NavigationActions
+  options: RouteOptions
+  render(): VNodeChild
+}
 type OptionContext = RouteContext
 type ScreenLayout = (context: RouteContext & { children: VNodeChild }) => VNodeChild
 type Listeners = Pick<RouteOptions, 'focus' | 'blur' | 'beforeRemove'> & { state?: (state: NavigationState) => void }
@@ -73,7 +79,7 @@ export interface RouteTree<P> {
   backBehavior?: TabBackBehavior
   defaults?: RouteOptions | OptionsFactory
   screenLayout?: ScreenLayout
-  layout?: (context: { state: NavigationState; navigation: NavigationActions; children: VNodeChild }) => VNodeChild
+  layout?: (context: { state: NavigationState; navigation: NavigationActions; descriptors: Readonly<Record<string, RouteDescriptor>>; children: VNodeChild }) => VNodeChild
   screenListeners?: ScreenListeners
   groups?: Record<string, GroupOptions>
 }
@@ -141,11 +147,15 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
   }
   function initial(config: Tree): NavigationState {
     definition(config, config.initialRoute)
-    const names = config.type === 'tabs' ? Object.keys(config.screens) : [config.initialRoute]
+    const declared = Object.keys(config.screens)
+    let names = [config.initialRoute]
+    if (config.type === 'tabs') names = declared
+    else if (config.type === 'split' && declared[0] !== config.initialRoute) names.unshift(declared[0])
     return { key: 'n' + ++sequence, index: names.indexOf(config.initialRoute), routes: names.map(name => makeRoute(config, name)) }
   }
   function restored(input: NavigationState): NavigationState {
     const root = copy(input), keys = new Set<string>()
+    const missingSidebars: Branch[] = []
     let highest = sequence
     function take(key: string) {
       if (typeof key !== 'string' || !key || keys.has(key)) throw new TypeError('Route and navigator keys must be unique.')
@@ -168,7 +178,8 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
           throw new Error('Invalid restored tab history.')
         }
         if (names.length !== node.routes.length || names.some((n, i) => n !== node.routes[i].name)) throw new Error('Restored tabs must match the configured order.')
-      } else if (node.index !== node.routes.length - 1 || (config.type === 'split' && node.routes[0].name !== config.initialRoute)) throw new Error('Invalid restored stack.')
+      } else if (node.index !== node.routes.length - 1) throw new Error('Invalid restored stack.')
+      if (config.type === 'split' && node.routes[0].name !== Object.keys(config.screens)[0]) missingSidebars.push({ node, tree: config })
       for (const route of node.routes) {
         take(route.key)
         const def = definition(config, route.name)
@@ -179,6 +190,15 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     }
     validate(root, tree)
     sequence = highest
+    // Older snapshots could start on the detail. Keep existing keys and allocate
+    // any missing sidebar only after all persisted route keys have been reserved.
+    for (const { node, tree: config } of missingSidebars) {
+      const name = Object.keys(config.screens)[0]
+      const index = node.routes.findIndex(route => route.name === name)
+      const sidebar = index < 0 ? makeRoute(config, name) : node.routes.splice(index, 1)[0]
+      node.routes.unshift(sidebar)
+      node.index = node.routes.length - 1
+    }
     return root
   }
   const state = shallowRef(freeze(options.initialState ? restored(options.initialState) : initial(tree)))
@@ -277,6 +297,7 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
       const previous = routes.findIndex(route => route.name === name && getId({ params: route.params }) === id)
       if (previous >= 0) {
         const [route] = routes.splice(previous, 1)
+        if (b.tree.type === 'split' && previous === 0) routes.length = 0
         routes.push({ ...route, params: params(definition(b.tree, name).initialParams, values) })
         return commit(replaceNode(state.value, node.key, { ...node, routes, index: routes.length - 1 }))
       }
@@ -296,12 +317,21 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
       && Object.hasOwn(tree.screens, name))
     if (!branch) return unhandled(action)
     const { node, tree: config } = branch
-    if (config.type === 'split' && name === config.initialRoute) return unhandled(action)
-    if (action === 'push' && config.type === 'stack' && definition(config, name).getId?.({ params: values }) !== undefined) {
+    const screen = definition(config, name)
+    const id = screen.getId?.({ params: values })
+    if (action === 'push' && id !== undefined) {
       return go(name, values, node.key)
     }
     const kept = action === 'showDetail' ? node.routes.slice(0, 1) : node.routes
-    const routes = [...kept, makeRoute(config, name, values)]
+    const existing = id === undefined ? undefined : node.routes.find((route, index) =>
+      index > 0 && route.name === name && screen.getId!({ params: route.params }) === id)
+    const sidebar = kept[0]
+    if (action === 'showDetail' && !existing && id !== undefined && sidebar.name === name && screen.getId!({ params: sidebar.params }) === id) {
+      const route = { ...sidebar, params: params(screen.initialParams, values) }
+      return commit(replaceNode(state.value, node.key, { ...node, routes: [route], index: 0 }))
+    }
+    const detail = existing ? { ...existing, params: params(screen.initialParams, values) } : makeRoute(config, name, values)
+    const routes = [...kept, detail]
     return commit(replaceNode(state.value, node.key, { ...node, routes, index: routes.length - 1 }))
   }
   function pop(target?: string, count = 1) {
@@ -319,11 +349,12 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     return unhandled('back')
   }
   function findStack(name: string, target?: string) {
-    return locate(target).find(b => b.tree.type === 'stack' && Object.hasOwn(b.tree.screens, name))
+    return locate(target).find(b => b.tree.type !== 'tabs' && Object.hasOwn(b.tree.screens, name))
   }
   function replaceTop({ node, tree: config }: Branch, name: string, values?: Params) {
     const routes = [...node.routes.slice(0, -1), makeRoute(config, name, values)]
-    return commit(replaceNode(state.value, node.key, { ...node, routes }))
+    if (config.type === 'split' && routes[0].name !== Object.keys(config.screens)[0]) routes.unshift(node.routes[0])
+    return commit(replaceNode(state.value, node.key, { ...node, routes, index: routes.length - 1 }))
   }
   let stopWatchingKeys: (() => void) | undefined
   function watchNavigationKeys() {
@@ -347,7 +378,7 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
       function reset(node: NavigationState, config: Tree): NavigationState {
         const affected = (name: string) => changed.some(spec => spec.tree === config && spec.name === name)
         const routes = node.routes.flatMap(route => {
-          if (affected(route.name)) return config.type === 'tabs' || (config.type === 'split' && route.name === config.initialRoute)
+          if (affected(route.name)) return config.type === 'tabs' || (config.type === 'split' && route.key === node.routes[0].key)
             ? [makeRoute(config, route.name)] : []
           if (!route.state) return [route]
           const state = reset(route.state, definition(config, route.name).navigator!)
@@ -407,7 +438,7 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
       return commit(replaceNode(state.value, node.key, { ...node, routes, index }))
     },
     popToTop(target?: string) {
-      const branch = locate(target).find(b => b.tree.type === 'stack' && b.node.index > 0)
+      const branch = locate(target).find(b => b.tree.type !== 'tabs' && b.node.index > 0)
       if (!branch) return unhandled('popToTop')
       return pop(branch.node.key, branch.node.index)
     },

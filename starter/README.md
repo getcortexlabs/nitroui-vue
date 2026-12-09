@@ -1,6 +1,8 @@
 # My Nitro Vue app
 
-This standalone starter uses NitroUI 0.3.0, the published Vue renderer 0.4.0 and Vue 3.5.46. Install Bun 1.4.5 and the platform toolchain first. For Android, set `ANDROID_HOME` and put `adb` on your path. [Platform setup](https://nitro-ui.com/docs/installation)
+This standalone starter uses NitroUI 0.4.0, Vue renderer 0.5.0 and Vue 3.5.46. Install Bun 1.4.5 and the platform toolchain first. For Android, set `ANDROID_HOME` and put `adb` on your path. [Platform setup](https://nitro-ui.com/docs/installation)
+
+When working from a source checkout, create the standalone app and install the packed renderer using the repository’s getting-started guide. For a published package, install the locked versions directly.
 
 ```sh
 bun install --frozen-lockfile

@@ -10,7 +10,7 @@ Use a `ListView` when the native cell pool should follow the viewport. Supply an
 </ListView>
 ```
 
-The adapter uses the NitroUI 0.3.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. Rebinding the same native cell updates the row component in place. Removing its root releases its listeners.
+The adapter uses the NitroUI 0.4.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. Rebinding the same native cell updates the row component in place. Removing its root releases its listeners.
 
 ### Typed data and targeted updates
 
@@ -100,3 +100,11 @@ async function refresh() {
   </ListView>
 </template>
 ```
+
+### Original data sources and scroll events
+
+A `ListDataSource` created by the original `nitro-ui-renderer` works directly as `:dataSource`. Each mounted list subscribes independently and detaches when replaced or unmounted. With a content comparator, an update that keeps every ID, version and dimension in the same order skips the native snapshot. A future cell binding still receives the most recent immutable payload. Include every visible field in your comparator.
+
+Use `@scroll="onScroll"` to observe the native offset on either axis. The callback receives the same `ScrollEvent` as [ScrollView](./scroll-view.md).
+
+In development, the list reports the first cell binding of each row type that exceeds one 120 Hz frame (8.3 ms). The diagnostic includes the row index. Measure the same screen in Release to assess user-visible performance.

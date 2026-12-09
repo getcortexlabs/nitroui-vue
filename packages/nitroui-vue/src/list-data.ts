@@ -17,8 +17,12 @@ type RenderersFor<T extends RowIdentity> = {
   [K in T['type']]: (row: { item: ByKind<T, K>; index: number }) => VNodeChild
 }
 export type ListRenderers<T> = RenderersFor<SourceRow<T>>
-interface SourceEntry<T> { readonly id: string; readonly item: T; readonly version: number }
+export interface SourceEntry<T> { readonly id: string; readonly item: T; readonly version: number }
 export interface ListSnapshot<T> { readonly entries: readonly SourceEntry<T>[]; readonly animated: boolean }
+export interface ReadableListSource<T> {
+  getSnapshot(): ListSnapshot<T>
+  subscribe(listener: (snapshot: ListSnapshot<T>) => void): () => void
+}
 type Compare<T> = (old: T, next: T) => boolean
 type ConfigFor<T extends RowIdentity> = {
   isContentEqualByType?: { [K in T['type']]?: Compare<ByKind<T, K>> }
@@ -44,12 +48,12 @@ class RowSource<T extends RowIdentity> {
   private released = false
   private readonly listeners = new Set<(snapshot: ListSnapshot<T>) => void>()
   private compare?: Compare<T>
-  constructor(itemsOrConfig: readonly T[] | ConfigFor<T> = [], compare: Compare<T> = Object.is) {
+  constructor(itemsOrConfig: readonly T[] | ConfigFor<T> = {}, compare: Compare<T> = Object.is) {
     markRaw(this)
     if (Array.isArray(itemsOrConfig)) {
       this.compare = compare
       if (itemsOrConfig.length) this.replaceData(itemsOrConfig)
-    } else {
+    } else if ((itemsOrConfig as ConfigFor<T>).isContentEqualByType) {
       const config = itemsOrConfig as ConfigFor<T>
       this.compare = (old, next) => {
         const predicates = config.isContentEqualByType
@@ -97,19 +101,27 @@ class RowSource<T extends RowIdentity> {
     }
   }
   private entry(id: string, item: T, old?: SourceEntry<T>): SourceEntry<T> {
-    const equal = old && old.id === id && old.item.width === item.width && old.item.height === item.height && this.compare!(old.item, item)
+    const equal = old && old.id === id && old.item.width === item.width && old.item.height === item.height && this.compare?.(old.item, item)
     return { id, item, version: equal ? old.version : ++this.version }
   }
   replaceData(items: readonly T[], animated = false) {
     this.ensureActive()
-    const previous = new Map<string, SourceEntry<T>>()
-    for (const entry of this.state.value.entries) previous.set(entry.id, entry)
+    const previous = this.compare && this.state.value.entries
+    let byId: Map<string, SourceEntry<T>> | undefined
     const seen = new Set<string>()
-    const entries = items.map(item => {
+    const entries = items.map((item, index) => {
       const id = identity(item)
       if (seen.has(id)) throw new Error('Duplicate list identity: ' + id)
       seen.add(id)
-      return this.entry(id, item, previous.get(id))
+      let old = previous?.[index]
+      if (old?.id !== id && previous?.length) {
+        if (!byId) {
+          byId = new Map()
+          for (const row of previous) byId.set(row.id, row)
+        }
+        old = byId.get(id)
+      }
+      return this.entry(id, item, old)
     })
     this.publish(entries, animated)
   }
@@ -148,6 +160,6 @@ export const ListDataSource: {
 
 export function createListDataSource<T extends ListItem>(items: readonly T[], compare?: Compare<T>): RowSource<T>
 export function createListDataSource<T = ListItem>(config?: ListDataSourceConfig<T>): ListDataSource<T>
-export function createListDataSource<T extends ListItem>(itemsOrConfig: readonly T[] | ConfigFor<T> = [], compare?: Compare<T>) {
+export function createListDataSource<T extends ListItem>(itemsOrConfig: readonly T[] | ConfigFor<T> = {}, compare?: Compare<T>) {
   return new RowSource(itemsOrConfig, compare)
 }

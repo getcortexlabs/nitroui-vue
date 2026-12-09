@@ -4,10 +4,10 @@ The **Draft notebook** screen restores a short observation into a native text fi
 
 ## Install storage
 
-With NitroUI 0.3.0, add MMKV to the app's direct dependencies, prepare and rebuild the native targets. The package supports iOS and 64-bit Android.
+With NitroUI 0.4.0, add MMKV to the app's direct dependencies, prepare and rebuild the native targets. The package supports iOS and 64-bit Android.
 
 ```sh
-bun add --exact nitro-mmkv@0.3.0
+bun add --exact nitro-mmkv@0.4.0
 bunx nitro-ui prepare
 ```
 

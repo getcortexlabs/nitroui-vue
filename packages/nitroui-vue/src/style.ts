@@ -29,6 +29,7 @@ export interface SharedStyle {
 export interface Style extends Omit<SharedStyle, 'background'> {
   background?: Color | Gradient
   boxShadow?: readonly Shadow[]
+  androidBoxShadowRenderer?: 'renderEffect'
 }
 
 export function color(value?: number | string) {
@@ -86,12 +87,12 @@ export function updateStyle(view: View, next: Style = {}, prev: Style = {}, cont
   if (next.scale !== prev.scale || next.scaleX !== prev.scaleX || next.scaleY !== prev.scaleY || next.scaleZ !== prev.scaleZ) {
     view.setScale(next.scaleX ?? next.scale ?? 1, next.scaleY ?? next.scale ?? 1, next.scaleZ ?? next.scale ?? 1)
   }
-  if (!samePaint(next.boxShadow, prev.boxShadow)) {
+  if (!samePaint(next.boxShadow, prev.boxShadow) || (next.androidBoxShadowRenderer !== prev.androidBoxShadowRenderer && !!(next.boxShadow || prev.boxShadow))) {
     if (!container) throw new TypeError('Box shadows require a View or Pressable.')
     if (supportsShadows) container.setBoxShadows((next.boxShadow ?? []).map(shadow => ({
       offsetX: shadow.offsetX, offsetY: shadow.offsetY, color: color(shadow.color)!,
       blurRadius: shadow.blurRadius ?? 0, spreadDistance: shadow.spreadDistance ?? 0, inset: shadow.inset ?? false,
-    })))
+    })), next.androidBoxShadowRenderer === 'renderEffect')
   }
   return true
 }

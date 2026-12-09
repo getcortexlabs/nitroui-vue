@@ -1,13 +1,13 @@
 # Choose a layout engine
 
-The Vue renderer sends the same tree and layout props to NitroUI with either engine. The app links one native provider at build time. Starlight is the default in NitroUI 0.3.0.
+The Vue renderer sends the same tree and layout props to NitroUI with either engine. The app links one native provider at build time. Starlight is the default in NitroUI 0.4.0.
 
 ## Switch an app to Yoga
 
 Install the provider at the same version as the app's `nitro-ui-renderer` SDK dependency.
 
 ```sh
-bun add --exact nitro-ui-layout-yoga@0.3.0
+bun add --exact nitro-ui-layout-yoga@0.4.0
 ```
 
 Set `"layoutEngine": "nitro-ui-layout-yoga"` in the existing `app.json`. From that directory, run `bunx nitro-ui prepare` and rebuild the iOS or Android binary. To restore Starlight, remove the `layoutEngine` field, prepare and rebuild. A custom provider implements the same native node, measurement and frame-application contract. [Upstream layout engine guide](https://nitro-ui.com/docs/layout-engine)

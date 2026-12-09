@@ -26,6 +26,7 @@ public final class InboxProbe extends ContentProvider implements Application.Act
         final View decor = activity.getWindow().getDecorView();
         decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             private final Rect bounds = new Rect();
+            private boolean committed;
             private boolean hasRow(View v) {
                 if (v.getVisibility() != View.VISIBLE) return false;
                 if (v instanceof TextView && "Saturday Hike".contentEquals(((TextView)v).getText())) {
@@ -38,13 +39,18 @@ public final class InboxProbe extends ContentProvider implements Application.Act
                 return false;
             }
             @Override public boolean onPreDraw() {
-                if (!hasRow(decor)) return true;
+                if (committed || !hasRow(decor)) return true;
                 ViewTreeObserver observer = decor.getViewTreeObserver();
-                observer.removeOnPreDrawListener(this);
-                observer.registerFrameCommitCallback(() ->
+                // A splash/layout listener can still cancel this draw. Keep watching
+                // until the renderer confirms a frame was submitted.
+                observer.registerFrameCommitCallback(() -> {
+                    if (committed) return;
+                    committed = true;
+                    if (observer.isAlive()) observer.removeOnPreDrawListener(this);
                     Log.i("RelayInboxFrame", "process_to_inbox_ms=" +
                         (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()) +
-                        " process_start_elapsed_ms=" + Process.getStartElapsedRealtime()));
+                        " process_start_elapsed_ms=" + Process.getStartElapsedRealtime());
+                });
                 return true;
             }
         });

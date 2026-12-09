@@ -1,0 +1,25 @@
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+@@ -24,6 +24,7 @@
+   }
+ 
+   override fun onCreate(savedInstanceState: Bundle?) {
++    if (activityInitializers.isEmpty()) RuntimeLibrary.preload()
+     val splashScreen = installSplashScreen()
+     // The retained JS session owns controllers and rebuilds their Fragment hosts.
+     // After process death there is no runtime, so JS reconstructs the application.
+@@ -32,9 +33,10 @@
+     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+       splashScreen.setOnExitAnimationListener { splashView -> splashView.remove() }
+     }
+-    for (initializer in activityInitializers) initializer.onCreate(this)
+-    // Library loads are serialized, so this starts after the initializers have loaded theirs.
+-    RuntimeLibrary.preload()
++    if (activityInitializers.isNotEmpty()) {
++      for (initializer in activityInitializers) initializer.onCreate(this)
++      RuntimeLibrary.preload()
++    }
+     session = ViewModelProvider(this)[NitroSession::class.java]
+     // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
+     splashScreen.setKeepOnScreenCondition {

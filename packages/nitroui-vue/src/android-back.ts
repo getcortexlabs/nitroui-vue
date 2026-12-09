@@ -1,4 +1,4 @@
-// NitroUI 0.3.0 passes edge ordinals and distances in dp to its synchronous UI callback.
+// NitroUI passes edge ordinals and distances in dp to its synchronous UI callback.
 export enum AndroidBackSwipeEdge { Left, Right }
 export interface AndroidBackTransitionInput {
   progress: number

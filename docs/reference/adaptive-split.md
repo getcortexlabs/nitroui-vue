@@ -42,3 +42,5 @@ The inspector receives the focused route's parameters and `useCurrentRoute()` co
 On iPad, UIKit can extend the detail's root view beneath the floating sidebar and inspector. The example sets `contentInsetAdjustmentBehavior="never"` and adds the controller's `useSafeAreaInsets()` to all four content paddings. This keeps the detail's text between the columns after rotation.
 
 Try the [adaptive navigation playground](/#playground) to see how `showDetail`, `push` and `back` change route history. In the native example, open **Named routes**, select Workspace, open an entry and choose **Inspect entry**. Rotate the device or resize the window with the inspector open.
+
+In a named split navigator the first declared screen is the sidebar. Starting on a detail keeps the sidebar underneath it. Showing an open detail with the same `getId` preserves its key and nested navigation state while closing the other details. Restoring an older detail-only snapshot inserts the missing sidebar.

@@ -18,6 +18,6 @@ Input controls also invalidate layout when their intrinsic size changes. Removin
 
 Alongside the original view, label and input, the renderer supports native scroll containers, tap recognizers, recycled list cells and a native screen stack. Both compiler paths target Vue runtime-core. The starter configures the bundler plugin to compile each .vue file in place. Apps using an unpatched NitroUI 0.3.0 toolchain can use the Bun compiler to generate a single module.
 
-Views, scrolling and controllers come from `nitro-ui-renderer/hybrids`. Lists, taps and navigation use named classes in the NitroModules registry. NitroUI 0.3.0 declares React and its reconciler as dependencies. Jolt Web is used by this documentation site.
+Views, scrolling and controllers come from `nitro-ui-renderer/hybrids`. Lists, taps and navigation use named classes in the NitroModules registry. NitroUI 0.4.0 declares React and its reconciler as dependencies. Jolt Web is used by this documentation site.
 
 [Vue custom renderer API](https://vuejs.org/api/custom-renderer.html) · [NitroUI upstream](https://github.com/margelo/nitro-ui)

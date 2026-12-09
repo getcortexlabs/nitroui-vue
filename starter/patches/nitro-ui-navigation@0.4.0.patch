@@ -1,0 +1,12 @@
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+@@ -453,7 +453,7 @@
+       } else {
+         null
+       }
+-    if (animated && content.isAttachedToWindow)
++    if (animated && previous != null && content.isAttachedToWindow)
+       transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+     for (fragment in manager.fragments) {
+       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)

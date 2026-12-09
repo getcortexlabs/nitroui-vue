@@ -1,7 +1,8 @@
 import { onBeforeUnmount, watch, watchEffect, type ExtractPropTypes, type PropType } from '@vue/runtime-core'
-import type { View } from 'nitro-ui-renderer/hybrids'
+import type { ScrollView, View } from 'nitro-ui-renderer/hybrids'
 import { listItemId } from './list-data'
 import { color } from './style'
+import { useScrollListener, type ScrollHandler } from './scroll'
 
 export interface ListAnchor { key: string; type?: string; alignment?: number }
 export interface RefreshControl {
@@ -11,7 +12,7 @@ export interface RefreshControl {
   progressViewOffset?: number
 }
 type Insets = View['safeAreaInsets']
-export interface ListViewport {
+export interface ListViewport extends Pick<ScrollView, 'setOnScroll'> {
   setHorizontal(horizontal: boolean): void
   setEstimatedItemSize(size?: number): void
   setRefreshControl(callback: () => void, refreshing: boolean, offset: number, tint?: number): void
@@ -22,6 +23,7 @@ export interface ListViewport {
   showsHorizontalScrollIndicator: boolean
 }
 export const viewportProps = {
+  onScroll: Function as PropType<ScrollHandler>,
   horizontal: Boolean, estimatedItemSize: Number,
   anchorItem: Object as PropType<ListAnchor>,
   contentPadding: Object as PropType<Partial<Insets>>,
@@ -34,6 +36,7 @@ export function configureViewport(view: ListViewport, props: Readonly<ExtractPro
   itemHeight?: number; itemWidth?: number; dataSource?: unknown
 }) {
   view.setHorizontal(props.horizontal)
+  useScrollListener(() => view, () => props.onScroll)
   watchEffect(() => {
     const estimate = props.estimatedItemSize
     if (estimate !== undefined && (!Number.isFinite(estimate) || estimate <= 0)) throw new RangeError('estimatedItemSize must be positive and finite.')

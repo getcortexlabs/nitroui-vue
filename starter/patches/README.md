@@ -1,17 +1,12 @@
-# NitroUI SDK patches
+# NitroUI 0.4.0 patches
 
-The Vue starter pins the public NitroUI 0.3.0 packages. Bun 1.4.5 applies the following upstream changes during install. Keep this directory, the manifest's `patchedDependencies` and the lockfile together when copying the starter.
+NitroUI 0.4.0 includes the seven upstream fixes that the 0.3.0 packages previously needed for bundler plugins, diagnostic highlighting, copying errors, Hermes APK mapping, splash exit, ProMotion and static framework plugins. Remove the old version-specific patch entries when upgrading. [Official release](https://github.com/margelo/nitro-ui/releases/tag/v0.4.0)
 
-| Upstream change | Patched npm packages | Effect |
-| --- | --- | --- |
-| [#927 · app bundler plugins](https://github.com/margelo/nitro-ui/commit/3ce93c5c1a708df9ffb752b01a264d843e0da1dd) | nitro-ui-cli, nitro-ui-bundler, nitro-ui-harness | Reads the Vue plugin from app.json for development, release builds and native tests. |
-| [#989 · bytecode from the APK](https://github.com/margelo/nitro-ui/commit/4a574313431e66f1566c44ddea96d424ffb530d2) | nitro-ui-cli, nitro-ui-runtime | Stores the Android Hermes bundle uncompressed and lets the runtime map it directly. |
-| [#1024 · Android launch screen](https://github.com/margelo/nitro-ui/commit/15814d51d0523d048c60fecd8cab38c50f52aba5) | nitro-ui-runtime | Removes the system splash exit fade on Android 12 and later. |
-| [#1013 · diagnostic highlighting](https://github.com/margelo/nitro-ui/pull/1013) | nitro-ui-bundler | Highlights source excerpts from .cjs, .mjs, .cts and .mts files. |
-| [#1014 · copied error feedback](https://github.com/margelo/nitro-ui/pull/1014) | nitro-ui-dev | Confirms when an error was copied on Android and iOS. |
-| [#1043 · ProMotion](https://github.com/margelo/nitro-ui/pull/1043) | nitro-ui-cli | Enables the higher frame-rate range in new iPhone hosts. |
-| [#1061 · TextureView backgrounds](https://github.com/margelo/nitro-ui/pull/1061) | nitro-ui-renderer | Skips background drawable assignment on Android TextureView, including when switching from a gradient to a solid color. |
+The following four local Android patches apply to the exact 0.4.0 packages. Copy this directory and the matching `patchedDependencies` from the starter. Use Bun 1.4.5 and rebuild the native host.
 
-A frozen install of this starter matched all 27 changed implementation and configuration files shipped in the npm packages between v0.3.0 and [6917f7f](https://github.com/margelo/nitro-ui/commit/6917f7ffb7a0c99e43b206b032763b2c45512273). The other changes under upstream `packages/` were tests, fixtures and READMEs.
-
-Each patch contains the upstream changes to files shipped in that npm package, with paths relative to its package root. When upgrading to an SDK that contains these commits, remove the corresponding patch entries and files, regenerate the lockfile, then prepare and rebuild the native hosts.
+| Package | Behavior |
+| --- | --- |
+| nitro-ui-cli | Tracks Vue SFCs, JSX, typed ESM/CommonJS and WebP when deciding whether Gradle needs to rebuild the application bundle. |
+| nitro-ui-navigation | Presents the initial stack screen without its enter fade. Subsequent pushes retain their transitions. |
+| nitro-ui-renderer | After the visible root is laid out, allows a pending layout one more frame before releasing the splash. An explicit app hold still waits for the app to hide it. Inserts the first nonempty list range directly into the empty adapter. Subsequent snapshots use DiffUtil. |
+| nitro-ui-runtime | Starts runtime library loading during activity creation for apps without module initializers. Apps with initializers, including MMKV, initialize their modules before starting the runtime preload. |

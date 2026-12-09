@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { watch } from 'node:fs'
+import { unwatchFile, watch, watchFile } from 'node:fs'
 import { readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
@@ -35,7 +35,7 @@ export function compileSfc(source, path, isProd = false) {
   return { code: script + '\n' + template.code + '\nexport default Object.assign(component, { render })' }
 }
 
-function vuePlugin(outputDirectory) {
+function vuePlugin(outputDirectory, observeInput) {
   const nativeAsset = /\.(ttf|otf|png|jpe?g|webp|svg)$/i
   return {
     name: 'nitroui-vue-sfc',
@@ -51,6 +51,7 @@ function vuePlugin(outputDirectory) {
         if (nativeAsset.test(importer)) return { path, external: true }
       })
       build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
+        observeInput?.(path)
         const { code } = compileSfc(await readFile(path, 'utf8'), path)
         return { contents: code, loader: 'ts' }
       })
@@ -60,14 +61,19 @@ function vuePlugin(outputDirectory) {
 
 /** Bundle a local component tree, leaving runtime packages for NitroUI's platform build. */
 export async function compileVue(entry, output) {
+  await buildVue(entry, output)
+}
+
+async function buildVue(entry, output, observeInput) {
   const outputDirectory = await realpath(dirname(resolve(output)))
-  const result = await Bun.build({ entrypoints: [resolve(entry)], target: 'browser', format: 'esm', packages: 'external', plugins: [vuePlugin(outputDirectory)], throw: false })
+  const result = await Bun.build({ entrypoints: [resolve(entry)], target: 'browser', format: 'esm', packages: 'external', plugins: [vuePlugin(outputDirectory, observeInput)], metafile: Boolean(observeInput), throw: false })
   if (!result.success) throw new Error(result.logs.map(log => log.message).join('\n'))
   if (result.outputs.length !== 1) throw new Error('Expected a single compiled Vue module.')
   const temporary = output + '.' + randomUUID() + '.tmp'
   try {
     await writeFile(temporary, await result.outputs[0].text())
     await rename(temporary, output)
+    return observeInput ? Object.keys(result.metafile.inputs).map(path => resolve(path)) : []
   } finally {
     await rm(temporary, { force: true })
   }
@@ -77,19 +83,47 @@ export async function compileVue(entry, output) {
 export async function watchVue(entry, output, directory = dirname(entry)) {
   let pending = false
   let running = false
+  let closed = false
+  let receivedEvents = false
+  const polled = new Set()
+  function observeInput(file) {
+    if (closed || receivedEvents || polled.has(file)) return
+    watchFile(file, { interval: 250, persistent: false }, rebuild)
+    polled.add(file)
+  }
+  function track(files) {
+    const next = new Set(files)
+    for (const file of polled) {
+      if (next.has(file)) continue
+      unwatchFile(file, rebuild)
+      polled.delete(file)
+    }
+    for (const file of next) observeInput(file)
+  }
   async function rebuild() {
+    if (closed) return
     pending = true
     if (running) return
     running = true
-    while (pending) {
+    while (pending && !closed) {
       pending = false
-      try { await compileVue(entry, output) } catch (error) { console.error(error.message) }
+      try {
+        const inputs = await buildVue(entry, output, receivedEvents ? undefined : observeInput)
+        if (!closed && !receivedEvents) track(inputs)
+      } catch (error) { console.error(error.message) }
     }
     running = false
   }
   const watcher = watch(directory, { recursive: true }, (_, name) => {
+    if (!receivedEvents) {
+      receivedEvents = true
+      track([])
+    }
     if (name && /\.(?:vue|[cm]?[jt]sx?)$/.test(name) && resolve(directory, name) !== resolve(output)) void rebuild()
   })
+  // Some volumes accept a recursive watch but deliver no events. Until the
+  // first event arrives, watch only files in the compiled dependency graph.
+  track([resolve(entry)])
   await rebuild()
-  return watcher
+  return { close() { closed = true; watcher.close(); track([]) } }
 }

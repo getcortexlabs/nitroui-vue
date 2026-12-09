@@ -13,12 +13,31 @@ class NativeView {
     expect(this.children).toContain(child)
     this.children.splice(this.children.indexOf(child), 1)
   }
+  scroll?: import('../src/scroll').ScrollHandler
+  setOnScroll(callback: NativeView['scroll']) { this.scroll = callback }
   afterUpdate() {}
   getFrame() { return { width: 320, height: 640 } }
 }
 
 class Label extends NativeView {
+  constructor(readonly iosRenderer = 'label') { super() }
+  updates = 0
+  afterUpdate() { this.updates++ }
   text = ''
+}
+
+class Photo extends NativeView {
+  androidEnableHardwareBitmap = false
+  image?: object
+  recyclingKey?: string
+  decodeSize?: string
+  resizeMode?: string
+  commits: unknown[][] = []
+  tint?: number
+  shadows: unknown[][] = []
+  afterUpdate() { this.commits.push([this.recyclingKey, this.image, this.decodeSize, this.resizeMode]) }
+  setTintColor(color?: number) { this.tint = color }
+  setDropShadows(values: unknown[]) { this.shadows.push(values) }
 }
 
 class Input extends NativeView {
@@ -43,6 +62,7 @@ class Input extends NativeView {
 mock.module('nitro-ui-renderer/hybrids', () => ({
   Application: { createView: () => new NativeView(), createTextInput: (multiline: boolean) => new Input(multiline) },
   Label,
+  ImageView: Photo,
   MaskedView: NativeView,
   ScrollView: NativeView,
   ScrollViewContent: NativeView,
@@ -353,7 +373,7 @@ test('in-place gradient and shadow edits repaint, clear and keep native identity
   const events: unknown[] = []
   Object.assign(NativeView.prototype, {
     setBackgroundGradient(gradient: { colors: number[] }) { events.push(gradient.colors) },
-    setBoxShadows(shadows: Array<{ color: number }>) { events.push(shadows.map(s => s.color)) },
+    setBoxShadows(shadows: Array<{ color: number }>, effect: boolean) { events.push([effect, shadows.map(s => s.color)]) },
     setBackgroundColor(color?: number) { events.push(color) },
     setScale(x: number, y: number, z: number) { events.push([x, y, z]) },
   })
@@ -373,13 +393,19 @@ test('in-place gradient and shadow edits repaint, clear and keep native identity
   delete style.scaleX
   await nextTick()
   expect(events).toContainEqual([0xff0000ff, 0x0000ffff])
-  expect(events).toContainEqual([0xffff00ff])
+  expect(events).toContainEqual([false, [0xffff00ff]])
+  style.androidBoxShadowRenderer = 'renderEffect'
+  await nextTick()
+  expect(events.at(-1)).toEqual([true, [0xffff00ff]])
+  delete style.androidBoxShadowRenderer
+  await nextTick()
+  expect(events.at(-1)).toEqual([false, [0xffff00ff]])
   expect(events).toContainEqual([2, 2, 2])
   style.background = 'rgb(255, 0, 0)'
   delete style.boxShadow
   await nextTick()
   expect(events).toContain(0xff0000ff)
-  expect(events).toContainEqual([])
+  expect(events).toContainEqual([false, []])
   delete style.background
   await nextTick()
   expect(events.at(-1)).toBeUndefined()
@@ -629,19 +655,6 @@ test('scroll props and handles target a single persistent viewport and content h
 })
 
 test('images commit the new identity with the source and restore tint, filters and defaults', async () => {
-  class Photo extends NativeView {
-    image?: object
-    recyclingKey?: string
-    decodeSize?: string
-    resizeMode?: string
-    commits: unknown[][] = []
-    tint?: number
-    shadows: unknown[][] = []
-    afterUpdate() { this.commits.push([this.recyclingKey, this.image, this.decodeSize, this.resizeMode]) }
-    setTintColor(color?: number) { this.tint = color }
-    setDropShadows(values: unknown[]) { this.shadows.push(values) }
-  }
-  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => Photo } }))
   const { Application } = await import('nitro-ui-renderer/hybrids')
   Object.assign(Application, { supportsShadows: true })
   const { Image } = await import('../src/image')
@@ -654,10 +667,11 @@ test('images commit the new identity with the source and restore tint, filters a
   const controller = makeController()
   const app = mount(defineComponent(() => () => h(Image, {
     image: source.value as any, recyclingKey: key.value,
-    ...(options.value ? { resizeMode: 'center' as const, decodeSize: 'original' as const, style: paint } : {}),
+    ...(options.value ? { resizeMode: 'center' as const, decodeSize: 'original' as const, androidEnableHardwareBitmap: true, style: paint } : {}),
   })), controller as any)
   const view = controller.view.children[0] as Photo
   expect(view.commits.at(-1)).toEqual(['first', first, 'original', 'center'])
+  expect(view.androidEnableHardwareBitmap).toBe(true)
   expect(view.tint).toBe(0x0000ffff)
   expect(view.shadows.at(-1)).toMatchObject([{ offsetX: 1 }, { offsetX: 3 }])
   key.value = 'second'
@@ -672,6 +686,7 @@ test('images commit the new identity with the source and restore tint, filters a
   source.value = undefined
   await nextTick()
   expect(view.commits.at(-1)).toEqual(['second', undefined, 'view', 'cover'])
+  expect(view.androidEnableHardwareBitmap).toBe(false)
   expect(view.tint).toBeUndefined()
   expect(view.shadows.at(-1)).toEqual([])
   source.value = first
@@ -763,7 +778,7 @@ test('list viewport changes preserve a released anchor and replace cells when th
   class List extends NativeView {
     anchors: unknown[][] = []
     padding?: Insets
-    rows: { id: string; width?: number; height?: number }[] = []
+    rows: { id: string; version: number; width?: number; height?: number }[] = []
     horizontal = false
     estimate?: number
     refresh?: { run: () => void; busy: boolean; offset: number; tint?: number }
@@ -782,13 +797,13 @@ test('list viewport changes preserve a released anchor and replace cells when th
   const { createListDataSource } = await import('../src/list-data')
   const source = createListDataSource([{ type: 'photo', key: 'a', width: 90 }])
   const anchor = ref({ type: 'photo', key: 'b', alignment: 0.5 })
-  const horizontal = ref(false), enabled = ref(true), padding = reactive({ top: 5, left: 12 })
+  const horizontal = ref(false), enabled = ref(true), height = ref<number>(), padding = reactive({ top: 5, left: 12 })
   let pulls = 0
   const refreshing = ref(false)
   const onRefresh = () => { pulls++; refreshing.value = true }
   const controller = makeController()
   const app = mount(defineComponent(() => () => h(ListView, {
-    dataSource: source, horizontal: horizontal.value, estimatedItemSize: 45,
+    dataSource: source, horizontal: horizontal.value, itemHeight: height.value, estimatedItemSize: 45,
     contentPadding: enabled.value ? padding : undefined, anchorItem: enabled.value ? anchor.value : undefined,
     showsVerticalScrollIndicator: enabled.value ? false : undefined, showsHorizontalScrollIndicator: enabled.value ? false : undefined,
     refreshControl: enabled.value ? { refreshing: refreshing.value, onRefresh, tintColor: 'red', progressViewOffset: 4 } : undefined,
@@ -797,6 +812,11 @@ test('list viewport changes preserve a released anchor and replace cells when th
   const list = controller.view.children[0] as List
   expect(list.anchors).toEqual([[JSON.stringify(['photo', 'b']), 0.5]])
   expect(list.rows[0]).toMatchObject({ width: 90, height: undefined })
+  const initialVersion = list.rows[0].version
+  height.value = 72
+  await nextTick()
+  expect(list.rows[0]).toMatchObject({ height: 72 })
+  expect(list.rows[0].version).toBeGreaterThan(initialVersion)
   expect(list.padding).toEqual({ top: 5, left: 12, bottom: 0, right: 0 })
   expect(list.estimate).toBe(45)
   expect(list.refresh).toMatchObject({ busy: false, offset: 4, tint: 0xff0000ff })
@@ -829,7 +849,7 @@ test('list viewport changes preserve a released anchor and replace cells when th
   expect(list.refresh).toBeUndefined()
   expect(replacement.horizontal).toBe(true)
   expect(replacement.refresh).toBeUndefined()
-  expect(replacement.rows).toEqual(list.rows)
+  expect(replacement.rows).toEqual(list.rows.map(row => ({ ...row, version: expect.any(Number) })))
   late()
   expect(pulls).toBe(1)
   app.unmount()
@@ -960,7 +980,9 @@ test('tabs keep native items and component instances while listening only for th
   Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
   const badge = ref<number>(), mounts: string[] = [], resolutions: string[] = []
   const page = (name: string) => defineComponent(() => { mounts.push(name); return () => h(Text, { text: name }) })
+  let layoutContext!: Parameters<NonNullable<import('../src/routes').RouteTree<any>['layout']>>[0]
   const nav = createRouteNavigation<{ Notes: undefined; Archive: undefined; Settings: undefined }>({
+    layout(context) { layoutContext = context; return context.children },
     type: 'tabs', initialRoute: 'Notes', groups: { eager: { lazy: false } }, screens: {
       Notes: { component: page('Notes') }, Archive: { getComponent: () => { resolutions.push('Archive'); return page('Archive') }, options: ({ route }) => ({ tabBarBadge: route.name === 'Archive' ? badge.value : undefined }) },
       Settings: { group: 'eager', component: page('Settings') },
@@ -974,6 +996,12 @@ test('tabs keep native items and component instances while listening only for th
   badge.value = 3
   await nextTick()
   expect((host.children[1] as Screen).tabBarBadge).toBe('3')
+  const archive = nav.state.routes[1]
+  const descriptor = layoutContext.descriptors[archive.key]
+  expect(descriptor.options.tabBarBadge).toBe(3)
+  expect(descriptor.route.key).toBe(archive.key)
+  expect(descriptor.navigation).toBe(nav)
+  expect(typeof descriptor.render).toBe('function')
   selected(1)
   await nextTick()
   nav.navigate('Notes')
@@ -1215,4 +1243,108 @@ test('explicit scroll content holds one native viewport child and forwards share
     app.unmount()
     expect(contentRef.value).toBeNull()
   } finally { delete setters.testTag }
+})
+
+test('Core Text keeps its renderer for the life of the label and batches a multi-prop update', async () => {
+  const phase = ref(0), controller = makeController()
+  const app = mount(defineComponent(() => () => h(Text, {
+    key: phase.value < 2 ? 'compact' : 'wrapping',
+    ...(phase.value < 2 ? { iosRenderer: 'core-text' as const, numberOfLines: 1 as const } : {}),
+    text: phase.value ? 'Updated' : 'Inbox', fontSize: phase.value ? 18 : 16, color: phase.value ? 'red' : 'blue',
+  })), controller as any)
+  const label = controller.view.children[0] as Label
+  expect(label.iosRenderer).toBe('core-text')
+  const before = label.updates
+  phase.value++
+  await nextTick()
+  expect(controller.view.children[0]).toBe(label)
+  expect(label.text).toBe('Updated')
+  expect(label.updates - before).toBe(1)
+  phase.value++
+  await nextTick()
+  expect((controller.view.children[0] as Label).iosRenderer).toBe('label')
+  expect(controller.view.children[0]).not.toBe(label)
+  app.unmount()
+})
+
+test('both native viewports replace and remove their scroll listeners, including late events', async () => {
+  const { ScrollView } = await import('../src/components')
+  const { ListView } = await import('../src/list')
+  class List extends NativeView {
+    setEstimatedItemSize() {}
+    setHorizontal() {}
+    clearDataSource() {}
+    applySnapshot(_rows: unknown, _animate: boolean, _bind: unknown, done: () => void) { done() }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => List } }))
+  Object.assign(nitroLayout, { NLSetOverflow() {} })
+  const event = { contentOffset: { x: -2, y: 47 } }
+  for (const list of [false, true]) {
+    const controller = makeController(), calls: string[] = []
+    const handler = ref<NativeView['scroll']>(e => calls.push('first ' + e.contentOffset.y))
+    const app = mount(defineComponent(() => () => list
+      ? h(ListView, { items: [], itemKey: String, onScroll: handler.value })
+      : h(ScrollView, { onScroll: handler.value })), controller as any)
+    await nextTick()
+    const viewport = controller.view.children[0], old = viewport.scroll!
+    old(event)
+    handler.value = e => calls.push('second ' + e.contentOffset.x)
+    await nextTick()
+    old(event)
+    viewport.scroll!(event)
+    handler.value = undefined
+    await nextTick()
+    expect(viewport.scroll).toBeUndefined()
+    handler.value = () => calls.push('late')
+    await nextTick()
+    const late = viewport.scroll!
+    app.unmount()
+    late(event)
+    expect(viewport.scroll).toBeUndefined()
+    expect(calls).toEqual(['first 47', 'second -2'])
+  }
+})
+
+test('the original SDK source skips equivalent native snapshots and rebinds the newest payload', async () => {
+  // The public SDK barrel initializes Hermes. Load the same data-only implementation for Bun.
+  const { ListDataSource } = await import(new URL('src/components/List/ListDataSource.ts', import.meta.resolve('nitro-ui-renderer/package.json')).href)
+  const { ListView } = await import('../src/list')
+  type Bind = (cell: number, container: NativeView, id: string, index: number) => void
+  class List extends NativeView {
+    commits: { rows: { id: string }[]; bind: Bind; done: () => void }[] = []
+    setEstimatedItemSize() {}
+    setHorizontal() {}
+    clearDataSource() {}
+    applySnapshot(rows: { id: string }[], _animated: boolean, bind: Bind, done: () => void) { this.commits.push({ rows, bind, done }) }
+  }
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => List } }))
+  const source = new ListDataSource({ isContentEqualByType: { note: (a: any, b: any) => a.data.revision === b.data.revision } })
+  const set = (revision: number, title: string) => source.replaceData([{ type: 'note', key: 'row', data: { revision, title } }])
+  set(1, 'Old')
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(ListView, { dataSource: source }, {
+    note: ({ item }: any) => h(Text, { text: item.data.title }),
+  })), controller as any)
+  await nextTick()
+  const list = controller.view.children[0] as List
+  const cell = Object.assign(new NativeView(), { equals(other: unknown) { return this === other } })
+  const initial = list.commits[0]
+  const id = initial.rows[0].id
+  set(1, 'Latest')
+  await nextTick()
+  initial.bind(1, cell, id, 0)
+  expect((cell.children[0] as Label).text).toBe('Latest')
+  initial.done()
+  expect(list.commits).toHaveLength(1)
+  set(2, 'Changed')
+  await nextTick()
+  expect(list.commits).toHaveLength(2)
+  list.commits[1].done()
+  source.removeItem(0)
+  await nextTick()
+  expect(list.commits[2].rows).toEqual([])
+  app.unmount()
+  set(3, 'Detached')
+  await nextTick()
+  expect(list.commits).toHaveLength(3)
 })

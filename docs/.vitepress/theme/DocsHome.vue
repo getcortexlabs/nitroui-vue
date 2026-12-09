@@ -71,7 +71,7 @@ useMotion(scope => {
       </div>
       <dl class="spec-strip">
         <div><dt>Framework</dt><dd>Vue 3</dd></div>
-        <div><dt>Native SDK</dt><dd>NitroUI 0.3.0</dd></div>
+        <div><dt>Native SDK</dt><dd>NitroUI 0.4.0</dd></div>
         <div><dt>Runtime</dt><dd>Hermes</dd></div>
         <div><dt>Targets</dt><dd>iOS &amp; Android</dd></div>
       </dl>

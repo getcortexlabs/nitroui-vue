@@ -2,6 +2,7 @@ export interface ApiEntry {
   name: string
   slug: string
   detail: string
+  link?: string
   status?: 'New' | 'Updated'
 }
 
@@ -25,6 +26,7 @@ export const catalog: { title: string; entries: ApiEntry[] }[] = [
     { name: 'Gestures & animations', slug: 'motion', detail: 'Recognize gestures and animate native properties.' },
   ] },
   { title: 'App & navigation', entries: [
+    { name: 'Storage (MMKV)', slug: 'storage', link: '/guide/storage', detail: 'Persist typed values across app launches.', status: 'New' },
     { name: 'App lifecycle', slug: 'app', detail: 'Mount an app and access its screen context.' },
     { name: 'NavigationStack', slug: 'navigation-stack', detail: 'Push named screens and configure modal sheets.', status: 'Updated' },
     { name: 'NavigationContainer', slug: 'navigation', detail: 'Connect typed routes, tabs and split views.', status: 'Updated' },
@@ -34,7 +36,7 @@ export const catalog: { title: string; entries: ApiEntry[] }[] = [
     { name: 'Native template refs', slug: 'native-refs', detail: 'Access the mounted native view from Vue.' },
   ] },
 ]
-export const apiLink = (entry: ApiEntry) => '/reference/' + entry.slug
+export const apiLink = (entry: ApiEntry) => entry.link ?? '/reference/' + entry.slug
 export const apiSidebar = catalog.map(group => ({
   text: group.title,
   collapsed: false,

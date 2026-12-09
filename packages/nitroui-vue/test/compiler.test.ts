@@ -104,3 +104,24 @@ test('Static Hermes can include Vue while keeping application modules in bytecod
   expect(group.test('/app/src/screens/Inbox.vue')).toBe(false)
   expect(original.test('other')).toBe(false)
 })
+
+test('watchVue recovers when an imported component is already invalid at startup', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'nitroui-invalid-start-'))
+  const entry = join(dir, 'App.vue'), child = join(dir, 'Broken.vue'), output = join(dir, 'bundle.ts')
+  await writeFile(entry, '<script setup>import Broken from "./Broken.vue"</script><template><Broken /></template>')
+  await writeFile(child, '<template><Text></template>')
+  const watcher = await watchVue(entry, output)
+  try {
+    await writeFile(child, '<template>Recovered child</template>')
+    let result = ''
+    for (let i = 0; i < 100; i++) {
+      result = await readFile(output, 'utf8').catch(() => '')
+      if (result.includes('Recovered child')) break
+      await Bun.sleep(20)
+    }
+    expect(result).toContain('Recovered child')
+  } finally {
+    watcher.close()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
