@@ -1,11 +1,22 @@
 import { defineConfig } from 'vitepress'
 import { apiSidebar } from './catalog'
 
+const site = 'https://nitroui-vue.getcortexlabs.com'
+
+function canonical(relativePath: string) {
+  const path = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+  return `${site}/${path}`
+}
+
 export default defineConfig({
   title: 'NitroUI Vue',
   description: 'A community Vue 3 renderer for native iOS and Android views in NitroUI.',
   appearance: true,
+  cleanUrls: true,
+  sitemap: { hostname: site },
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/nitroui-vue.svg' }]],
+  transformHead: ({ pageData }) =>
+    pageData.isNotFound ? [] : [['link', { rel: 'canonical', href: canonical(pageData.relativePath) }]],
   themeConfig: {
     logo: { src: '/nitroui-vue.svg', alt: '' },
     nav: [
