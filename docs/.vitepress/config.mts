@@ -8,13 +8,39 @@ function canonical(relativePath: string) {
   return `${site}/${path}`
 }
 
+const analytics = 'G-F51F0TLE62'
+
+const googleTag = `window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+gtag("js", new Date());
+gtag("set", "allow_ad_personalization_signals", false);
+gtag("config", "${analytics}");
+(() => {
+  const fromAd = /[?&](gclid|gbraid|wbraid|utm_[a-z]+)=/.test(location.search) || /(?:^|;\\s*)_gcl_(aw|gb|gs)=/.test(document.cookie);
+  const triggers = ["pointerdown", "pointermove", "keydown", "touchstart", "scroll", "wheel"];
+  const load = () => {
+    triggers.forEach((type) => removeEventListener(type, load, true));
+    if (document.querySelector("script[data-gtag]")) return;
+    const tag = document.createElement("script");
+    tag.async = true;
+    tag.dataset.gtag = "";
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=${analytics}";
+    document.head.append(tag);
+  };
+  if (fromAd) load();
+  else triggers.forEach((type) => addEventListener(type, load, { capture: true, passive: true }));
+})();`
+
 export default defineConfig({
   title: 'NitroUI Vue',
   description: 'A community Vue 3 renderer for native iOS and Android views in NitroUI.',
   appearance: true,
   cleanUrls: true,
   sitemap: { hostname: site },
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/nitroui-vue.svg' }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/nitroui-vue.svg' }],
+    ['script', {}, googleTag],
+  ],
   transformHead: ({ pageData }) =>
     pageData.isNotFound ? [] : [['link', { rel: 'canonical', href: canonical(pageData.relativePath) }]],
   themeConfig: {
