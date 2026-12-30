@@ -7,13 +7,20 @@ export type GestureRecognizerState = GestureRecognizer['state']
 export const GestureRecognizerState = { Possible: 0, Began: 1, Changed: 2, Ended: 3, Cancelled: 4, Failed: 5 } as const satisfies Record<string, GestureRecognizerState>
 type Callback<G> = (gesture: G, view: View) => void
 type Decision<G> = (gesture: G, view: View) => boolean
-export interface TapGesture extends GestureRecognizer {
+/** Called synchronously with another gesture in the same view hierarchy. Compare `other` with `===`. */
+export type GestureRelation<G extends GestureRecognizer> = (gesture: G, other: GestureRecognizer) => boolean
+interface Relations<G extends GestureRecognizer> {
+  shouldRecognizeSimultaneouslyWith?: GestureRelation<G>
+  shouldRequireFailureOf?: GestureRelation<G>
+  shouldBeRequiredToFailBy?: GestureRelation<G>
+}
+export interface TapGesture extends GestureRecognizer, Relations<TapGesture> {
   numberOfTapsRequired: number
   numberOfTouchesRequired: number
   onTap?: Callback<TapGesture>
   gestureRecognizerShouldBegin?: Decision<TapGesture>
 }
-export interface PanGesture extends GestureRecognizer {
+export interface PanGesture extends GestureRecognizer, Relations<PanGesture> {
   minimumNumberOfTouches: number
   maximumNumberOfTouches: number
   translation(view: View): { x: number; y: number }
@@ -21,7 +28,7 @@ export interface PanGesture extends GestureRecognizer {
   onPan?: Callback<PanGesture>
   gestureRecognizerShouldBegin?: Decision<PanGesture>
 }
-export interface LongPressGesture extends GestureRecognizer {
+export interface LongPressGesture extends GestureRecognizer, Relations<LongPressGesture> {
   minimumPressDuration: number
   allowableMovement: number
   numberOfTapsRequired: number

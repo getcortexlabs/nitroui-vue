@@ -22,7 +22,6 @@ export interface SharedStyle {
   scale?: number
   scaleX?: number
   scaleY?: number
-  scaleZ?: number
   rotate?: number
 }
 
@@ -84,8 +83,8 @@ export function updateStyle(view: View, next: Style = {}, prev: Style = {}, cont
   if (next.translateX !== prev.translateX || next.translateY !== prev.translateY || next.translateZ !== prev.translateZ) {
     view.setTranslation(next.translateX ?? 0, next.translateY ?? 0, next.translateZ ?? 0)
   }
-  if (next.scale !== prev.scale || next.scaleX !== prev.scaleX || next.scaleY !== prev.scaleY || next.scaleZ !== prev.scaleZ) {
-    view.setScale(next.scaleX ?? next.scale ?? 1, next.scaleY ?? next.scale ?? 1, next.scaleZ ?? next.scale ?? 1)
+  if (next.scale !== prev.scale || next.scaleX !== prev.scaleX || next.scaleY !== prev.scaleY) {
+    view.setScale(next.scaleX ?? next.scale ?? 1, next.scaleY ?? next.scale ?? 1, 1)
   }
   if (!samePaint(next.boxShadow, prev.boxShadow) || (next.androidBoxShadowRenderer !== prev.androidBoxShadowRenderer && !!(next.boxShadow || prev.boxShadow))) {
     if (!container) throw new TypeError('Box shadows require a View or Pressable.')

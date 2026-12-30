@@ -10,7 +10,7 @@ Use a `ListView` when the native cell pool should follow the viewport. Supply an
 </ListView>
 ```
 
-The adapter uses the NitroUI 0.4.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. Rebinding the same native cell updates the row component in place. Removing its root releases its listeners.
+The adapter uses the NitroUI 0.8.0 registered hybrid class `renderer.ListView` through the public `NitroModules.getHybridClass` API. A snapshot updates keyed data; each native cell requests the Vue subtree it needs. Rebinding the same native cell updates the row component in place. Removing its root releases its listeners.
 
 ### Typed data and targeted updates
 

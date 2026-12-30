@@ -1,6 +1,7 @@
 import { createElement, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { defineComponent, h, inject, provide, shallowRef, type Component, type InjectionKey, type ShallowRef } from '@vue/runtime-core'
-import { View, useRootContext, type ViewRef } from 'nitro-ui-renderer'
+import { View, useRootContext, useWindowScene, type ViewRef } from 'nitro-ui-renderer'
+import type { WindowScene } from 'nitro-ui-renderer/hybrids'
 import { mountInView } from './renderer'
 
 export type ComponentProps<C> = C extends abstract new (...args: never[]) => { $props: infer P extends object } ? P
@@ -15,8 +16,14 @@ export function useReactScreenProps<P extends object>() {
   return props as Readonly<ShallowRef<P>>
 }
 
+// The original hook throws when the embedding root was created without a scene.
+function useOptionalScene(): WindowScene | undefined {
+  try { return useWindowScene() } catch { return undefined }
+}
+
 export function VueHost({ component, props, screenProps }: { component: Component; props: object; screenProps?: object }) {
   const controller = useRootContext()
+  const scene = useOptionalScene()
   const container = useRef<ViewRef>(null)
   const [values] = useState(() => shallowRef(props))
   const [original] = useState(() => shallowRef(screenProps))
@@ -25,9 +32,9 @@ export function VueHost({ component, props, screenProps }: { component: Componen
       if (original.value) provide(screenPropsKey, original as ShallowRef<object>)
       return () => h(component, values.value)
     })
-    const app = mountInView(root, controller, container.current!)
+    const app = mountInView(root, controller, container.current!, scene)
     return () => app.unmount()
-  }, [component, controller, values, original])
+  }, [component, controller, scene, values, original])
   useLayoutEffect(() => {
     original.value = screenProps
     values.value = props

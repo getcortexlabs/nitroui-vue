@@ -52,15 +52,39 @@ class Input extends NativeView {
   text = ''
   onEdit?: (change: { text: string }) => void
   setText(text: string) { this.text = text }
-  addOnLayoutInvalidatedListener() { return { remove() {} } }
   addOnTextChangedListener(handler: Input['onEdit']) {
     this.onEdit = handler
     return { remove: () => { this.onEdit = undefined } }
   }
 }
 
+const symbolImages = new Map<string, object>()
+mock.module('nitro-ui-renderer/symbols', () => ({
+  loadSymbolImage(source: { sfSymbol: string; weight?: string }) {
+    const key = source.sfSymbol + ':' + (source.weight ?? '')
+    if (!symbolImages.has(key)) symbolImages.set(key, { symbol: key })
+    return symbolImages.get(key)
+  },
+  throwUnbundledMaterialSymbol(source: { materialSymbol: string }) { throw new Error('Unbundled ' + source.materialSymbol) },
+}))
+const applicationListeners = new Set<(state: string) => void>()
+let registeredRoot!: (scene: object) => unknown
 mock.module('nitro-ui-renderer/hybrids', () => ({
-  Application: { createView: () => new NativeView(), createTextInput: (multiline: boolean) => new Input(multiline) },
+  Application: {
+    createView: () => new NativeView(), createTextInput: (multiline: boolean) => new Input(multiline), state: 'active',
+    addOnStateChangedListener(listener: (state: string) => void) {
+      applicationListeners.add(listener)
+      return { remove: () => applicationListeners.delete(listener) }
+    },
+    registerRoot(create: typeof registeredRoot) { registeredRoot = create },
+  },
+  ViewController: class { view = new NativeView(); addOnSizeChangedListener() { return { remove() {} } } },
+  Window: class {
+    closed?: () => void
+    constructor(readonly scene: object, readonly controller: object) {}
+    addOnClosedListener(listener: () => void) { this.closed = listener; return { remove() {} } }
+  },
+  WindowScene: class {},
   Label,
   ImageView: Photo,
   MaskedView: NativeView,
@@ -387,7 +411,7 @@ test('in-place gradient and shadow edits repaint, clear and keep native identity
   const app = mount(defineComponent(() => () => h(View, { style })), controller as any)
   const view = controller.view.children[0]
   expect(events).toContainEqual([0xff0000ff, 0x00ff00ff])
-  expect(events).toContainEqual([3, 2, 2])
+  expect(events).toContainEqual([3, 2, 1])
   if (typeof style.background === 'object') style.background.colors[1] = 'blue'
   style.boxShadow![0].color = '#ffff00'
   delete style.scaleX
@@ -400,7 +424,7 @@ test('in-place gradient and shadow edits repaint, clear and keep native identity
   delete style.androidBoxShadowRenderer
   await nextTick()
   expect(events.at(-1)).toEqual([false, [0xffff00ff]])
-  expect(events).toContainEqual([2, 2, 2])
+  expect(events).toContainEqual([2, 2, 1])
   style.background = 'rgb(255, 0, 0)'
   delete style.boxShadow
   await nextTick()
@@ -965,6 +989,10 @@ test('tabs keep native items and component instances while listening only for th
   let removals = 0
   class Tabs extends NativeView {
     selectedIndex = 0
+    tabBarActiveTintColor?: number
+    tabBarBackgroundColor?: number
+    commits: (number | undefined)[][] = []
+    afterUpdate() { this.commits.push([this.tabBarActiveTintColor, this.tabBarBackgroundColor]) }
     attachTo() {}
     removeFromParent() {}
     addOnTabSelectedListener(listener: typeof selected) {
@@ -978,13 +1006,14 @@ test('tabs keep native items and component instances while listening only for th
   }
   mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: (name: string) => name.endsWith('Tabs') ? Tabs : Screen } }))
   Object.assign(nitroLayout, { NLSetPositionType() {}, NLSetInset() {}, NLSetFlexBasis() {}, NLSetFlexShrink() {}, NLSetHeight() {} })
-  const badge = ref<number>(), mounts: string[] = [], resolutions: string[] = []
+  const badge = ref<number>(), tint = ref('red'), mounts: string[] = [], resolutions: string[] = [], presses: string[] = []
   const page = (name: string) => defineComponent(() => { mounts.push(name); return () => h(Text, { text: name }) })
   let layoutContext!: Parameters<NonNullable<import('../src/routes').RouteTree<any>['layout']>>[0]
   const nav = createRouteNavigation<{ Notes: undefined; Archive: undefined; Settings: undefined }>({
     layout(context) { layoutContext = context; return context.children },
-    type: 'tabs', initialRoute: 'Notes', groups: { eager: { lazy: false } }, screens: {
-      Notes: { component: page('Notes') }, Archive: { getComponent: () => { resolutions.push('Archive'); return page('Archive') }, options: ({ route }) => ({ tabBarBadge: route.name === 'Archive' ? badge.value : undefined }) },
+    type: 'tabs', initialRoute: 'Notes', groups: { eager: { lazy: false } }, defaults: () => ({ tabBarActiveTintColor: tint.value }),
+    screenListeners: { tabPress: route => presses.push(route.name) }, screens: {
+      Notes: { component: page('Notes') }, Archive: { getComponent: () => { resolutions.push('Archive'); return page('Archive') }, options: ({ route }) => ({ tabBarBadge: route.name === 'Archive' ? badge.value : undefined, tabBarBackgroundColor: 'white' }) },
       Settings: { group: 'eager', component: page('Settings') },
     },
   })
@@ -993,6 +1022,10 @@ test('tabs keep native items and component instances while listening only for th
   const host = controller.view.children[0] as Tabs
   expect(host.children).toHaveLength(3)
   expect(mounts).toEqual(['Notes', 'Settings'])
+  expect(host.commits).toContainEqual([0xff0000ff, undefined])
+  tint.value = 'blue'
+  await nextTick()
+  expect(host.commits.at(-1)).toEqual([0x0000ffff, undefined])
   badge.value = 3
   await nextTick()
   expect((host.children[1] as Screen).tabBarBadge).toBe('3')
@@ -1002,12 +1035,22 @@ test('tabs keep native items and component instances while listening only for th
   expect(descriptor.route.key).toBe(archive.key)
   expect(descriptor.navigation).toBe(nav)
   expect(typeof descriptor.render).toBe('function')
+  const order: string[] = []
+  const stopEvents = nav.subscribe(event => { if (event.type === 'tabPress' || event.type === 'focus') order.push(event.type) })
   selected(1)
   await nextTick()
+  expect(order).toEqual(['tabPress', 'focus'])
+  expect(host.commits.at(-1)).toEqual([0x0000ffff, 0xffffffff])
   nav.navigate('Notes')
   await nextTick()
+  expect(host.commits.at(-1)).toEqual([0x0000ffff, undefined])
+  expect(presses).toEqual(['Archive'])
   selected(1)
   await nextTick()
+  selected(1)
+  await nextTick()
+  expect(presses).toEqual(['Archive', 'Archive', 'Archive'])
+  stopEvents()
   expect(mounts).toEqual(['Notes', 'Settings', 'Archive'])
   expect(resolutions).toEqual(['Archive'])
   badge.value = undefined
@@ -1347,4 +1390,142 @@ test('the original SDK source skips equivalent native snapshots and rebinds the 
   set(3, 'Detached')
   await nextTick()
   expect(list.commits).toHaveLength(3)
+})
+
+test('equal symbol literals keep one native image and an unbundled symbol reaches the host error reporter', async () => {
+  const { Image } = await import('../src/image')
+  const weight = ref<'bold' | undefined>(), name = ref('star.fill'), renders = ref(0), material = ref(false)
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Image, {
+    key: Math.min(renders.value, 0),
+    image: (material.value ? { materialSymbol: 'star' } : { sfSymbol: name.value, weight: weight.value }) as any,
+  })), controller as any)
+  const view = controller.view.children[0] as Photo
+  const star = view.image, commits = view.commits.length
+  expect(star).toEqual({ symbol: 'star.fill:' })
+  renders.value++
+  await nextTick()
+  expect(view.commits).toHaveLength(commits)
+  weight.value = 'bold'
+  await nextTick()
+  expect(view.image).toEqual({ symbol: 'star.fill:bold' })
+  weight.value = undefined
+  await nextTick()
+  expect(view.image).toBe(star)
+  const reported: unknown[] = [], reportError = globalThis.reportError, log = console.error
+  globalThis.reportError = error => { reported.push(error) }
+  console.error = () => {}
+  try {
+    material.value = true
+    await nextTick()
+  } finally {
+    globalThis.reportError = reportError
+    console.error = log
+  }
+  expect(reported.map(String)).toEqual(['Error: Unbundled star'])
+  app.unmount()
+})
+
+test('text accepts touches while it has gestures unless the interaction prop decides', async () => {
+  Object.assign(NativeView.prototype, { setGestureRecognizers() {} })
+  const gesture = {} as any
+  const gestures = ref<any[] | undefined>(), interactive = ref<boolean>()
+  const controller = makeController()
+  const app = mount(defineComponent(() => () => h(Text, {
+    text: 'Open', gestureRecognizers: gestures.value, isUserInteractionEnabled: interactive.value,
+  })), controller as any)
+  const label = controller.view.children[0] as Label & { isUserInteractionEnabled?: boolean }
+  expect(label.isUserInteractionEnabled).toBe(false)
+  gestures.value = [gesture]
+  await nextTick()
+  expect(label.isUserInteractionEnabled).toBe(true)
+  interactive.value = false
+  await nextTick()
+  expect(label.isUserInteractionEnabled).toBe(false)
+  gestures.value = []
+  interactive.value = undefined
+  await nextTick()
+  expect(label.isUserInteractionEnabled).toBe(false)
+  interactive.value = true
+  await nextTick()
+  expect(label.isUserInteractionEnabled).toBe(true)
+  app.unmount()
+})
+
+test('a registered app observes its scene and unmounts when the native window closes', async () => {
+  const lifecycle = await import('../src/lifecycle')
+  const { Application, ViewController, Window } = await import('nitro-ui-renderer/hybrids')
+  const states = new Set<(state: string) => void>(), links = new Set<(url: string) => void>()
+  const scene = {
+    initialURLs: ['app://launch'], activationState: 'foreground-inactive',
+    addOnActivationStateChangedListener(listener: (state: string) => void) { states.add(listener); return { remove: () => states.delete(listener) } },
+    addOnOpenURLListener(listener: (url: string) => void) { links.add(listener); return { remove: () => links.delete(listener) } },
+  }
+  const opened: string[] = []
+  const Status = defineComponent(() => {
+    const application = lifecycle.useApplicationState(), activation = lifecycle.useSceneActivationState()
+    opened.push(...lifecycle.useWindowScene().initialURLs)
+    lifecycle.useOpenURL(url => opened.push(url))
+    return () => h(Text, { text: application.value + ' ' + activation.value })
+  })
+  const controller = new (ViewController as any)()
+  const window = new (Window as any)(scene, controller)
+  const app = mount(Status, controller, scene as any)
+  window.addOnClosedListener(() => app.unmount())
+  const label = controller.view.children[0] as Label
+  expect(label.text).toBe('active foreground-inactive')
+  const [link] = links
+  for (const notify of applicationListeners) notify('background')
+  for (const notify of states) notify('background')
+  link('app://note/1')
+  link('app://note/1')
+  await nextTick()
+  expect(label.text).toBe('background background')
+  expect(opened).toEqual(['app://launch', 'app://note/1', 'app://note/1'])
+  window.closed()
+  expect(controller.view.children).toEqual([])
+  expect([applicationListeners.size, states.size, links.size]).toEqual([0, 0, 0])
+  link('app://late')
+  expect(opened).toHaveLength(3)
+  expect(Application.state).toBe('active')
+})
+
+test('view size appears after the first layout, follows native resizes and keeps its value while detached', async () => {
+  const { useViewSize } = await import('../src/lifecycle')
+  const { shallowRef } = await import('@vue/runtime-core')
+  const observers = new Map<NativeView, (size: { width: number; height: number }) => void>()
+  mock.module('nitro-core', () => ({ NitroModules: { getHybridClass: () => ({
+    subscribe(view: NativeView, listener: (size: { width: number; height: number }) => void) {
+      observers.set(view, listener)
+      return { remove: () => observers.delete(view) }
+    },
+  }) } }))
+  const shown = ref(true), box = shallowRef<import('../src/handles').ViewHandle | null>(null)
+  let size!: ReturnType<typeof useViewSize>
+  const controller = makeController()
+  const app = mount(defineComponent(() => {
+    size = useViewSize(box)
+    return () => shown.value ? h(View, { ref: box }) : null
+  }), controller as any)
+  expect(size.value).toBeUndefined()
+  await nextTick()
+  expect(size.value).toEqual({ width: 320, height: 640 })
+  const [[view, resize]] = observers
+  expect(view).toBe(controller.view.children[0])
+  const measured = size.value
+  resize({ width: 320, height: 640 })
+  expect(size.value).toBe(measured)
+  resize({ width: 640, height: 320 })
+  expect(size.value).toEqual({ width: 640, height: 320 })
+  shown.value = false
+  await nextTick()
+  expect(observers.size).toBe(0)
+  resize({ width: 1, height: 1 })
+  expect(size.value).toEqual({ width: 640, height: 320 })
+  shown.value = true
+  await nextTick()
+  await nextTick()
+  expect(observers.size).toBe(1)
+  app.unmount()
+  expect(observers.size).toBe(0)
 })

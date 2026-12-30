@@ -29,7 +29,7 @@ For app-level provider selection and measured examples of baseline alignment, ro
 | --- | --- |
 | `background`, `borderColor`, `opacity` | Set a CSS color string or packed `0xRRGGBBAA` color. Set border width in layout. Opacity defaults to 1. |
 | `cornerRadius`, `cornerCurve`, `maskedCorners` | Choose a radius, a circular or continuous curve, and any of `topLeft`, `topRight`, `bottomLeft`, `bottomRight`. |
-| `translateX/Y/Z`, `scale`, `scaleX/Y/Z`, `rotate` | Translate in logical units, scale around the center, or rotate clockwise in degrees. The view keeps its layout frame. Axis scales override the uniform scale. |
+| `translateX/Y/Z`, `scale`, `scaleX/Y`, `rotate` | Translate in logical units, scale around the center, or rotate clockwise in degrees. The view keeps its layout frame. Axis scales override the uniform scale. |
 | Gradient `background` | On containers, supply `type: 'linear-gradient'`, at least two colors, optional ordered locations from 0 to 1, and optional normalized start/end points. Change the value to a color or remove it to clear the gradient. |
 | `boxShadow` | On containers, supply shadows ordered front to back. Each has `offsetX`, `offsetY`, `color` and optional `blurRadius`, `spreadDistance`, `inset`. Android draws shadows on API 31 and newer. |
 

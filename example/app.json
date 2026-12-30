@@ -5,7 +5,8 @@
   "reactCompiler": false,
   "bundler": {
     "plugins": [
-      "@getcortexlabs/nitroui-vue/bundler"
+      "@getcortexlabs/nitroui-vue/bundler",
+      "nitro-ui-material-symbols/bundler"
     ]
   }
 }

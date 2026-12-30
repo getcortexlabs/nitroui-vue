@@ -59,6 +59,36 @@ test('the public bundler plugin keeps nested SFC and asset imports in the native
   } finally { await rm(dir, { recursive: true, force: true }) }
 })
 
+test('Material Symbols written in a template become packaged SVG imports', async () => {
+  const { rolldown } = await import('rolldown')
+  const vue = (await import('@getcortexlabs/nitroui-vue/bundler')).default
+  const symbols = (await import('nitro-ui-material-symbols/bundler')).default as unknown as (context: object) => import('rolldown').Plugin
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'nitroui-symbols-')))
+  const entry = join(dir, 'Star.vue')
+  const bundle = async (source: string) => {
+    await writeFile(entry, source)
+    const packaged: string[] = []
+    const build = await rolldown({ input: entry, external: ['@vue/runtime-core', 'native'], plugins: [vue(), symbols({ root: dir }), {
+      name: 'package-svg', load(id) {
+        if (!id.endsWith('.svg')) return
+        packaged.push(id)
+        return 'export default "packaged symbol"'
+      },
+    }] })
+    try { return { code: (await build.generate({ format: 'esm' })).output[0].code, packaged } } finally { await build.close() }
+  }
+  try {
+    const { code, packaged } = await bundle(`<script setup lang="ts">import { Image } from 'native'</script>
+<template><Image :image="{ materialSymbol: 'star', fill: true }" /></template>`)
+    expect(packaged).toHaveLength(1)
+    expect(packaged[0]).toEndWith('/svg-400/outlined/star-fill.svg')
+    expect(code).toContain('packaged symbol')
+    expect(code).not.toContain('materialSymbol:')
+    await expect(bundle(`<script setup>import { Image } from 'native'</script>
+<template><Image :image="{ materialSymbol: 'not_a_symbol' }" /></template>`)).rejects.toThrow('no Material Symbol named')
+  } finally { await rm(dir, { recursive: true, force: true }) }
+})
+
 test('the intermediate compiler forwards nested fonts and native images relative to its output', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'nitroui-font-import-'))
   try {

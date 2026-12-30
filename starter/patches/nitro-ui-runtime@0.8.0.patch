@@ -1,7 +1,8 @@
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+index c6feac5..ab64374 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -24,6 +24,7 @@
+@@ -25,6 +25,7 @@ open class NitroActivity : AppCompatActivity() {
    }
  
    override fun onCreate(savedInstanceState: Bundle?) {
@@ -9,7 +10,7 @@ diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt 
      val splashScreen = installSplashScreen()
      // The retained JS session owns controllers and rebuilds their Fragment hosts.
      // After process death there is no runtime, so JS reconstructs the application.
-@@ -32,9 +33,10 @@
+@@ -33,9 +34,10 @@ open class NitroActivity : AppCompatActivity() {
      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
        splashScreen.setOnExitAnimationListener { splashView -> splashView.remove() }
      }
@@ -21,5 +22,5 @@ diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt 
 +      RuntimeLibrary.preload()
 +    }
      session = ViewModelProvider(this)[NitroSession::class.java]
-     // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
-     splashScreen.setKeepOnScreenCondition {
+     val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+     if (savedInstanceState == null && lastNonConfigurationInstance == null && !fromHistory) {

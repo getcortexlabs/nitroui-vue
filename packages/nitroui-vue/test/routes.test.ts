@@ -66,7 +66,7 @@ test('restore rejects duplicate identities or mismatched tabs and repeated nativ
   expect(nav.getState()).toEqual(start)
   nav.selectTab(start.key, 'Settings')
   nav.selectTab(start.key, 'Settings')
-  expect(events.map(event => event.type)).toEqual(['state'])
+  expect(events.map(event => event.type)).toEqual(['tabPress', 'state', 'tabPress'])
   expect(nav.navigate('Note', { title: 'Unreachable' })).toBe(false)
   expect(events.at(-1)).toEqual({ type: 'unhandled', action: 'navigate' })
 })
@@ -82,7 +82,7 @@ test('push gives repeated screens independent identities, and tab reselect prese
   nav.selectTab(nav.state.key, 'Library')
   events.length = 0
   nav.selectTab(nav.state.key, 'Library')
-  expect(events).toEqual([])
+  expect(events).toMatchObject([{ type: 'tabPress', route: { name: 'Library' } }])
   expect(nav.getState().routes[0].state).toEqual(stack)
   expect(nav.back()).toBe(true)
   expect(nav.getState().routes[0].state!.routes[1].params).toEqual({ title: 'One' })

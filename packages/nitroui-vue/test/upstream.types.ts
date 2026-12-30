@@ -30,6 +30,27 @@ type ScreenOptions = Covered<
   Missing<Nav.SplitView, Vue.SplitView>
 >
 
+// A new runtime export needs a Vue counterpart. These have one under a Vue name:
+// ListView, useViewController, provideViewController, defineNativeView, mount, createGesture,
+// createRouteNavigation and useCurrentRoute. Symbols report an unbundled source on their own.
+type Exports = Covered<
+  Exclude<keyof typeof Original, keyof typeof Vue | 'List' | 'useRootContext' | 'ViewControllerContext' | 'registerView' | 'renderRoot' |
+    'TapGestureRecognizer' | 'PanGestureRecognizer' | 'LongPressGestureRecognizer' | 'throwUnbundledMaterialSymbol'> |
+  Exclude<keyof typeof Nav, keyof typeof Vue | 'useRoute' | 'createStackNavigator' | 'createBottomTabNavigator' | 'createSplitNavigator'>
+>
+type Gestures = Covered<
+  Missing<Original.TapGestureRecognizer, Vue.TapGesture> |
+  Missing<Original.PanGestureRecognizer, Vue.PanGesture> |
+  Missing<Original.LongPressGestureRecognizer, Vue.LongPressGesture>
+>
+
+const star: Props<typeof Vue.Image>['image'] = { sfSymbol: 'star.fill', weight: 'bold' }
+const filled: Props<typeof Vue.Image>['image'] = { materialSymbol: 'star', fill: true }
+// @ts-expect-error the SDK checks SF Symbol names
+const unknownSymbol: Props<typeof Vue.Image>['image'] = { sfSymbol: 'not.a.symbol' }
+// @ts-expect-error SDK 0.6 removed the Z scale
+const depth: Vue.Style = { scaleZ: 2 }
+
 type TextProps = Props<typeof Vue.Text>
 const compact: TextProps = { iosRenderer: 'core-text', numberOfLines: 1 }
 // @ts-expect-error the Core Text implementation draws one line

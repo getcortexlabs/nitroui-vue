@@ -11,9 +11,11 @@ import App from './App.vue'
 registerApp(App)
 ```
 
-## mount(component, controller)
+The app unmounts when its window closes for good while the process keeps running. The next window mounts it again.
 
-Use `mount` when your host already owns the NitroUI controller. The function returns the mounted Vue app. Hold onto it for the lifetime of that screen, then call `unmount()` when the screen is disposed.
+## mount(component, controller, scene?)
+
+Use `mount` when your host already owns the NitroUI controller. Pass the scene from `Application.registerRoot` to make `useWindowScene` available. The function returns the mounted Vue app. Hold onto it for the lifetime of that screen, then call `unmount()` when the screen is disposed.
 
 ```ts
 import { mount } from '@getcortexlabs/nitroui-vue'
@@ -27,6 +29,8 @@ export function attachProfile(controller: ViewController) {
 ```
 
 Unmounting detaches the native subtree and releases the input and controller listeners.
+
+An error that no `errorCaptured` hook stops is logged and passed to the host's `reportError`, which crash reporting observes. Replace `app.config.errorHandler` on the returned app to handle it yourself.
 
 ## Present a screen
 
@@ -47,6 +51,38 @@ Call these composables during component setup. Each reactive value belongs to th
 The renderer establishes the controller in `mount`. A custom host that embeds children inside a different native controller can call `provideViewController(controller)` in its own setup. Descendants then read that controller. Observers read initial values during setup and release their subscriptions with the Vue scope.
 
 `setColorScheme('light' | 'dark' | 'auto')` applies an app-wide override for the process. Choose `'auto'` to follow the system again. The iOS SDK reads appearance from an existing window. `registerApp` creates the window before mounting Vue. Embedded hosts using `mount` should also create their window first.
+
+## App state and window scene
+
+| API | Return value |
+| --- | --- |
+| `useApplicationState()` | Readonly ref with `'active'`, `'inactive'` or `'background'` for the whole app |
+| `useSceneActivationState()` | Readonly ref with `'foreground-active'`, `'foreground-inactive'`, `'background'` or `'unattached'` for this window |
+| `useWindowScene()` | The native scene hosting this root |
+| `useOpenURL(listener)` | Calls the listener for each link this window receives while running |
+| `useViewSize(target)` | Readonly ref with the layout size behind a template ref |
+
+Pause work that belongs to the app, such as polling, with `useApplicationState`. A video that belongs to one window follows `useSceneActivationState`. Outside a component, read `Application.state` or call `Application.addOnStateChangedListener`. Android reports leaving the foreground after a short delay, so rotating the screen does not look like a change. [Upstream app state guide](https://nitro-ui.com/docs/app-state)
+
+`useViewSize` is `undefined` until the first layout. It keeps the last value while the view is detached.
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from '@vue/runtime-core'
+import { Text, View, useViewSize, type ViewHandle } from '@getcortexlabs/nitroui-vue'
+
+const card = useTemplateRef<ViewHandle>('card')
+const size = useViewSize(card)
+</script>
+
+<template>
+  <View ref="card" :layout="{ flex: 1 }">
+    <Text>{{ size ? `${size.width} × ${size.height}` : 'Measuring' }}</Text>
+  </View>
+</template>
+```
+
+See [Links](../guide/linking.md) for launch and incoming URLs.
 
 ## Keep a composer above the keyboard
 

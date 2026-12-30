@@ -1,17 +1,20 @@
 import { createRenderer, queuePostFlushCb, type Component } from '@vue/runtime-core'
-import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController } from 'nitro-ui-renderer/hybrids'
+import { Application, Label, ScrollView, ScrollViewContent, type TextInput, type View, type ViewController, type WindowScene } from 'nitro-ui-renderer/hybrids'
 import type { TextInputChange } from './components'
 import { color, updateStyle } from './style'
 import { getViewLayoutNode, sameLayout, updateLayout } from './layout'
 
 import { extendedSetter } from './view-props'
 import { controllerKey } from './controller'
+import { sceneKey } from './lifecycle'
 
 type Element = {
   layoutNode?: ReturnType<typeof getViewLayoutNode>
   invalidateRoot?: () => void
   needsCommit?: boolean
   gestures?: readonly import('./gestures').GestureRecognizer[]
+  interactive?: boolean
+  appliedInteraction?: boolean
   parent: Element | null
   children: HostNode[]
   paintContainer?: ReturnType<typeof Application.createView>
@@ -62,6 +65,12 @@ function syncLabel(parent: Element) {
   }
 }
 
+// UILabel ignores touches until interaction is enabled. Gestures enable it unless the prop decides.
+function syncLabelInteraction(label: Element) {
+  const enabled = label.interactive ?? Boolean(label.gestures?.length)
+  if (enabled !== label.appliedInteraction) label.native.isUserInteractionEnabled = label.appliedInteraction = enabled
+}
+
 function detach(child: HostNode) {
   const parent = child.parent
   if (!parent) return
@@ -109,11 +118,9 @@ function makeRenderer() {
         case 'nitro-input': {
           const native = Application.createTextInput(props?.multiline === true)
           if (props?.modelValue === undefined && props?.defaultValue !== undefined) native.setText(props.defaultValue)
-          const size = native.addOnLayoutInvalidatedListener(() => invalidate(element))
           const element: Element & { kind: 'input' } = {
             ...base, kind: 'input', native,
             stopObserving() {
-              size.remove()
               edits.remove()
               element.selection?.remove()
               element.selection = undefined
@@ -215,11 +222,14 @@ function makeRenderer() {
         if (old.length !== gestures.length || old.some((gesture, i) => gesture !== gestures[i])) {
           node.native.setGestureRecognizers(gestures)
           node.gestures = gestures
+          if (node.kind === 'label') syncLabelInteraction(node)
         }
         return
       }
       if (key === 'isUserInteractionEnabled') {
-        if (next !== previous) node.native.isUserInteractionEnabled = next ?? true
+        node.interactive = next ?? undefined
+        if (node.kind === 'label') syncLabelInteraction(node)
+        else node.native.isUserInteractionEnabled = next ?? true
         return
       }
       if (key === 'commitNativeProps') {
@@ -317,15 +327,20 @@ export function createHost(native: View, cell = false) {
 }
 
 /** Mount a Vue tree into an existing native controller. Call app.unmount() to detach it. */
-export function mount(component: Component, controller: ViewController) {
-  return mountInView(component, controller, controller.view)
+export function mount(component: Component, controller: ViewController, scene?: WindowScene) {
+  return mountInView(component, controller, controller.view, scene)
 }
 
 /** Mount Vue inside a dedicated native container owned by an embedding host. */
-export function mountInView(component: Component, controller: ViewController, view: View) {
+export function mountInView(component: Component, controller: ViewController, view: View, scene?: WindowScene) {
   const host = createHost(view)
   const app = host.renderer.createApp(component)
   app.provide(controllerKey, controller)
+  if (scene) app.provide(sceneKey, scene)
+  app.config.errorHandler = (error, _instance, info) => {
+    console.error('NitroUI Vue error:', error, info)
+    globalThis.reportError(error)
+  }
   const size = controller.addOnSizeChangedListener(host.requestLayout)
   app.onUnmount(() => {
     host.stop()

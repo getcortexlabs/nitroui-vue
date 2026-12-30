@@ -10,12 +10,12 @@ Run from the repository root to use the same package contents that will be publi
 cp -R starter ../MyApp
 npm pack ./packages/nitroui-vue --pack-destination ../MyApp --ignore-scripts
 cd ../MyApp
-bun add --exact ./getcortexlabs-nitroui-vue-0.5.0.tgz
+bun add --exact ./getcortexlabs-nitroui-vue-0.6.0.tgz
 bun run setup
 bun run typecheck
 ```
 
-The starter pins Bun **1.4.5**, renderer **0.5.0**, Vue runtime and SFC compiler **3.5.46**, and NitroUI CLI, core, renderer, layout and runtime **0.4.0**. The renderer peers on the SDK's exact `nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8`. Keep the native packages aligned when upgrading. For Android, the build below used JDK 21, Android SDK 36 and NDK 29.0.14206865. [Platform setup](./getting-started.md#before-you-start)
+The starter pins Bun **1.4.5**, renderer **0.6.0**, Vue runtime and SFC compiler **3.5.46**, and NitroUI CLI, core, renderer, layout and runtime **0.8.0**. The renderer peers on the SDK's exact `nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8`. Keep the native packages aligned when upgrading. For Android, the build below used JDK 21, Android SDK 36 and NDK 29.0.14206865. [Platform setup](./getting-started.md#before-you-start)
 
 Both configurations start at `src/main.ts`, the `entry` in `app.json`. The starter sets `reactCompiler` to `false`. The Vue Rolldown plugin compiles SFCs directly for the CLI, Xcode and Gradle. The starter includes four Android patches covering build inputs, startup and list rendering for the pinned SDK.
 
@@ -108,9 +108,27 @@ bunx nitro-ui prepare
 Use `--platform ios` for an iOS migration. The completion flag updates the revision marker. The project edits come from the migration instructions. Rebuild and reopen both Release apps to check the integration. [Upstream builds and upgrades](https://nitro-ui.com/docs/builds)
 
 
+## Upgrade from renderer 0.5.0
+
+Renderer 0.6.0 moves from SDK 0.4.0 to 0.8.0. Update every NitroUI package together, replace the starter patches as described below and rebuild both native targets.
+
+| Change | What to do |
+| --- | --- |
+| `Linking` left `nitro-ui-core` | Add `nitro-links` and import it from there. [Links](./linking.md) |
+| `scaleZ` was removed from `style` | Delete it. It had no visible effect. |
+| `createListDataSource` was removed from `nitro-ui-renderer` | Use `new ListDataSource(config)` in React code. The Vue package keeps both. |
+| A long press continues outside the view on Android | Check `gesture.location(view)` in `Ended` before running a button's action. |
+| A `Text` with `gestureRecognizers` receives touches on iOS by default | Remove an `isUserInteractionEnabled` that only enabled them. Set it to `false` to keep the gestures off. |
+| `tabPress` is a new navigation event | Handle or ignore it where `navigation.subscribe` checks every event type. |
+| Uncaught component errors reach `reportError` | Crash reporting now sees them. Set `app.config.errorHandler` to change that. |
+
+Existing Android apps can add `android:windowSoftInputMode="adjustResize"` to the main activity. New apps have it, and it keeps a screen without a scroll view in place when the keyboard opens. Release builds also write a source map for the app's bytecode. [Release source maps](https://nitro-ui.com/docs/builds#release-source-maps)
+
+Home screen widgets work next to a Vue app. They are TSX files compiled by `nitro-ui-widgets`, which runs neither React nor Vue, so there is no SFC form. [Upstream widgets guide](https://github.com/margelo/nitro-ui/blob/v0.8.0/packages/nitro-ui-widgets/README.md)
+
 ## Adopt the current starter patches in an existing host
 
-NitroUI 0.4.0 includes the seven backports shipped by NitroUI Vue 0.4.0. Remove the 0.3.0 entries from `patchedDependencies` and copy the four 0.4.0 patch entries and matching files from this starter. Install with Bun 1.4.5, check the template revisions, run `nitro-ui prepare` and rebuild the native hosts. The local patches cover incremental bundles of Vue components and WebP images, the first Android navigation screen, initial list and splash layout, and runtime preloading. Apps using MMKV retain native initializer order. [NitroUI release](https://github.com/margelo/nitro-ui/releases/tag/v0.4.0)
+Remove the entries of the previous SDK version from `patchedDependencies` and copy the four 0.8.0 entries and matching files from this starter. Install with Bun 1.4.5, check the template revisions, run `nitro-ui prepare` and rebuild the native hosts. The local patches cover incremental bundles of Vue components, the first Android navigation screen, initial list and splash layout, and runtime preloading. Apps using MMKV retain native initializer order. [NitroUI release](https://github.com/margelo/nitro-ui/releases/tag/v0.8.0)
 
 New iOS hosts include the ProMotion setting. For an existing iPhone target, add the following entry to the top-level dictionary of its Info.plist and rebuild. iOS chooses the active refresh rate according to the device and system conditions.
 
@@ -125,6 +143,6 @@ To compile the Vue runtime and renderer into the native Static Hermes framework,
 
 ## Compatibility with the React SDK
 
-The workspace builds against the public 0.4.0 SDK packages. The starter applies its local Android changes on top of that release. [Upstream release notes](https://github.com/margelo/nitro-ui/releases/tag/v0.4.0)
+The workspace builds against the public 0.8.0 SDK packages. The starter applies its local Android changes on top of that release. [Upstream release notes](https://github.com/margelo/nitro-ui/releases/tag/v0.8.0)
 
-The workspace typecheck compares the original public prop names for views, text, inputs, masks, images, scroll views and their content, lists, layout, styles, refresh controls, list data sources and stack, tab and split screen options against their Vue equivalents. Native harness tests exercise mounting, updates and cleanup on Android and iOS. Vue uses slots for children, template handles for native refs and composables for lifecycle subscriptions. Apps using React Navigation plugins or experimental router overrides can mount Vue screens under the original navigator through the [optional React adapter](../reference/navigation.md#use-a-vue-screen-with-the-original-react-navigator).
+The workspace typecheck fails when the renderer or navigation package exports a runtime value without a Vue counterpart. It also compares the original public prop names for views, text, inputs, masks, images, scroll views and their content, lists, layout, styles, refresh controls, list data sources and stack, tab and split screen options against their Vue equivalents. Native harness tests exercise mounting, updates and cleanup on Android and iOS. Vue uses slots for children, template handles for native refs and composables for lifecycle subscriptions. Apps using React Navigation plugins or experimental router overrides can mount Vue screens under the original navigator through the [optional React adapter](../reference/navigation.md#use-a-vue-screen-with-the-original-react-navigator).

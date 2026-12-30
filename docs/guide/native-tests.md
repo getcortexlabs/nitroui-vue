@@ -5,10 +5,10 @@
 Install the harness as a development dependency in your app.
 
 ```sh
-bun add -d nitro-ui-harness@0.4.0
+bun add -d nitro-ui-harness@0.8.0
 ```
 
-The starter registers the Vue plugin in `app.json`. The NitroUI 0.4.0 harness reads the same configuration as the dev server and release build. Import the authored component directly in the test. Apps using the unpatched CLI can keep their existing precompiled test entry until they migrate.
+The starter registers the Vue plugin in `app.json`. The NitroUI 0.8.0 harness reads the same configuration as the dev server and release build. Import the authored component directly in the test. Apps using the unpatched CLI can keep their existing precompiled test entry until they migrate.
 
 A greeting can emit `mounted` from `onMounted` and `disposed` from `onUnmounted`. This test checks that a prop update preserves that instance.
 
@@ -39,4 +39,4 @@ bun run test:native --platform ios --device <simulator-udid>
 bun run test:native --platform android --device <adb-serial>
 ```
 
-[Official runner and CLI options](https://github.com/margelo/nitro-ui/tree/v0.4.0/packages/nitro-ui-harness)
+[Official runner and CLI options](https://github.com/margelo/nitro-ui/tree/v0.8.0/packages/nitro-ui-harness)
