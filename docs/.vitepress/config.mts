@@ -57,6 +57,7 @@ export default defineConfig({
         { text: 'From React Native or Expo', link: '/guide/migrating-from-react-native' },
         { text: 'Your first screen', link: '/guide/first-screen' },
         { text: 'Hermes and networking', link: '/guide/runtime-and-networking' },
+        { text: 'Links', link: '/guide/linking' },
         { text: 'Storage with MMKV', link: '/guide/storage' },
         { text: 'Persistent drafts', link: '/guide/persistent-drafts' },
         { text: 'App-owned native modules', link: '/guide/native-modules' },

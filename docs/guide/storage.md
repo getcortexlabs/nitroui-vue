@@ -3,7 +3,7 @@
 Use a named MMKV store for small values that should survive process termination on iOS and 64-bit Android. Add the native package to the app, prepare it and rebuild each native target.
 
 ```sh
-bun add --exact nitro-mmkv@0.4.0
+bun add --exact nitro-mmkv@0.8.0
 bunx nitro-ui prepare
 ```
 
@@ -20,6 +20,7 @@ const compact = preferences.getBoolean('compact') ?? true
 | Operation | Behavior |
 | --- | --- |
 | `new MMKV({ id })`, `id` | Reopening a nonempty ID opens the same app-private store. Omitting it uses `mmkv.default`. |
+| `new MMKV({ id, appGroup })` | Stores the data in an iOS App Group so extensions such as widgets read the same store. Android ignores the group. |
 | `set(key, value)` | Writes a string, number, boolean or `ArrayBuffer` synchronously. Keys must be nonempty. |
 | `getString`, `getNumber`, `getBoolean`, `getBuffer` | Read a value using the type that wrote it. A missing key returns `undefined`. Buffer reads return a copy. |
 | `contains(key)`, `remove(key)` | Test for a key or delete one. Removal returns whether the key existed. |

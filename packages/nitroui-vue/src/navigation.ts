@@ -1,6 +1,7 @@
 import { defineComponent, h, inject, onBeforeUnmount, onMounted, provide, shallowRef, toRaw, watchEffect, type Component, type InjectionKey, type PropType } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
+import { throwUnbundledMaterialSymbol } from 'nitro-ui-renderer/symbols'
 import { provideViewController, useViewController, useViewControllerSize } from './controller'
 import { exposeNative } from './handles'
 import { color } from './style'
@@ -57,6 +58,7 @@ export const RouteScreen = defineComponent({
       if (detents && previous?.sheetAllowedDetents?.length === detents.length &&
           detents.every((height, i) => height === previous!.sheetAllowedDetents![i])) detents = previous.sheetAllowedDetents
       const icon = options?.tabBarIcon
+      if (icon && 'materialSymbol' in icon) throwUnbundledMaterialSymbol(icon)
       const next: ScreenProperties = {
         sharedElementId: props.sharedElementId, androidBackTransition: props.androidBackTransition, onAndroidBackPress: props.onAndroidBackPress,
         title: props.title, presentation: props.modal ? 'modal' : 'card', headerShown: props.headerShown,

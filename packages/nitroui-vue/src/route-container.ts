@@ -1,16 +1,21 @@
-import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, watch,
+import { computed, defineComponent, h, inject, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect,
   type Component, type ComputedRef, type InjectionKey, type PropType, type VNodeChild, type VNode } from '@vue/runtime-core'
 import { NitroModules } from 'nitro-core'
 import type { View, ViewController } from 'nitro-ui-renderer/hybrids'
 import { tabFocusKey, useViewController } from './controller'
 import { defaultBackTransition } from './android-back'
 import { RouteScreen } from './navigation'
+import { color } from './style'
 import { provideSplitView, type NativeSplit } from './split-view'
 import { optionsFor, type NavigationState, type RouteDescriptor, type RouteNavigation, type RouteState, type RouteOptions, type RouteTree } from './routes'
 
 interface Host extends View { attachTo(parent: ViewController): void; removeFromParent(): void }
 interface BackHost extends Host { addOnPopListener(fn: (count: number) => void): { remove(): void } }
-interface Tabs extends Host { selectedIndex: number; addOnTabSelectedListener(fn: (index: number) => void): { remove(): void } }
+const tabColors = ['tabBarActiveTintColor', 'tabBarInactiveTintColor', 'tabBarBackgroundColor', 'tabBarActiveIndicatorColor'] as const
+interface Tabs extends Host, Record<typeof tabColors[number], number | undefined> {
+  selectedIndex: number
+  addOnTabSelectedListener(fn: (index: number) => void): { remove(): void }
+}
 const navigationKey: InjectionKey<RouteNavigation> = Symbol('route navigation')
 const routeKey: InjectionKey<ComputedRef<RouteState>> = Symbol('current route')
 export interface NavigationContainerHandle<P extends { [K in keyof P]: object | undefined } = any> {
@@ -86,7 +91,17 @@ const Navigator: Component = defineComponent({
           }
         }
       })
-    if (kind === 'tabs') watch(() => props.node.index, index => { (view as Tabs).selectedIndex = index }, { immediate: true })
+    if (kind === 'tabs') {
+      const tabs = view as Tabs
+      watch(() => props.node.index, index => { tabs.selectedIndex = index }, { immediate: true })
+      const applied: Partial<Record<typeof tabColors[number], number>> = {}
+      watchEffect(() => {
+        const current = options(selected.value)
+        const changed = tabColors.filter(key => color(current[key]) !== applied[key])
+        for (const key of changed) tabs[key] = applied[key] = color(current[key])
+        if (changed.length) tabs.afterUpdate()
+      })
+    }
     onMounted(() => view.attachTo(parent))
     onBeforeUnmount(() => { active = false; subscription.remove(); view.removeFromParent() })
     return () => {

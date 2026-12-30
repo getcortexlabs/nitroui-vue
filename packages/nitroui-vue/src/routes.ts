@@ -2,6 +2,7 @@ import { computed, markRaw, shallowRef, watch, type VNodeChild, type Component }
 
 import type { Image, ImageLoader } from 'nitro-ui-renderer/hybrids'
 import type { AndroidBackTransition } from './android-back'
+import type { MaterialSymbolSource, SFSymbolSource } from 'nitro-ui-renderer/symbols'
 import type { SplitOptions } from './split-view'
 
 type Params = Record<string, unknown>
@@ -27,15 +28,23 @@ export interface RouteOptions<P = Params | undefined> {
   sheetInitialDetentIndex?: number | 'last'
   sheetGrabberVisible?: boolean
   sheetCornerRadius?: number
-  tabBarIcon?: Image | ImageLoader | { sfSymbol: string }
+  tabBarIcon?: Image | ImageLoader | Pick<SFSymbolSource, 'sfSymbol'> | MaterialSymbolSource
   tabBarImage?: Image | ImageLoader
   tabBarSFSymbol?: string
   tabBarBadge?: string | number
+  tabBarActiveTintColor?: string | number
+  tabBarInactiveTintColor?: string | number
+  /** iOS 26 and later keep the system glass background. */
+  tabBarBackgroundColor?: string | number
+  /** Android only. */
+  tabBarActiveIndicatorColor?: string | number
   lazy?: boolean
   inspector?: Component
   inspectorTitle?: string
   focus?: (route: RouteState) => void
   blur?: (route: RouteState) => void
+  /** The user pressed this tab in the native bar, including the selected one. */
+  tabPress?: (route: RouteState) => void
   beforeRemove?: (route: RouteState) => boolean | void
 }
 export interface NavigationActions {
@@ -53,7 +62,7 @@ export interface RouteDescriptor {
 }
 type OptionContext = RouteContext
 type ScreenLayout = (context: RouteContext & { children: VNodeChild }) => VNodeChild
-type Listeners = Pick<RouteOptions, 'focus' | 'blur' | 'beforeRemove'> & { state?: (state: NavigationState) => void }
+type Listeners = Pick<RouteOptions, 'focus' | 'blur' | 'tabPress' | 'beforeRemove'> & { state?: (state: NavigationState) => void }
 type ScreenListeners = Listeners | ((context: RouteContext) => Listeners)
 type GroupOptions = (RouteOptions & { navigationKey?: string; screenLayout?: ScreenLayout }) | OptionsFactory
 type OptionsFactory = (context: OptionContext) => RouteOptions
@@ -85,7 +94,7 @@ export interface RouteTree<P> {
 }
 export type NavigationEvent =
   | { type: 'ready' } | { type: 'state'; state: NavigationState }
-  | { type: 'focus' | 'blur'; route: RouteState }
+  | { type: 'focus' | 'blur' | 'tabPress'; route: RouteState }
   | { type: 'unhandled'; action: string }
 
 const defaultTheme: NavigationTheme = { background: '#ffffff', text: '#171717', primary: '#995024' }
@@ -208,11 +217,12 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     const sources = [config.screenListeners, definition(config, route.name).listeners]
     return sources.map(listener => typeof listener === 'function' ? listener({ route, theme: theme.value, navigation: actions }) : listener)
   }
-  function notifyFocus(type: 'focus' | 'blur', branch: Branch) {
-    const route = copy(branch.node.routes[branch.node.index])
-    for (const options of [...optionsFor(branch.tree, route, theme.value, actions), ...listenersFor(branch.tree, route)]) options?.[type]?.(route)
+  function notify(type: 'focus' | 'blur' | 'tabPress', config: Tree, target: RouteState) {
+    const route = copy(target)
+    for (const options of [...optionsFor(config, route, theme.value, actions), ...listenersFor(config, route)]) options?.[type]?.(route)
     emit({ type, route })
   }
+  function notifyFocus(type: 'focus' | 'blur', { node, tree: config }: Branch) { notify(type, config, node.routes[node.index]) }
   function commit(next: NavigationState) {
     const old = state.value
     const kept = new Set(branches(next, tree).flatMap(b => b.node.routes.map(r => r.key)))
@@ -459,9 +469,17 @@ export function createRouteNavigation<P extends { [K in keyof P]: object | undef
     subscribe(listener: (event: NavigationEvent) => void) { listeners.add(listener); return () => listeners.delete(listener) },
     /** @internal */
     selectTab(target: string, name: string) {
-      const branch = locate(target).find(b => b.tree.type === 'tabs')
-      const route = branch?.node.routes.find(r => r.name === name)
-      return route ? go(name, route.params, target) : false
+      const find = () => {
+        const branch = locate(target).find(b => b.tree.type === 'tabs')
+        const route = branch?.node.routes.find(r => r.name === name)
+        return branch && route && { branch, route }
+      }
+      const pressed = find()
+      if (!pressed) return false
+      notify('tabPress', pressed.branch.tree, pressed.route)
+      // A listener can change this tab's params or remove its navigator.
+      const current = find()
+      return current ? go(name, current.route.params, target) : false
     },
     /** @internal */
     attach() {

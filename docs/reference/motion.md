@@ -10,6 +10,8 @@ Attach an array of recognizers with `gestureRecognizers` on `View`, `Text`, `Tex
 | `longPress` | `minimumPressDuration` in seconds, `allowableMovement`, touch and tap counts, `onLongPress` |
 | `pan` | Minimum and maximum touch counts, `onPan`, `translation(view)`, `velocity(view)` |
 
+Every recognizer has `location(view)`, the touch position in that view's coordinates. `allowableMovement` applies only until a long press begins. After that the press continues outside the view, so check the release position before running a button's action.
+
 All three accept a synchronous `gestureRecognizerShouldBegin(gesture, view)` predicate. For a draggable card inside a vertical scroll view, accept the pan when its initial horizontal translation exceeds its vertical translation. Use the same parent coordinate space throughout the drag.
 
 ```vue
@@ -34,6 +36,28 @@ const hold = useGesture('longPress', {
 
 <template><View ref="card" :gestureRecognizers="[hold]"><Text>Hold to preview</Text></View></template>
 ```
+
+## Relate gestures
+
+Gestures are exclusive by default. These synchronous predicates receive the recognizer and the `other` gesture in the same view hierarchy. Compare `other` with `===`.
+
+| Predicate | Return `true` when |
+| --- | --- |
+| `shouldRecognizeSimultaneouslyWith` | Both gestures can run together. A yes from either side is enough. |
+| `shouldRequireFailureOf` | This gesture waits for `other` to fail. |
+| `shouldBeRequiredToFailBy` | `other` waits for this gesture to fail. |
+
+A scroll view exposes its own drag as `panGestureRecognizer`. This pan follows the finger while the content scrolls:
+
+```ts
+const scroll = useTemplateRef<ScrollViewHandle>('scroll')
+const pan = useGesture('pan', {
+  shouldRecognizeSimultaneouslyWith: (_, other) => other === scroll.value?.native?.panGestureRecognizer,
+  onPan: (gesture, view) => { x.value = gesture.location(view).x },
+})
+```
+
+## Animate
 
 `timing(duration, curve, changes, delay?)` and `spring(duration, dampingRatio, changes, delay?)` start a native animator. Times are in seconds. The timing curves are `Linear`, `EaseIn`, `EaseOut` and `EaseInOut`. The controller provides `pause()`, `resume()` and `stop()`. Starting another run cancels the previous one, including a pending delay. Clearing the template ref or disposing its Vue scope stops the animator.
 

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import {
-  createListDataSource,
+  ListDataSource,
   Keyboard,
   List,
   TapGestureRecognizer,
@@ -51,7 +51,7 @@ function descriptor(row: Row): ListItem<Types> {
 }
 export function Rows({ rows, renderRow, padding, thread, anchor }: RowsProps) {
   const [source] = useState(() => {
-    const s = createListDataSource<Types>()
+    const s = new ListDataSource<Types>()
     s.replaceData(rows.map(descriptor))
     return s
   })

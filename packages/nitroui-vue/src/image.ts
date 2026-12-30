@@ -1,6 +1,7 @@
 /// <reference path="./image-assets.d.ts" />
 import { defineComponent, h, onBeforeUnmount, toRaw, watch, type PropType } from '@vue/runtime-core'
 import { Application, ImageView } from 'nitro-ui-renderer/hybrids'
+import { loadSymbolImage, throwUnbundledMaterialSymbol, type SymbolSource } from 'nitro-ui-renderer/symbols'
 import { exposeNative, type NativeHandle } from './handles'
 import { color, samePaint, snapshotStyle, type SharedStyle } from './style'
 import { interaction, interactionProps } from './gestures'
@@ -15,12 +16,21 @@ export interface ImageStyle extends SharedStyle {
   filter?: readonly { dropShadow: Shadow }[]
 }
 export type ImageHandle = NativeHandle<NativeImageView>
+export type ImageSource = NonNullable<NativeImageView['image']> | SymbolSource
+
+// Symbols with the same name and options share one native image, so an inline literal keeps the view's image.
+function resolveSource(source?: ImageSource): NativeImageView['image'] {
+  const raw = toRaw(source)
+  if (!raw) return undefined
+  if ('materialSymbol' in raw) throwUnbundledMaterialSymbol(raw)
+  return 'sfSymbol' in raw ? loadSymbolImage(source as typeof raw) : raw
+}
 
 export const Image = defineComponent({
   name: 'Image',
   props: {
     ...interactionProps,
-    image: Object as PropType<NonNullable<NativeImageView['image']>>, recyclingKey: String,
+    image: Object as PropType<ImageSource>, recyclingKey: String,
     resizeMode: String as PropType<ResizeMode>, decodeSize: String as PropType<ImageDecodeSize>, androidEnableHardwareBitmap: Boolean,
     layout: Object as PropType<Layout>, style: Object as PropType<ImageStyle>,
   },
@@ -29,7 +39,7 @@ export const Image = defineComponent({
     const view = new ImageView()
     // Commit identity, size and source together so recycling clears the old pixels before loading.
     watch([() => props.recyclingKey, () => props.decodeSize ?? 'view', () => props.resizeMode ?? 'cover',
-      () => props.androidEnableHardwareBitmap, () => toRaw(props.image)] as const, (values, previous) => {
+      () => props.androidEnableHardwareBitmap, () => resolveSource(props.image)] as const, (values, previous) => {
       const [key, decode, fit, hardware, image] = values
       if (key !== previous[0]) view.recyclingKey = key
       if (decode !== previous[1]) view.decodeSize = decode

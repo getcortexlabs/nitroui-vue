@@ -11,9 +11,9 @@ sample_dir="$PWD/examples/field-notes"
 cp -R starter ../FieldNotes
 npm pack ./packages/nitroui-vue --pack-destination ../FieldNotes --ignore-scripts
 cd ../FieldNotes
-bun add --exact ./getcortexlabs-nitroui-vue-0.5.0.tgz
+bun add --exact ./getcortexlabs-nitroui-vue-0.6.0.tgz
 bunx nitro-ui module FieldLabel
-bun add --exact nitro-networking@0.4.0 nitro-mmkv@0.4.0
+bun add --exact nitro-networking@0.8.0 nitro-mmkv@0.8.0
 cp -R "$sample_dir/app/." .
 ```
 

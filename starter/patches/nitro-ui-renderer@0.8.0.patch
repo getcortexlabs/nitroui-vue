@@ -1,62 +1,8 @@
-diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
---- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-+++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
-@@ -13,6 +13,7 @@
-   private val controller: HybridViewController,
- ) : HybridWindowSpec() {
-   private var isSplashScreenHeld = false
-+  private var waitedForContentLayout = false
-   private val showOnStart = LifecycleEventObserver { _, event ->
-     if (event == Lifecycle.Event.ON_START) makeKeyAndVisible()
-   }
-@@ -26,18 +27,24 @@
- 
-   override fun hideSplashScreen() {
-     isSplashScreenHeld = false
-+    controller.rootState.view.postInvalidateOnAnimation()
-   }
- 
-   fun shouldKeepSplashScreen(): Boolean {
-     if (isSplashScreenHeld) return true
-     val view = controller.rootState.view
-     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
--    return hasPendingLayout(view)
-+    // A recycling list can request layout on every traversal. Once the root is
-+    // laid out, allow one extra frame for pending work before drawing content.
-+    if (waitedForContentLayout || !hasPendingLayout(view)) return false
-+    waitedForContentLayout = true
-+    view.postInvalidateOnAnimation()
-+    return true
-   }
- 
-   private fun hasPendingLayout(view: View): Boolean {
--    if (view.visibility == View.GONE) return false
--    if (view.isLayoutRequested) return true
-+    if (view.visibility != View.VISIBLE) return false
-+    if (view.isLayoutRequested && !view.isLaidOut) return true
-     if (view is NitroViewGroup && view.hasPendingLayout) return true
-     if (view is ViewGroup) {
-       for (index in 0 until view.childCount) {
-@@ -57,6 +64,7 @@
-       return
-     }
-     activity.lifecycle.removeObserver(showOnStart)
-+    waitedForContentLayout = false
-     val root = AndroidHost.rootContainer
-     val transaction = activity.supportFragmentManager.beginTransaction()
-     transaction.replace(root.id, controller.fragment)
-@@ -78,6 +86,7 @@
-     container.post {
-       val current = if (observer.isAlive) observer else container.viewTreeObserver
-       current.removeOnPreDrawListener(keep)
-+      container.postInvalidateOnAnimation()
-     }
-   }
- 
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+index 9450810..e9c59ac 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
-@@ -390,7 +390,7 @@
+@@ -390,7 +390,7 @@ class HybridListView private constructor(
        val viewType = viewTypes.getOrPut(descriptor.type) { viewTypes.size }
        CellItem(descriptor, stableId, viewType)
      }
@@ -65,7 +11,7 @@ diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt 
        override fun getOldListSize(): Int = previous.size
        override fun getNewListSize(): Int = next.size
  
-@@ -414,7 +414,8 @@
+@@ -414,7 +414,8 @@ class HybridListView private constructor(
      updateAnchorPosition()
      cellRenderer = snapshot.renderer
      snapshotCompletion = snapshot.onApplied
@@ -75,3 +21,60 @@ diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt 
    }
  
    private fun completeSnapshot(generation: Long) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+index 5fcaab5..70f5d98 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+@@ -15,6 +15,7 @@ private constructor(
+   private val controller: HybridViewController,
+ ) : HybridWindowSpec() {
+   private var isSplashScreenHeld = false
++  private var waitedForContentLayout = false
+   private val showOnStart = LifecycleEventObserver { _, event ->
+     if (event == Lifecycle.Event.ON_START) makeKeyAndVisible()
+   }
+@@ -48,6 +49,7 @@ private constructor(
+ 
+   override fun hideSplashScreen() {
+     isSplashScreenHeld = false
++    controller.rootState.view.postInvalidateOnAnimation()
+   }
+ 
+   fun shouldKeepSplashScreen(): Boolean {
+@@ -56,12 +58,17 @@ private constructor(
+     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
+     // requestLayout() flags every ancestor, so a layout the next pass will run shows on the root. A descendant's
+     // own flag stays set when its parent never lays it out (Compose's frame-rate view on API 35+).
+-    if (view.visibility != View.GONE && view.isLayoutRequested) return true
+-    return hasPendingLayout(view)
++    val pending = (view.visibility != View.GONE && view.isLayoutRequested) || hasPendingLayout(view)
++    // A recycling list can request layout on every traversal. Once the root is
++    // laid out, allow one extra frame for pending work before drawing content.
++    if (waitedForContentLayout || !pending) return false
++    waitedForContentLayout = true
++    view.postInvalidateOnAnimation()
++    return true
+   }
+ 
+   private fun hasPendingLayout(view: View): Boolean {
+-    if (view.visibility == View.GONE) return false
++    if (view.visibility != View.VISIBLE) return false
+     if (view is NitroViewGroup && view.hasPendingLayout) return true
+     if (view is ViewGroup) {
+       for (index in 0 until view.childCount) {
+@@ -81,6 +88,7 @@ private constructor(
+       return
+     }
+     activity.lifecycle.removeObserver(showOnStart)
++    waitedForContentLayout = false
+     val root = AndroidHost.rootContainer
+     val transaction = activity.supportFragmentManager.beginTransaction()
+     transaction.replace(root.id, controller.fragment)
+@@ -102,6 +110,7 @@ private constructor(
+     container.post {
+       val current = if (observer.isAlive) observer else container.viewTreeObserver
+       current.removeOnPreDrawListener(keep)
++      container.postInvalidateOnAnimation()
+     }
+   }
+ 

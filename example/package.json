@@ -14,16 +14,18 @@
   "dependencies": {
     "@getcortexlabs/nitroui-vue": "workspace:*",
     "@vue/runtime-core": "3.5.46",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-glass": "0.4.0",
-    "nitro-ui-layout": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
-    "nitro-ui-runtime": "0.4.0",
-    "nitro-mmkv": "0.4.0"
+    "nitro-links": "0.8.0",
+    "nitro-ui-core": "0.8.0",
+    "nitro-ui-glass": "0.8.0",
+    "nitro-ui-layout": "0.8.0",
+    "nitro-ui-renderer": "0.8.0",
+    "nitro-ui-runtime": "0.8.0",
+    "nitro-mmkv": "0.8.0"
   },
   "devDependencies": {
     "@vue/compiler-sfc": "3.5.46",
-    "nitro-ui-cli": "0.4.0",
-    "nitro-ui-harness": "0.4.0"
+    "nitro-ui-cli": "0.8.0",
+    "nitro-ui-harness": "0.8.0",
+    "nitro-ui-material-symbols": "0.8.0"
   }
 }

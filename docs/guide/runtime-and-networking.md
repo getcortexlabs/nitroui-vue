@@ -3,7 +3,7 @@
 Importing `@getcortexlabs/nitroui-vue` initializes `nitro-ui-runtime` before the starter registers its first screen. Inside a Vue SFC, `fetch`, `AbortController` and `URL` are already available. For WebSockets, add the SDK's networking package directly to the app and rebuild both native targets.
 
 ```sh
-bun add --exact nitro-networking@0.4.0
+bun add --exact nitro-networking@0.8.0
 bunx nitro-ui prepare
 ```
 
@@ -22,6 +22,25 @@ The Field notes app checks Vue templates with `vue-tsc`. Its TypeScript library 
 | `URL`, `URLSearchParams` | Resolve a path against a base URL and encode query parameters. |
 
 The upstream references cover runtime initialization, request bodies, redirects, cancellation and WebSocket events. [Hermes runtime](https://nitro-ui.com/docs/runtime) · [Networking](https://nitro-ui.com/docs/networking)
+
+On iOS, `fetch` stores response cookies and sends them again to the same domain. Pass `credentials: 'omit'` when the app manages its own session.
+
+## Read values from .env
+
+Put build-time values in `.env` files in the app root. Only keys that start with `NITRO_PUBLIC_` reach the app, and anything that ships can be read out of it.
+
+```sh
+# .env
+NITRO_PUBLIC_API_URL=https://api.example.com
+```
+
+```vue
+<script setup lang="ts">
+const api = process.env.NITRO_PUBLIC_API_URL
+</script>
+```
+
+The bundler replaces the whole expression with its value, so write it out in the script and use the constant in the template. A template expression looks `process` up on the component and throws. Debug builds also load `.env.development` and Release builds `.env.production`. Pass `--env-file` to use one file instead of the default ones. Restart the dev server after an edit. [Upstream environment guide](https://nitro-ui.com/docs/environment-variables)
 
 ## Follow a live observation
 

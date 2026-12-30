@@ -1,4 +1,4 @@
-import { createListDataSource } from 'nitro-ui-renderer'
+import { ListDataSource } from 'nitro-ui-renderer'
 import { expect, it, waitFor } from 'nitro-ui-harness'
 import { defineComponent, h, shallowRef } from '@vue/runtime-core'
 import { Image, ListView, Text, View, type ImageHandle, type TextHandle } from '@getcortexlabs/nitroui-vue'
@@ -6,7 +6,7 @@ import earth from '../src/assets/gallery/earthrise.jpg'
 import { renderVue } from '@getcortexlabs/nitroui-vue/testing'
 
 it('binds rows from the original SDK into single-line Vue labels and observes later edits', async () => {
-  const source = createListDataSource<{ note: string }>({})
+  const source = new ListDataSource<{ note: string }>({})
   const label = shallowRef<TextHandle | null>(null)
   const set = (text: string) => source.replaceData([{ type: 'note', key: 'first', data: text, height: 48 }])
   set('First')
